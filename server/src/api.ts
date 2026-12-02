@@ -367,7 +367,7 @@ export function buildRoutes(ctx: ApiCtx) {
       },
       status: {
         desk: deskStatus, reason: !st ? chainHealth.error : null, lastQuoteAt: qa.last ?? (deskStats.lastQuoteAt || null), quotes24h: qa.n,
-        uptime24hPct: (up / 1440) * 100, model: 'Black-Scholes r=0, Vita pricing.ts (unchanged); IV = Phoenix 1h realized vol × 1.15, floored', iv: volState(),
+        uptime24hPct: (up / 1440) * 100, model: 'Black-Scholes r=0, Vita pricing.ts (unchanged); pool sells at Phoenix 1h realized vol × 1.15 (floored), buys at bipower realized vol (no markup)', iv: volState(),
       },
       limits: st ? {
         feeBps: st.config.feeBps, lockedBps: st.config.lockedBps, premiumBudgetBps: st.config.premiumBudgetBps, strikeCapBps: st.config.strikeCapBps, strikeCapMin: usd(st.config.strikeCapMin),

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { realizedVol, ivFor, ivMissing } from './vol.ts';
+import { realizedVol, ivFor, ivMissing, ivPair, twoSided } from './vol.ts';
+import { deskPrice } from './pricing.ts';
 import { MARKETS } from './config.ts';
 import type { Bar } from './phoenix.ts';
 
@@ -29,6 +30,29 @@ test('realizedVol: under 100 bars is no estimate; markClose preferred over close
   assert.notEqual(realizedVol(hourly(100, () => 0.01)), null);
   const bars = hourly(150, (i) => (i % 2 ? 0.02 : -0.02)).map((b) => ({ ...b, close: 1 }));
   assert.ok(realizedVol(bars)!.rv > 0, 'close of 1 everywhere would give 0');
+});
+
+test('bipower vol ignores a single jump that inflates the classic estimate', () => {
+  const calm = hourly(301, (i) => (i % 2 ? 0.01 : -0.01));
+  const jumped = hourly(301, (i) => (i === 150 ? 0.16 : i % 2 ? 0.01 : -0.01));
+  const a = realizedVol(calm)!, b = realizedVol(jumped)!;
+  assert.ok(b.rv > a.rv * 1.3, 'the jump inflates classic vol'); // var 1e-4 -> ~1.86e-4
+  assert.ok(Math.abs(b.bv - a.bv) / a.bv < 0.15, 'bipower barely moves');
+});
+
+test('pool buys at bipower vol, sells at max(classic x 1.15, floor); bid vol never above ask vol', () => {
+  assert.deepEqual(ivPair(1.0, 0.9, 0.55), { ask: 1.15, bid: 0.9 });
+  assert.deepEqual(ivPair(0.2, 0.18, 0.55), { ask: 0.55, bid: 0.18 });
+  const p = ivPair(0.5, 0.7, null); // bipower above classic (can happen on short noisy windows)
+  assert.ok(p.bid <= p.ask);
+});
+
+test('two-sided price: bid from the bid vol, ask from the ask vol', () => {
+  const ctx = { session: 'open' as const, stale: false };
+  const two = twoSided(160, 170, 2 / 365, 1.15, 0.9, true, ctx);
+  assert.equal(two.bid, deskPrice(160, 170, 2 / 365, 0.9, true, ctx).bid);
+  assert.equal(two.ask, deskPrice(160, 170, 2 / 365, 1.15, true, ctx).ask);
+  assert.ok(two.bid < two.mark && two.mark < two.ask);
 });
 
 test('no IV without a fresh realized-vol estimate (floor alone does not quote)', () => {

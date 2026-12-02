@@ -9,7 +9,7 @@ import {
 import { deskPrice, premiumRaw, bs, type SpreadCtx } from './pricing.ts';
 import { sessionAt, expiriesUntil } from './calendar.ts';
 import { marketPrice, type Quoteable } from './prices.ts';
-import { ivFor, ivMissing } from './vol.ts';
+import { ivFor, ivMissing, twoSided } from './vol.ts';
 import { chainState, holdingReservations, liveReservations, poolLimits, limitBreach, reserve, getReservation, dropReservation, chainHealth, type ChainState, type Reservation } from './risk.ts';
 import {
   encodeQuote, ed25519IxData, findPosition, positionAccounts, feeOf, strikeUsdcOf, decodePosition, f64FromBits, ACTIONS, ZERO_PUBKEY, deskPausedText,
@@ -160,7 +160,7 @@ export function optionChain(q: { market?: string; expiry?: string | number; size
     const spt = strikePerTokenOf(K, p.mult);
     const notional = strikeUsdcOf(spt, sizeRaw);
     const leg = (isCall: boolean) => {
-      const d = deskPrice(p.tokenPrice, kTok, years, iv.iv, isCall, ctx);
+      const d = twoSided(p.tokenPrice, kTok, years, iv.iv, iv.ivBid, isCall, ctx);
       const bidPremium = premiumRaw(d.bid, sizeTokens, 'bid');
       const askPremium = premiumRaw(d.ask, sizeTokens, 'ask');
       const fee = feeBps !== null ? feeOf(bidPremium, feeBps) : null;
@@ -191,7 +191,7 @@ export function optionChain(q: { market?: string; expiry?: string | number; size
   return {
     market: m.symbol, mint: m.mint, expiry, quotable, size: sizeTokens, sizeRaw: sizeRaw.toString(),
     sharePrice: p.usdPrice, tokenPrice: p.tokenPrice, multiplier: p.mult, priceAgeS: p.ageS,
-    iv: iv.iv, ivSource: iv.source, session: ctx.session, widenedForStaleness: ctx.stale, pricedOffClose: ctx.session === 'closed',
+    iv: iv.iv, ivBid: iv.ivBid, ivSource: iv.source, session: ctx.session, widenedForStaleness: ctx.stale, pricedOffClose: ctx.session === 'closed',
     feeBps, strikeStep: strikeStep(p.usdPrice), unit: 'bid/ask/mark per 1.00000000 raw token in USDC; strike per share',
     status: p.ok ? null : p.reason, rows,
   };
@@ -267,7 +267,7 @@ export async function firmQuote(req: QuoteReq) {
   const userBuys = action === 2 || action === 3;
   const sizeTokens = Number(sizeRaw) / 1e8;
   const spt = strikePerTokenOf(K, p.mult);
-  const d = deskPrice(p.tokenPrice, K * p.mult, (expiry - t) / YEAR, iv.iv, isCall, spreadCtx(p));
+  const d = twoSided(p.tokenPrice, K * p.mult, (expiry - t) / YEAR, iv.iv, iv.ivBid, isCall, spreadCtx(p));
   const px = userBuys ? d.ask : d.bid;
   const premium = premiumRaw(px, sizeTokens, userBuys ? 'ask' : 'bid');
   if (premium < MIN_PREMIUM) throw new QuoteError('Minimum premium is 0.01 USDC. Raise the size or pick a closer strike.');
@@ -319,12 +319,12 @@ export async function firmQuote(req: QuoteReq) {
   const out = await respond(q, {
     market: m.symbol, mint: m.mint, strike: K, size: sizeTokens, premium: usd(premium), fee: usd(fee),
     receive: userBuys ? 0 : usd(premium - fee), pay: userBuys ? usd(premium) : 0, pricePerToken: px, tokenPrice: p.tokenPrice, sharePrice: p.usdPrice,
-    multiplier: p.mult, iv: iv.iv, notional: usd(notional), counterparty: 'Vita pool',
+    multiplier: p.mult, iv: userBuys ? iv.iv : iv.ivBid, notional: usd(notional), counterparty: 'Vita pool',
   }, m.mint, wallet, position);
   res.out = out;
   reserve(res);
   openBySeries.set(seriesKey, res.id);
-  audit(q, position, req.ip, iv.iv, p.tokenPrice, fee);
+  audit(q, position, req.ip, userBuys ? iv.iv : iv.ivBid, p.tokenPrice, fee);
   return out;
 }
 
@@ -352,7 +352,7 @@ export async function closeQuote(req: QuoteReq) {
   const isCall = pos.isCall === 1;
   const userHolds = pos.poolIsWriter === 1;
   const sizeTokens = Number(pos.sizeRaw) / 1e8;
-  const d = deskPrice(p.tokenPrice, Number(pos.strikePerToken) / 1e6, (expiry - t) / YEAR, iv.iv, isCall, spreadCtx(p));
+  const d = twoSided(p.tokenPrice, Number(pos.strikePerToken) / 1e6, (expiry - t) / YEAR, iv.iv, iv.ivBid, isCall, spreadCtx(p));
   const px = userHolds ? d.bid : d.ask;
   const premium = premiumRaw(px, sizeTokens, userHolds ? 'bid' : 'ask');
   const fee = userHolds ? feeOf(premium, st.config.feeBps) : 0n;
@@ -376,11 +376,11 @@ export async function closeQuote(req: QuoteReq) {
   const out = await respond(q, {
     market: m.symbol, mint: pos.mint, strike: Number(pos.strikePerToken) / 1e6 / mult0, size: sizeTokens, closeSide: userHolds ? 'pool buys back' : 'pool sells back',
     premium: usd(premium), fee: usd(fee), receive: userHolds ? usd(premium - fee) : 0, pay: userHolds ? 0 : usd(premium),
-    pricePerToken: px, tokenPrice: p.tokenPrice, iv: iv.iv,
+    pricePerToken: px, tokenPrice: p.tokenPrice, iv: userHolds ? iv.ivBid : iv.iv,
   }, pos.mint, pos.user, req.position!);
   res.out = out;
   reserve(res);
-  audit(q, req.position!, req.ip, iv.iv, p.tokenPrice, fee);
+  audit(q, req.position!, req.ip, userHolds ? iv.ivBid : iv.iv, p.tokenPrice, fee);
   return out;
 }
 
@@ -424,7 +424,7 @@ export function modelValue(pos: { mint: string; isCall: boolean; strikePerToken:
   const iv = ivFor(m);
   if (!Number.isFinite(p.tokenPrice) || !iv) return null;
   const years = Math.max(0, pos.expiryTs - nowS()) / YEAR;
-  const g = deskPrice(p.tokenPrice, Number(pos.strikePerToken) / 1e6, years, iv.iv, pos.isCall, spreadCtx(p));
+  const g = twoSided(p.tokenPrice, Number(pos.strikePerToken) / 1e6, years, iv.iv, iv.ivBid, pos.isCall, spreadCtx(p));
   return { mark: g.mark * (Number(pos.sizeRaw) / 1e8), bid: g.bid * (Number(pos.sizeRaw) / 1e8), ask: g.ask * (Number(pos.sizeRaw) / 1e8), tokenPrice: p.tokenPrice, iv: iv.iv };
 }
 export { bs };

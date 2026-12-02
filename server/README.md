@@ -63,7 +63,7 @@ See `.env.example` for every variable with its default. Main ones:
 | `src/program.ts` | INTERFACE.md v1 client: PDAs, account decoders, events, Quote encoder (190 bytes), Ed25519 precompile instruction, every instruction builder, error texts |
 | `src/mint.ts` | Token-2022 TLV: ScaledUiAmount, Pausable, TransferHook, PermanentDelegate |
 | `src/prices.ts` | Jupiter Price v3 every 10 s, mint state every 30 s, multiplier in force, ±15 min blackout around a change |
-| `src/vol.ts` | Phoenix 1 h candles (30 days) → realized vol × 1.15, never below the floor; refreshed every 30 min. Without an estimate from the last 2 h there is no IV and no quote (the floor alone is not used) |
+| `src/vol.ts` | Phoenix 1 h candles (30 days), two-sided: the pool sells at realized vol × 1.15, never below the floor, and buys at bipower realized vol with no markup (a one-off jump such as an earnings gap is left out); refreshed every 30 min. Without an estimate from the last 2 h there is no IV and no quote (the floor alone is not used) |
 | `src/risk.ts` | Chain state every 5 s (Config, Pool, Markets, vault balances), 45 s reservations, pool limits |
 | `src/quotes.ts` | Port of Vita `desk.ts`: chain rows, firm quotes, close quotes, wallet/IP limits, signing |
 | `src/session.ts` | Wallet sign-in text for quotes (7 days) |
