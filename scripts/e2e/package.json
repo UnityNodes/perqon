@@ -1,0 +1,12 @@
+{
+  "name": "vita-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "node localnet-smoke.mjs"
+  },
+  "dependencies": {
+    "@solana/web3.js": "1.98.4",
+    "tweetnacl": "1.0.3"
+  }
+}
