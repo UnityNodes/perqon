@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desk | Vita</title>
+<meta name="description" content="Everything Vita runs on, read live from Solana: the program, its keys, limits, epochs and receipts.">
+<meta name="theme-color" content="#04120d">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- shell-start:desk -->
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Desk</h1>
+      <p class="page-sub">What Vita runs on, read from Solana and from the desk bot. Every address opens on Solscan.</p>
+    </div>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <div class="desk-sections">
+    <section aria-labelledby="progTitle">
+      <h2 id="progTitle" class="section-title">Program</h2>
+      <p class="lead">One program holds every option vault and the pool. These are its accounts on mainnet.</p>
+      <div class="panel"><dl class="kv" id="program"></dl></div>
+    </section>
+
+    <section aria-labelledby="keysTitle">
+      <h2 id="keysTitle" class="section-title">Keys</h2>
+      <p class="lead">Three keys can act on the program. Their addresses are read from the Config account.</p>
+      <div class="keys" id="keys"></div>
+    </section>
+
+    <section aria-labelledby="stateTitle">
+      <h2 id="stateTitle" class="section-title">Desk state</h2>
+      <p class="lead">The desk bot prices and signs every quote. This is what it reports about itself.</p>
+      <div class="panel"><dl class="kv" id="deskState"></dl></div>
+      <div class="table-wrap" id="ivTable"></div>
+    </section>
+
+    <section aria-labelledby="limTitle">
+      <h2 id="limTitle" class="section-title">Limits</h2>
+      <p class="lead">The program checks these on every trade. Only the admin can change them, and each change is logged on chain.</p>
+      <div class="panel"><dl class="kv" id="limits"></dl></div>
+      <div class="table-wrap" id="marketLimits"></div>
+    </section>
+
+    <section aria-labelledby="epTitle">
+      <h2 id="epTitle" class="section-title">Epochs</h2>
+      <p class="lead">The pool rolls once a week after the bell. Each roll writes an epoch record with the NAV and a hash of the prices it used.</p>
+      <div class="table-wrap" id="epochs"></div>
+    </section>
+
+    <section aria-labelledby="rcTitle">
+      <h2 id="rcTitle" class="section-title">Receipts on mainnet</h2>
+      <p class="lead">Full option cycles, from the fill to the last transfer, with every transaction.</p>
+      <div id="receipts"></div>
+    </section>
+
+    <section aria-labelledby="flowTitle">
+      <h2 id="flowTitle" class="section-title">Money flows</h2>
+      <p class="lead">Builder fees into the pool, referral payouts and leaderboard prizes, each with its transaction.</p>
+      <div class="table-wrap" id="flows"></div>
+    </section>
+
+    <section aria-labelledby="trustTitle">
+      <h2 id="trustTitle" class="section-title">What you trust the team with</h2>
+      <ul class="kink-list trust">
+        <li>Option prices come from the desk bot's model. The program checks only the signature, the time limit and the pool limits.</li>
+        <li>The roll price of any token inventory is sent by the operator. Its source snapshot is hashed into the epoch record and published here.</li>
+        <li>The operator swaps pool inventory. The minimum it accepts is bound by the swap quote, or by the rate of its own published trade.</li>
+        <li>The admin can pause new trades and change limits. No admin instruction moves pool or vault USDC to the admin. Exercise, close and collect keep working while the desk is paused.</li>
+        <li>The program can be upgraded while the hackathon runs. The upgrade key is the team's, which is why the limits are small.</li>
+        <li>The xStocks issuer can pause a token or move tokens out of any account, including vaults. The program pays out what is really there, and cannot make up a loss.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<!-- shell-end:desk -->
+<script type="module" src="/src/pages/desk.js"></script>
+</body>
+</html>

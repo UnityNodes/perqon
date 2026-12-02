@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio | Vita</title>
+<meta name="description" content="Your Vita options, pool share and xStocks, with Exercise, Close and Collect.">
+<meta name="theme-color" content="#04120d">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- shell-start:portfolio -->
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Portfolio</h1>
+      <p class="page-sub">Read from Solana for the connected wallet. Model values come from the desk.</p>
+    </div>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <section id="naSection" aria-labelledby="naTitle" hidden>
+    <h2 id="naTitle" class="section-title">Needs action</h2>
+    <div class="na-list" id="na"></div>
+  </section>
+
+  <section aria-label="Summary">
+    <div class="summary" id="summary"></div>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Holdings" id="tabs">
+    <button type="button" class="tab" role="tab" id="tab-options" aria-controls="pane" aria-selected="true" data-tab="options">Options</button>
+    <button type="button" class="tab" role="tab" id="tab-perps" aria-controls="pane" aria-selected="false" data-tab="perps" tabindex="-1">Perps</button>
+    <button type="button" class="tab" role="tab" id="tab-spot" aria-controls="pane" aria-selected="false" data-tab="spot" tabindex="-1">Spot</button>
+    <button type="button" class="tab" role="tab" id="tab-pool" aria-controls="pane" aria-selected="false" data-tab="pool" tabindex="-1">Pool</button>
+    <button type="button" class="tab" role="tab" id="tab-cash" aria-controls="pane" aria-selected="false" data-tab="cash" tabindex="-1">Cash</button>
+    <button type="button" class="tab" role="tab" id="tab-history" aria-controls="pane" aria-selected="false" data-tab="history" tabindex="-1">History</button>
+  </div>
+  <div id="pane" role="tabpanel" aria-labelledby="tab-options" class="table-wrap"></div>
+</main>
+<!-- shell-end:portfolio -->
+<script type="module" src="/src/pages/portfolio.js"></script>
+</body>
+</html>

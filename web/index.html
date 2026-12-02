@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vita | Options on tokenized stocks, settled at the US close</title>
+<meta name="description" content="Sell covered calls on your xStocks and get paid now, or buy calls and puts. Every option has its own vault on Solana, and one USDC pool is the other side.">
+<meta name="theme-color" content="#04120d">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+</head>
+<body class="landing">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="l-head">
+  <div class="l-wrap">
+    <a class="l-brand" href="/" aria-label="Vita home"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" stroke="var(--ink)" stroke-width="2.2"/><path d="M7 18.5H13.5L21 9.5" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13.5" cy="18.5" r="2.4" fill="var(--ground)" stroke="var(--accent)" stroke-width="2"/></svg><span>Vita</span></a>
+    <nav class="l-nav" aria-label="Site">
+      <a href="/docs">Docs</a>
+      <a href="/desk">Desk</a>
+      <span class="pill" id="sessionPill" hidden></span>
+      <a class="btn btn-primary" href="/earn">Open app</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <!-- 1. hero -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <svg class="kink-xl" id="kinkXl" aria-hidden="true" focusable="false">
+      <path class="shape" id="kinkShape" d=""></path>
+      <text class="k" id="kinkLabel"></text>
+      <circle class="dot" id="kinkDot" r="7" cx="-20" cy="-20"></circle>
+      <text id="dotLabel"></text>
+    </svg>
+    <div class="l-wrap">
+      <div class="hero-text">
+        <h1 id="heroTitle" class="hero-word">VITA</h1>
+        <p class="hero-line">Options and a pool on real tokenized stocks. Settled at the US close.</p>
+      </div>
+      <div class="stack">
+        <a class="folder f-spot" href="#markets" style="--i:0"><span class="folder-tab">Spot</span><span class="folder-body"></span></a>
+        <a class="folder f-pool" href="#where" style="--i:1"><span class="folder-tab">Pool</span><span class="folder-body"></span></a>
+        <a class="folder f-perps" href="#where" style="--i:2"><span class="folder-tab">Perps</span><span class="folder-body"></span></a>
+        <a class="folder f-options" href="#lifecycle" style="--i:3"><span class="folder-tab">Options</span><span class="folder-body"></span></a>
+        <div class="folder f-earn front">
+          <span class="folder-tab">Earn</span>
+          <div class="folder-body" data-ui="earn-ticket">
+            <div class="earn-live" id="earnLive" aria-live="polite">
+              <p class="down">Loading the desk's prices.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. holding -->
+  <section class="l-section" id="holding" aria-labelledby="holdTitle">
+    <div class="l-wrap holding">
+      <div class="plate" id="plate" data-ui="kamino"></div>
+      <div class="side">
+        <div class="seg" role="group" aria-label="Token" id="holdTabs"></div>
+        <h2 id="holdTitle" class="l-h2">Holding pays nothing extra</h2>
+        <p class="l-lead" id="holdLine">Sell a covered call and the premium lands in your wallet now.</p>
+        <div class="cells">
+          <a class="cell" href="/earn"><b>Sell a call</b><span>Pick a strike, get paid now</span></a>
+          <a class="cell" href="/options"><b>See the chain</b><span>Every strike, bid and ask</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. lifecycle -->
+  <section class="l-section" id="lifecycle" aria-labelledby="lifeTitle">
+    <div class="l-wrap">
+      <h2 id="lifeTitle" class="l-h2">How an option ends</h2>
+      <div class="life" id="life">
+        <details name="life" open>
+          <summary><span class="n">1</span><span>Sell</span></summary>
+          <div class="stage"><p>You pick a strike and the desk signs a firm price that holds for 45 seconds. The premium lands in your wallet when the trade confirms.</p><div class="frag" data-ui="sell-button" id="fragSell"></div></div>
+        </details>
+        <details name="life">
+          <summary><span class="n">2</span><span>Locked in its own vault</span></summary>
+          <div class="stage"><p>Your tokens move into a vault that belongs to this one position. The pool can't spend them on anything else, and you can open the vault on Solscan.</p><div class="frag" data-ui="vault" id="fragVault"></div></div>
+        </details>
+        <details name="life">
+          <summary><span class="n">3</span><span>3:00 PM ET expiry</span></summary>
+          <div class="stage"><p>The option expires at 3:00 PM ET, which is 22:00 in Kyiv. Until 2:45 PM ET you can close it early at a desk price.</p><div class="frag" data-ui="pill"><span class="pill warn"><span>Expiring today</span><span class="sub">3:00 PM ET</span></span></div></div>
+        </details>
+        <details name="life">
+          <summary><span class="n">4</span><span>3:00 to 4:00 PM ET exercise window</span></summary>
+          <div class="stage"><p>The holder has one hour to exercise. A covered call that ends below its strike is not exercised, and your tokens come back.</p><div class="frag" data-ui="pill"><span class="pill warn"><span>Exercise window</span><span class="sub">until 4:00 PM ET</span></span></div></div>
+        </details>
+        <details name="life">
+          <summary><span class="n">5</span><span>Settled</span></summary>
+          <div class="stage"><p>An exercised option swaps its two legs. One that wasn't exercised returns its collateral. Any wallet can call Settle or Collect, and the desk's keeper does it after the bell.</p><div class="frag" data-ui="pill"><span class="pill pos"><span>Settled</span></span></div></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. markets -->
+  <section class="l-section" id="markets" aria-labelledby="mkTitle">
+    <div class="l-wrap">
+      <h2 id="mkTitle" class="l-h2">Markets</h2>
+      <div class="mkts">
+        <div class="mlist" id="mlist"><p class="l-note">Loading markets.</p></div>
+        <div class="mprev" id="mprev" aria-live="polite" data-ui="preview"><p class="l-note">Point at a market to see its chart and a 10% out-of-the-money call.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. what your stock pays today -->
+  <section class="l-section" id="yield" aria-labelledby="yTitle">
+    <div class="l-wrap yield">
+      <h2 id="yTitle" class="l-h2">What your stock can pay today</h2>
+      <div class="ctl">
+        <label for="qty" id="qtyLabel">How many NVDAx do you hold?</label>
+        <input type="range" id="qty" min="0.05" max="10" step="0.05" value="1">
+        <output for="qty" id="qtyOut">1.00 NVDAx</output>
+      </div>
+      <div class="giant" id="giant" aria-live="polite"></div>
+      <div class="formula">
+        <p class="l-read" id="formula"></p>
+        <p class="l-read" id="sizeNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. where things run -->
+  <section class="l-section" id="where" aria-labelledby="whTitle">
+    <div class="l-wrap">
+      <h2 id="whTitle" class="l-h2">What runs where</h2>
+      <div class="where" id="whereList">
+        <div class="where-item">
+          <button type="button" aria-expanded="false" aria-controls="w1"><span>Perps fill on Phoenix's order book.</span><span class="sw">Details</span></button>
+          <p class="det" id="w1" hidden>Phoenix charges its own fee and Vita adds 5 bps through its builder code. Your keys sign every order. Perps are not on this site yet.</p>
+        </div>
+        <div class="where-item">
+          <button type="button" aria-expanded="false" aria-controls="w2"><span>Spot routes through Jupiter.</span><span class="sw">Details</span></button>
+          <p class="det" id="w2" hidden>No Vita fee on spot. The Spot page is not built yet, so for now you swap on jup.ag directly.</p>
+        </div>
+        <div class="where-item">
+          <button type="button" aria-expanded="true" aria-controls="w3"><span>Every option has its own vault.</span><span class="sw">Details</span></button>
+          <p class="det" id="w3"></p>
+        </div>
+        <div class="where-item">
+          <button type="button" aria-expanded="true" aria-controls="w4"><span>The pool is the other side of your option.</span><span class="sw">Details</span></button>
+          <p class="det" id="w4"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. receipts (hidden until a full cycle exists) -->
+  <section class="l-section" id="receipts" aria-labelledby="rcTitle" hidden>
+    <div class="l-wrap">
+      <div class="tiles" id="tiles"></div>
+    </div>
+  </section>
+
+  <!-- 8. questions -->
+  <section class="l-section" id="faq" aria-labelledby="faqTitle">
+    <div class="l-wrap">
+      <h2 id="faqTitle" class="l-h2">Questions</h2>
+      <div class="faq">
+        <details name="faq"><summary>Who is on the other side of my option?</summary><p>The Vita pool, a single pool of USDC on Solana. When you sell an option the pool buys it, and when you buy one the pool writes it. The team's own money sits in the pool as a first-loss tranche, so the team loses first if the desk prices badly.</p></details>
+        <details name="faq"><summary>What happens if the issuer pauses the token?</summary><p>No new options open on a paused token. If the pause hits an exercise window, the window stays open until a grace period after the issuer resumes transfers, so nobody loses the right to exercise because of it.</p></details>
+        <details name="faq"><summary>Why don't options expire around the clock?</summary><p>xStocks follow US shares, and the price that matters is set while the US market is open. Options expire at 3:00 PM ET and can be exercised until the 4:00 PM ET bell, so they settle against real market prices.</p></details>
+        <details name="faq"><summary>Where does the price come from?</summary><p>From the desk bot's model. It signs a firm quote that holds for 45 seconds. The program checks the signature, the time limit and the pool limits before anything moves.</p></details>
+        <details name="faq"><summary>What is a pool epoch?</summary><p>One week. The pool rolls on Friday after the bell, when every option of the week has been settled. Deposits and withdrawals take effect at the roll, at the price of a share at that moment.</p></details>
+        <details name="faq"><summary>How much does it cost?</summary><p>Selling an option costs 5% of the premium, which stays in the pool. Buying pays the spread in the price. Solana network fees and account rent come from your wallet's SOL, and the vault rent comes back when the position closes out.</p></details>
+        <details name="faq"><summary>Why are weekends different?</summary><p>xStocks trade on weekends while the US exchange is closed, so Monday's open can jump. The desk prices weekend quotes off Friday's close with a wider spread and smaller sizes.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. first step -->
+  <section class="start" id="start" aria-labelledby="startTitle">
+    <div class="l-wrap">
+      <div>
+        <h2 id="startTitle" class="l-h2">Paid now. Settled at the bell.</h2>
+        <p class="l-lead">You sign in Solflare or Phantom. Nothing moves until you do.</p>
+      </div>
+      <form class="dialog" action="/earn" method="get" id="startForm" data-ui="sell-dialog">
+        <h3>Sell a covered call</h3>
+        <input type="hidden" name="market" value="NVDAx">
+        <input type="hidden" name="kind" value="call">
+        <div>
+          <label class="lbl" for="startSize">Size</label>
+          <div class="field">
+            <input id="startSize" name="size" type="text" inputmode="decimal" autocomplete="off" value="0.05" aria-describedby="startNote">
+            <span class="unit">NVDAx</span>
+          </div>
+        </div>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="lbl">Expiry</legend>
+          <div class="seg" id="startExp"><span class="meta" style="padding:6px 10px">Expiries load from the desk.</span></div>
+        </fieldset>
+        <button type="submit" class="btn btn-primary btn-block">Get a firm quote</button>
+        <p class="field-note" id="startNote">Opens Earn, where the desk signs a 45 second price for your size.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<!-- 10. footer -->
+<footer class="l-foot">
+  <div class="l-wrap">
+    <div class="blocks" id="blocks" aria-hidden="true"></div>
+    <div class="foot-cols">
+      <div><h3>Trade</h3><ul><li><a href="/options">Options</a></li><li><a href="/perps">Perps</a></li><li><a href="/spot">Spot</a></li></ul></div>
+      <div><h3>Earn</h3><ul><li><a href="/earn">Covered calls and puts</a></li><li><a href="/pool">Pool</a></li><li><a href="/cash">Cash</a></li></ul></div>
+      <div><h3>You</h3><ul><li><a href="/portfolio">Portfolio</a></li><li><a href="/leaderboard">Leaderboard</a></li><li><a href="/invite">Invite</a></li></ul></div>
+      <div><h3>Desk</h3><ul><li><a href="/desk">Transparency</a></li><li><a href="/docs">Docs</a></li></ul></div>
+    </div>
+    <div class="foot-addr" id="footAddr"></div>
+    <p class="foot-legal">Independent hackathon project. Not affiliated with Nasdaq, NVIDIA, Apple, Backed, Kraken, Phoenix or Jupiter. The program is unaudited; limits are small on purpose.</p>
+  </div>
+</footer>
+<script type="module" src="/src/pages/landing.js"></script>
+</body>
+</html>

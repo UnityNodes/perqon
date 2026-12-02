@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Docs | Vita</title>
+<meta name="description" content="How Vita options work on Solana: vaults, settlement, Token-2022 safeguards, the pool, fees and risks.">
+<meta name="theme-color" content="#04120d">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- shell-start:docs -->
+<main id="main" tabindex="-1">
+  <div class="doc-grid">
+    <nav class="doc-toc" aria-label="On this page">
+      <p class="doc-toc-title">On this page</p>
+      <ol>
+        <li><a href="#how">How an option works here</a></li>
+        <li><a href="#vaults">Vaults and settlement</a></li>
+        <li><a href="#token2022">Token-2022 safeguards</a></li>
+        <li><a href="#pool">The pool</a></li>
+        <li><a href="#perps">Perps through Phoenix</a></li>
+        <li><a href="#fees">Fees</a></li>
+        <li><a href="#risks">Risks</a></li>
+        <li><a href="#contracts">Contracts and keys</a></li>
+        <li><a href="#glossary">Glossary</a></li>
+      </ol>
+    </nav>
+
+    <article class="doc">
+      <h1>How Vita works</h1>
+      <p class="doc-lead">Vita sells and buys options on xStocks, the tokenized shares on Solana. The other side of every option is one USDC pool, and every position keeps its collateral in its own vault until it ends.</p>
+
+      <section id="how" aria-labelledby="how-h">
+        <h2 id="how-h">How an option works here</h2>
+        <p>An option on Vita is an agreement between your wallet and the Vita pool, written into its own account on Solana. You can be on either side of it.</p>
+        <ul class="kink-list">
+          <li><strong>Earn: you sell.</strong> A covered call locks your xStock, for example NVDAx. A cash-secured put locks USDC equal to the strike times the size. The pool pays you the premium the moment the trade lands.</li>
+          <li><strong>Options: you buy.</strong> You pay the premium and the pool writes the option. For a put it locks USDC; for a call it locks xStocks from its own inventory.</li>
+        </ul>
+        <p>Prices come from the desk bot. It prices each option with a Black-Scholes model and signs a firm quote that is valid for 45 seconds. The program checks the signature, the time and the pool limits. It does not check whether the price is fair; that part is trust in the model.</p>
+        <h3>The day an option expires</h3>
+        <ol class="doc-steps">
+          <li>Until 2:45 PM ET you can close the position early at a new desk quote.</li>
+          <li>At 3:00 PM ET (22:00 Kyiv) the option expires.</li>
+          <li>From 3:00 to 4:00 PM ET the holder can exercise. Nothing exercises for you: an option you bought and don't exercise in this hour expires worthless.</li>
+          <li>For options the pool holds, the desk bot exercises when the option is at least 0.5% in the money.</li>
+          <li>After 4:00 PM ET the positions are settled or collected, and the pool can roll.</li>
+        </ol>
+        <p>Exercise moves real tokens. A call holder pays the strike in USDC and receives the xStock. A put holder delivers the xStock and receives the strike in USDC.</p>
+        <h3>Strikes and the dividend multiplier</h3>
+        <p>An xStock carries a multiplier that grows when the company pays a dividend, so one token can stand for slightly more than one share. The program keeps the strike per token. The site shows the strike per share, which is the strike per token divided by the multiplier when the option opened. If the multiplier changes while the option is open, the strike per token stays the same and the strike per share is shown as adjusted for the dividend.</p>
+      </section>
+
+      <section id="vaults" aria-labelledby="vaults-h">
+        <h2 id="vaults-h">Vaults and settlement</h2>
+        <p>Every position is a separate program account, and it owns its own token vaults. The collateral for one option sits in that option's vault until the option ends. The pool can't use it for anything else, and you can open any vault on Solscan from Portfolio.</p>
+        <table class="doc-table">
+          <caption>What each step does</caption>
+          <thead><tr><th scope="col">Step</th><th scope="col">Who can call it</th><th scope="col">What moves</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Fill</th><td>You, with a desk quote</td><td>The writer's collateral goes into the vault. The buyer pays the premium to the writer. When you are the writer, the pool pays the premium minus the 5% fee.</td></tr>
+            <tr><th scope="row">Close</th><td>You, with a desk quote, until 2:45 PM ET</td><td>The pool buys or sells the option back at the quote, and the collateral returns to the writer.</td></tr>
+            <tr><th scope="row">Exercise</th><td>The holder, 3:00 to 4:00 PM ET</td><td>The holder puts the other leg into the vault: strike USDC for a call, xStock for a put.</td></tr>
+            <tr><th scope="row">Settle</th><td>Anyone, after an exercise</td><td>The legs swap: the holder gets the collateral, the writer gets what the holder paid in.</td></tr>
+            <tr><th scope="row">Collect</th><td>Anyone, after the window</td><td>An option nobody exercised: the collateral returns to the writer.</td></tr>
+          </tbody>
+        </table>
+        <p>A vault pays out the smaller of what it recorded and what it really holds. If the issuer moved tokens out of a vault, the program pays what is there and logs the shortfall, so the position still closes.</p>
+        <p>You pay the rent for a position's accounts when you open it. The vault rent comes back to your wallet when the position is settled or collected. The desk's keeper calls Settle and Collect after 4:00 PM ET, but any wallet can.</p>
+      </section>
+
+      <section id="token2022" aria-labelledby="t22-h">
+        <h2 id="t22-h">Token-2022 safeguards</h2>
+        <p>xStocks are Token-2022 tokens with extensions that give the issuer powers. The program reads the token's mint on every trade and moves xStocks only with checked transfers.</p>
+        <dl class="doc-dl">
+          <dt>Pause</dt>
+          <dd>The issuer can stop all transfers of a token. While a token is paused, no new option opens on it. If a pause hits an exercise window, anyone can record it on the position, and the window then stays open until 24 hours after the issuer resumes transfers.</dd>
+          <dt>Permanent delegate</dt>
+          <dd>The issuer can move tokens out of any account, including Vita vaults. The program can't prevent this. It pays out what is really in a vault and does not make up the difference.</dd>
+          <dt>Multiplier</dt>
+          <dd>Wallets show the token amount times the multiplier. The program records the multiplier when a position opens; the desk prices with it.</dd>
+          <dt>Transfer hook</dt>
+          <dd>If the issuer ever attaches a transfer hook program to a token, the program refuses new trades on it.</dd>
+        </dl>
+      </section>
+
+      <section id="pool" aria-labelledby="pool-h">
+        <h2 id="pool-h">The pool</h2>
+        <p>One USDC pool takes the other side of every option. When you sell, the pool buys and pays the premium. When you buy, the pool writes the option and locks collateral in its vault. Anyone can deposit, within the limits below.</p>
+        <h3>Epochs</h3>
+        <p>An epoch is one week. The pool rolls on Friday after 4:00 PM ET, once every option of the epoch has been settled or collected. The desk quotes only expiries inside the current epoch, so at the roll no option is open and the pool's value does not depend on the model.</p>
+        <ul class="kink-list">
+          <li>Deposits are accepted any time. The USDC waits in a pending vault, takes no risk, and becomes shares at the roll.</li>
+          <li>Withdrawals can be requested any time. The shares are redeemed at the roll, and the USDC becomes yours to claim.</li>
+          <li>The value at the roll is the pool's USDC, minus pending deposits and USDC waiting to be claimed, plus any xStock inventory at the roll price.</li>
+          <li>The operator sends the roll prices from Jupiter's price API. A hash of that price snapshot goes into the epoch record, and the snapshot is published on Desk.</li>
+        </ul>
+        <h3>First loss</h3>
+        <p>The pool has two tranches. The team's junior tranche takes an epoch's loss first. Depositors in the senior tranche lose money only after the junior tranche is used up. A gain is shared in proportion to each tranche's value at the start of the epoch. There is no management or performance fee.</p>
+        <h3>Limits</h3>
+        <p>The program enforces these on every trade, and the admin sets them. The live values are on <a class="link" href="/desk">Desk</a>.</p>
+        <ul class="kink-list">
+          <li>A cap on the notional of one position.</li>
+          <li>A cap on the collateral the pool can lock, as a share of its value at the start of the epoch.</li>
+          <li>A cap on the premium the pool can pay in one epoch.</li>
+          <li>Calls the pool writes on a market can't exceed its inventory of that xStock.</li>
+          <li>Caps on deposits per wallet and in total, and the senior tranche can be at most a set multiple of the junior tranche.</li>
+        </ul>
+      </section>
+
+      <section id="perps" aria-labelledby="perps-h">
+        <h2 id="perps-h">Perps through Phoenix</h2>
+        <p>Perps are not on this site yet. When they are, orders will go to Phoenix's order book and Phoenix will fill them. Your wallet signs every order, and Vita never holds your funds. Vita will add a 5 bps builder fee to each fill through Phoenix's builder code; on phoenix.trade you would pay Phoenix's own fee without it.</p>
+        <p>On weekends Phoenix lets perps move only within 5% of Friday's close until Sunday 8:00 PM ET, so Monday's open can jump.</p>
+      </section>
+
+      <section id="fees" aria-labelledby="fees-h">
+        <h2 id="fees-h">Fees</h2>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Action</th><th scope="col">Fee</th><th scope="col">Where it goes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Selling an option</th><td class="num">5% of the premium</td><td>Stays in the pool</td></tr>
+            <tr><th scope="row">Buying an option</th><td>The spread in the price</td><td>The pool</td></tr>
+            <tr><th scope="row">Perps</th><td class="num">5 bps per fill</td><td>Vita's Phoenix builder account (not built yet)</td></tr>
+            <tr><th scope="row">Spot</th><td class="num">0</td><td>No Vita fee</td></tr>
+            <tr><th scope="row">Cash</th><td class="num">0</td><td>No Vita fee</td></tr>
+          </tbody>
+        </table>
+        <p>Solana network fees and account rent come from your wallet's SOL.</p>
+      </section>
+
+      <section id="risks" aria-labelledby="risks-h">
+        <h2 id="risks-h">Risks</h2>
+        <ul class="kink-list">
+          <li><strong>Selling caps your upside.</strong> If the stock ends above the strike of a covered call you sold, your tokens go to the holder at the strike. If it ends below the strike of a put you sold, you buy at the strike.</li>
+          <li><strong>Buying can lose the whole premium.</strong> An option you bought pays nothing unless you exercise it in the window or close it before 2:45 PM ET.</li>
+          <li><strong>The issuer has powers.</strong> It can pause a token or move tokens out of any account, including vaults.</li>
+          <li><strong>The program is unaudited.</strong> It can be upgraded while the hackathon runs, which is why the limits are small.</li>
+          <li><strong>Prices come from a model.</strong> If the model is wrong, the pool loses money, and the first-loss tranche covers only up to its size.</li>
+          <li><strong>Weekends are different.</strong> xStocks trade while the US exchange is closed, and Monday's open can jump past a strike.</li>
+          <li><strong>The desk can be offline.</strong> Then there are no new quotes and no early close. Exercise, Settle and Collect don't need the desk.</li>
+        </ul>
+      </section>
+
+      <section id="contracts" aria-labelledby="contracts-h">
+        <h2 id="contracts-h">Contracts and keys</h2>
+        <p>Read from Solana when this page loads. <a class="link" href="/desk">Desk</a> shows what each key can and can't do.</p>
+        <dl class="kv doc-kv" id="contractsList"></dl>
+      </section>
+
+      <section id="glossary" aria-labelledby="glossary-h">
+        <h2 id="glossary-h">Glossary</h2>
+        <dl class="doc-dl">
+          <dt>Call</dt><dd>The right to buy a token at the strike during the exercise window.</dd>
+          <dt>Put</dt><dd>The right to sell a token at the strike during the exercise window.</dd>
+          <dt>Strike</dt><dd>The price per share at which the option can be exercised.</dd>
+          <dt>Premium</dt><dd>What the buyer pays the seller for the option, in USDC, at the fill.</dd>
+          <dt>Holder and writer</dt><dd>The holder bought the option and may exercise it. The writer sold it and locked the collateral.</dd>
+          <dt>Covered call</dt><dd>A call you sell while your xStock is locked as collateral.</dd>
+          <dt>Cash-secured put</dt><dd>A put you sell while USDC for the full strike is locked as collateral.</dd>
+          <dt>Exercise window</dt><dd>3:00 to 4:00 PM ET on the expiry day, the hour in which the holder can exercise.</dd>
+          <dt>Bell</dt><dd>The US market close at 4:00 PM ET.</dd>
+          <dt>Vault</dt><dd>A token account owned by one position that holds its collateral.</dd>
+          <dt>Firm quote</dt><dd>A price signed by the desk that the program accepts for 45 seconds.</dd>
+          <dt>Epoch</dt><dd>One week of the pool, from one Friday roll to the next.</dd>
+          <dt>NAV</dt><dd>The pool's value at a roll. Shares are issued and redeemed at it.</dd>
+          <dt>First loss</dt><dd>The team's junior tranche, which takes the pool's losses before depositors do.</dd>
+          <dt>Multiplier</dt><dd>How many shares one xStock token stands for after dividends.</dd>
+          <dt>xStock</dt><dd>A tokenized share on Solana, for example NVDAx for NVIDIA.</dd>
+        </dl>
+      </section>
+    </article>
+  </div>
+</main>
+<!-- shell-end:docs -->
+<script type="module" src="/src/pages/docs.js"></script>
+</body>
+</html>

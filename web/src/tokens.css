@@ -1,0 +1,198 @@
+/* Vita design tokens: docs/02_ДИЗАЙН.md §2, §3, §5. Dark teal ground, one warm blush light. */
+:root {
+  /* surfaces: height is lightness only, no shadows or borders on cards */
+  --ground: #04120d;
+  --surface: #0b1d17;
+  --raised: #13291f;
+  --rule: #1c3229;
+  --control: #1a332a;
+
+  /* text */
+  --ink: #f6ece6;
+  --muted: #b4c1bb;
+  --meta: #8fa39a;
+
+  /* the one light: strike, payoff, your position, the kink figure */
+  --accent: #f3c4c8;
+  --accent-ink: #022e21;
+
+  /* flat folder colours, landing only */
+  --folder-earn: #f3c4c8;
+  --folder-options: #f6cfb0;
+  --folder-perps: #e8b28e;
+  --folder-pool: #d69aa6;
+  --folder-spot: #e6dbc7;
+  --folder-ink: #022e21;
+  /* secondary text on any light surface (6.5:1 on --primary, 4.9:1 on --accent) */
+  --on-light-meta: #3d5a4f;
+
+  /* semantics: P&L, trade sides, statuses */
+  --pos: #7fd8a6;
+  --neg: #ff7a5c;
+  --warn: #f2b33d;
+
+  /* primary button is the inversion */
+  --primary: #f6ece6;
+  --primary-ink: #04120d;
+
+  /* type */
+  --font-ui: 'Libre Franklin', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-read: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* landing scale */
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  --step-display: clamp(96px, 10vw, 160px);
+
+  /* radii: 0 for anything with the kink, 6 fields and chips, 10 panels, 999 status pills */
+  --r-field: 6px;
+  --r-panel: 10px;
+  --r-pill: 999px;
+
+  /* only menus and modals cast a shadow */
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.5);
+
+  /* layout */
+  --side: 224px;
+  --top: 64px;
+  --gutter: 29px;
+  --row: 42px;
+  --ctl: 36px;
+  --btn: 40px;
+  --page-x: clamp(16px, 3.2vw, 48px);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-sine: cubic-bezier(0.37, 0, 0.63, 1);
+  --dur-ui: 200ms;
+
+  color-scheme: dark;
+}
+
+/* touch: every target at least 44px */
+@media (pointer: coarse) {
+  :root {
+    --ctl: 44px;
+    --btn: 44px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 14px/1.45 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.pos {
+  color: var(--pos);
+}
+
+.neg {
+  color: var(--neg);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.meta {
+  color: var(--meta);
+}
+
+.accent {
+  color: var(--accent);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

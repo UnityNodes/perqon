@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Options | Vita</title>
+<meta name="description" content="Buy a call or a put on tokenized stocks. The Vita pool is the other side; your maximum loss is the premium.">
+<meta name="theme-color" content="#04120d">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- shell-start:options -->
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title" id="optTitle">Options</h1>
+      <p class="page-sub">Buy a call or a put. The Vita pool is the other side, and the most you can lose is the premium.</p>
+    </div>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <div class="opt-head">
+    <div class="chips" id="expiries" role="group" aria-label="Expiry"></div>
+    <span class="meta-line" id="ivLine"></span>
+    <span class="meta-line">Counterparty: Vita pool</span>
+  </div>
+
+  <div class="opt-grid">
+    <div class="opt-main">
+      <div class="chain-wrap" id="chainWrap">
+        <table class="chain" id="chain" aria-describedby="chainCap"></table>
+      </div>
+      <p id="chainCap" class="field-note">Ask buys from the pool. Bid opens Earn, where you sell to the pool. Prices are USDC per 1 token.</p>
+
+      <div class="chart-area">
+        <section class="chart-panel" aria-labelledby="pcTitle">
+          <div class="head">
+            <h2 id="pcTitle" class="panel-title">Price</h2>
+            <div class="tf"><div class="seg" id="tf" role="group" aria-label="Timeframe"></div></div>
+          </div>
+          <div id="chart"></div>
+          <p class="cap" id="chartCap">Chart: perp on Phoenix. xStock price is shown in the header.</p>
+        </section>
+        <section class="chart-panel" aria-labelledby="poTitle">
+          <div class="head"><h2 id="poTitle" class="panel-title">Payoff at expiry</h2></div>
+          <div id="payoff" class="payoff-box"></div>
+        </section>
+      </div>
+    </div>
+
+    <aside class="ticket opt-ticket" id="ticket" aria-label="Buy ticket">
+      <div class="ticket-foot">
+        <div>
+          <p class="tname" id="tName">Pick an ask in the chain</p>
+          <p class="meta" id="tSub">Buy to open</p>
+        </div>
+        <button type="button" class="btn btn-quiet sheet-close" id="sheetClose">Close</button>
+      </div>
+      <div>
+        <label class="lbl" for="size">Size</label>
+        <div class="field" id="sizeField">
+          <input id="size" type="text" inputmode="decimal" autocomplete="off" value="0.05" aria-describedby="sizeErr">
+          <span class="unit" id="sizeUnit">NVDAx</span>
+        </div>
+        <p class="field-note" id="sizeRange"></p>
+        <p class="field-error" id="sizeErr" hidden></p>
+      </div>
+      <dl class="kv" id="tRows"></dl>
+      <p class="rule-line" id="ruleLine"></p>
+      <p class="field-note" id="needLine"></p>
+      <div id="firm" class="firm" hidden></div>
+      <button type="button" class="btn btn-primary btn-block" id="cta">Review</button>
+      <div id="done" class="done-panel" hidden aria-live="polite"></div>
+    </aside>
+  </div>
+</main>
+<!-- shell-end:options -->
+<script type="module" src="/src/pages/options.js"></script>
+</body>
+</html>

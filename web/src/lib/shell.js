@@ -1,0 +1,341 @@
+// Runtime of the app shell: wallet button and picker, market picker with search, session
+// pill with the bell countdown, desk state and pool NAV in the sidebar, the one state
+// banner, the mobile "More" sheet and the favicon. Pages read shared data from `shell`.
+import { api, onReachability, isReachable } from './api.js';
+import * as W from './wallet.js';
+import { loadCore } from './chain.js';
+import { $, $$, modal, dropdown, copy, toast } from './ui.js';
+import { price, pct, usdc, short, left, now, esc, timeET, timeKyiv, timeUTC, etTs, fromRaw, setClockOffset } from './format.js';
+import { accountUrl } from './env.js';
+import { setFaviconSession } from './favicon.js';
+
+const subs = { market: new Set(), data: new Set() };
+const MKT_KEY = 'vita.market';
+
+export const shell = {
+  markets: [],
+  market: null, // selected market object from /api/markets
+  session: null,
+  core: null, // { deployed, config, pool, ... } from chain
+  deskReachable: null,
+  /** cb(market) when the selected market changes (and once markets first load). */
+  onMarket(cb) {
+    subs.market.add(cb);
+    if (this.market) cb(this.market);
+    return () => subs.market.delete(cb);
+  },
+  /** cb(shell) whenever session, markets, chain core or reachability refresh. */
+  onData(cb) {
+    subs.data.add(cb);
+    return () => subs.data.delete(cb);
+  },
+  marketBySymbol: (s) => shell.markets.find((m) => m.symbol === s) || null,
+  marketByMint: (mint) => shell.markets.find((m) => m.mint === mint) || null,
+  setMarket(symbol) {
+    const m = shell.marketBySymbol(symbol);
+    if (!m || m === shell.market) return;
+    shell.market = m;
+    try { localStorage.setItem(MKT_KEY, m.symbol); } catch {}
+    const u = new URL(location.href);
+    u.searchParams.set('market', m.symbol);
+    history.replaceState(null, '', u);
+    renderMarket();
+    subs.market.forEach((cb) => cb(m));
+    renderBanner();
+  },
+  /** Context metric right of the session pill: label and value. */
+  setMetric(label, value) {
+    const el = $('#ctxMetric');
+    if (!el) return;
+    el.innerHTML = label ? `<span class="meta">${esc(label)}</span> <span class="num">${esc(value)}</span>` : '';
+  },
+  /** Shows the wallet picker. Resolves with the address or null. */
+  connect: openConnect,
+};
+
+const emitData = () => subs.data.forEach((cb) => { try { cb(shell); } catch (e) { console.error(e); } });
+
+/* ---------- wallet ---------- */
+
+function openConnect() {
+  return new Promise((resolve) => {
+    let result = null;
+    modal({
+      label: 'Connect a wallet',
+      onClose: () => resolve(result),
+      render(box, close) {
+        const draw = () => {
+          const list = W.wallets();
+          box.innerHTML = `<h2>Connect a wallet</h2>
+            ${list.length
+              ? `<div class="wallet-list">${list.map((w, i) => `<button type="button" data-i="${i}">${w.icon ? `<img src="${esc(w.icon)}" alt="" width="28" height="28">` : ''}<span>${esc(w.name)}</span><span class="sub">Detected</span></button>`).join('')}</div>`
+              : `<p class="muted" style="margin-bottom:16px">No Solana wallet found in this browser.</p>
+                 <div class="wallet-list">${W.GET_WALLETS.map((g) => `<a href="${g.url}" target="_blank" rel="noopener">Get ${esc(g.name)}<span class="sub">Opens ${esc(new URL(g.url).host)}</span></a>`).join('')}</div>`}
+            <p class="meta" style="margin-top:16px;font-size:13px">Solana mainnet only. You sign every transaction in your wallet.</p>
+            <p class="field-error" id="connErr" hidden></p>
+            <div class="actions"><button type="button" class="btn btn-quiet" data-x>Close</button></div>`;
+          box.querySelector('[data-x]').onclick = () => close();
+          $$('[data-i]', box).forEach((b) => {
+            b.onclick = async () => {
+              const w = list[+b.dataset.i];
+              b.disabled = true;
+              b.querySelector('.sub').textContent = 'Waiting for approval';
+              try {
+                result = await W.connect(w);
+                close();
+              } catch (e) {
+                const er = $('#connErr', box);
+                er.textContent = e.message;
+                er.hidden = false;
+                b.disabled = false;
+                b.querySelector('.sub').textContent = 'Detected';
+              }
+            };
+          });
+        };
+        draw();
+        const off = W.onWalletsChanged(draw);
+        setTimeout(off, 10000);
+      },
+    });
+  });
+}
+
+function renderWallet() {
+  const b = $('#walletBtn');
+  if (!b) return;
+  const a = W.address();
+  if (!a) {
+    b.textContent = 'Connect wallet';
+    b.onclick = () => openConnect();
+    b.removeAttribute('aria-haspopup');
+    return;
+  }
+  b.innerHTML = `<span>${esc(W.walletName())}</span><span class="mono">${esc(short(a))}</span><svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  b.setAttribute('aria-haspopup', 'menu');
+  b.onclick = () =>
+    dropdown(
+      b,
+      (m, close) => {
+        m.setAttribute('role', 'menu');
+        m.innerHTML = `<button type="button" role="menuitem" data-a="copy">Copy address</button>
+          <a role="menuitem" href="${accountUrl(a)}" target="_blank" rel="noopener">View on Solscan</a>
+          <button type="button" role="menuitem" data-a="off">Disconnect</button>`;
+        m.querySelector('[data-a="copy"]').onclick = async () => {
+          close();
+          toast({ title: (await copy(a)) ? 'Address copied' : "Couldn't copy the address", timeout: 2500 });
+        };
+        m.querySelector('[data-a="off"]').onclick = () => { close(); W.disconnect(); };
+        m.querySelector('button,a').focus();
+      },
+      { align: 'right' },
+    );
+}
+
+/* ---------- market picker ---------- */
+
+function renderMarket() {
+  const m = shell.market;
+  const sym = $('#mktSym');
+  if (!sym) return;
+  sym.textContent = m ? m.symbol : shell.deskReachable === false ? 'Markets unavailable' : 'Market';
+  const p = $('#mktPrice'), c = $('#mktChg');
+  if (m) {
+    p.textContent = price(m.price);
+    c.textContent = m.change == null ? '' : pct(m.change);
+    c.className = 'mkt-chg num ' + (m.change == null ? '' : m.change >= 0 ? 'pos' : 'neg');
+  } else {
+    p.textContent = '';
+    c.textContent = '';
+  }
+}
+
+function openMarketPicker() {
+  const btn = $('#mktBtn');
+  if (!shell.markets.length) return;
+  dropdown(btn, (menu, close) => {
+    menu.classList.add('mkt-menu');
+    menu.innerHTML = `<div class="field mkt-search"><input type="search" placeholder="Search markets" aria-label="Search markets" autocomplete="off"></div>
+      <div role="listbox" aria-label="Markets" class="mkt-list"></div>`;
+    const input = menu.querySelector('input');
+    const list = menu.querySelector('.mkt-list');
+    let items = [];
+    let active = 0;
+    const draw = () => {
+      const qy = input.value.trim().toLowerCase();
+      items = shell.markets.filter((m) => !qy || m.symbol.toLowerCase().includes(qy) || m.name.toLowerCase().includes(qy) || m.ticker.toLowerCase().includes(qy));
+      active = Math.min(active, Math.max(0, items.length - 1));
+      list.innerHTML = items.length
+        ? items.map((m, i) => `<button type="button" role="option" data-s="${esc(m.symbol)}" aria-selected="${i === active}"><span class="ms">${esc(m.symbol)}</span><span class="mn">${esc(m.name)}</span><span class="mp num">${price(m.price)}</span><span class="mc num ${m.change >= 0 ? 'pos' : 'neg'}">${m.change == null ? '' : pct(m.change)}</span></button>`).join('')
+        : '<p class="meta" style="padding:12px">No market matches.</p>';
+      $$('[data-s]', list).forEach((b) => (b.onclick = () => { close(); shell.setMarket(b.dataset.s); btn.focus(); }));
+    };
+    input.oninput = () => { active = 0; draw(); };
+    input.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); draw(); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { active = Math.max(0, active - 1); draw(); e.preventDefault(); }
+      if (e.key === 'Enter' && items[active]) { close(); shell.setMarket(items[active].symbol); btn.focus(); }
+    };
+    draw();
+    input.focus();
+  });
+}
+
+/* ---------- session pill ---------- */
+
+const SESSION_TEXT = {
+  open: ['Open', null],
+  pre: ['Pre-market', null],
+  after: ['After hours', null],
+  overnight: ['Overnight', null],
+  weekend: ['Weekend', 'perps ±5%'],
+  holiday: ['Holiday', null],
+  closed: ['Closed', null],
+};
+
+/** Fills a session pill element from /api/session (also used by the landing header). */
+export function paintSessionPill(el, s) {
+  if (!el) return;
+  if (!s) {
+    el.hidden = true;
+    return;
+  }
+  const [label, sub0] = SESSION_TEXT[s.state] || [s.state, null];
+  let sub = sub0;
+  if (s.state === 'open' && s.bellTs) sub = `bell in ${left(s.bellTs - now())}`;
+  el.innerHTML = `<span class="dot${s.state === 'open' ? ' on' : ''}"></span><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}`;
+  const exp = etTs(now(), 15, 0);
+  el.title = `Expiry ${timeET(exp)} (${timeKyiv(exp)}). Exercise window to ${timeET(exp + 3600)}.`;
+  el.hidden = false;
+}
+
+function renderSession() {
+  const el = $('#sessionPill');
+  if (!el) return;
+  const s = shell.session;
+  paintSessionPill(el, s);
+  if (!s) return;
+  setFaviconSession(s.state === 'open' ? 'open' : ['pre', 'after', 'overnight'].includes(s.state) ? 'extended' : 'closed');
+}
+
+/* ---------- side foot ---------- */
+
+function renderSide() {
+  const ds = $('#deskState'), nav = $('#sideNav');
+  if (!ds) return;
+  const c = shell.core;
+  if (c?.config?.deskPaused) ds.textContent = 'Desk paused by our team';
+  else if (shell.deskReachable === false) ds.textContent = 'Desk: offline';
+  else if (shell.deskReachable === true) ds.textContent = 'Desk: quoting';
+  else ds.textContent = 'Desk: checking';
+  if (!c) nav.innerHTML = '&nbsp;';
+  else if (!c.deployed) nav.textContent = 'Not live yet';
+  else nav.textContent = `${usdc(fromRaw(c.pool?.navStart ?? 0n, 6))} USDC`;
+}
+
+/* ---------- the one banner ---------- */
+
+function bannerState() {
+  const c = shell.core, m = shell.market, s = shell.session, t = now();
+  if (W.connected() && W.wrongNetwork()) return { warn: true, text: 'Switch your wallet to Solana mainnet.' };
+  if (c?.config?.deskPaused) return { warn: true, text: 'Desk paused by our team. Exercise, close and collect still work.' };
+  if (m?.paused) return { warn: true, text: `${m.symbol} transfers are paused by the issuer. New positions are off. Exercise windows extend until transfers resume.` };
+  if (m?.multiplierUpdateTs && t > m.multiplierUpdateTs - 7200 && t < m.multiplierUpdateTs + 900)
+    return { text: `${m.symbol} dividend update at ${timeUTC(m.multiplierUpdateTs)}. Quotes resume at ${timeUTC(m.multiplierUpdateTs + 900)}.` };
+  if (shell.deskReachable === false) return { text: 'Desk quotes are unavailable right now. Positions and exercise are not affected.' };
+  if (s?.state === 'weekend') return { text: "Weekend. US markets are closed. Option quotes are priced off Friday's close with a wider spread. Perps move only ±5%." };
+  if (s?.holiday) return { text: 'US market holiday. No expiry today.' };
+  return null;
+}
+
+function renderBanner() {
+  const el = $('#banner');
+  if (!el) return;
+  const b = bannerState();
+  shell.banner = b;
+  if (!b) {
+    el.hidden = true;
+    return;
+  }
+  el.innerHTML = `${b.warn ? '<span class="pill warn">Warning</span>' : ''}<span>${esc(b.text)}</span>`;
+  el.hidden = false;
+}
+
+/* ---------- data refresh ---------- */
+
+async function refreshSession() {
+  try {
+    shell.session = await api.session();
+    if (shell.session.ts) setClockOffset(shell.session.ts - Math.floor(Date.now() / 1000));
+  } catch {
+    shell.session = null;
+  }
+  renderSession();
+  renderBanner();
+  emitData();
+}
+
+async function refreshMarkets() {
+  try {
+    const list = await api.markets();
+    shell.markets = list;
+    const want = new URLSearchParams(location.search).get('market') || (() => { try { return localStorage.getItem(MKT_KEY); } catch { return null; } })();
+    const prev = shell.market;
+    shell.market = list.find((m) => m.symbol === (prev?.symbol || want)) || list.find((m) => m.symbol === 'NVDAx') || list[0] || null;
+    renderMarket();
+    if (shell.market && (!prev || prev.symbol !== shell.market.symbol)) subs.market.forEach((cb) => cb(shell.market));
+  } catch {
+    renderMarket();
+  }
+  renderBanner();
+  emitData();
+}
+
+async function refreshCore() {
+  try {
+    shell.core = await loadCore({ fresh: true });
+  } catch {
+    /* RPC unreachable: keep the last known state */
+  }
+  renderSide();
+  renderBanner();
+  emitData();
+}
+
+/** Mounts the shell runtime. Call once per app page. */
+export function mountShell() {
+  renderWallet();
+  W.onWallet(() => { renderWallet(); renderBanner(); });
+  W.autoConnect();
+  $('#mktBtn')?.addEventListener('click', openMarketPicker);
+
+  const sheet = $('#moreSheet'), more = $('#moreBtn');
+  if (sheet && more) {
+    const set = (open) => {
+      sheet.hidden = !open;
+      more.setAttribute('aria-expanded', String(open));
+      if (open) sheet.querySelector('a')?.focus();
+    };
+    more.onclick = () => set(sheet.hidden);
+    $('#moreClose').onclick = () => { set(false); more.focus(); };
+    sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') { set(false); more.focus(); } });
+  }
+
+  onReachability((ok) => {
+    shell.deskReachable = ok;
+    renderSide();
+    renderMarket();
+    renderBanner();
+    emitData();
+  });
+  shell.deskReachable = isReachable();
+
+  refreshSession();
+  refreshMarkets();
+  refreshCore();
+  setInterval(refreshSession, 30000);
+  setInterval(refreshMarkets, 15000);
+  setInterval(refreshCore, 60000);
+  setInterval(renderSession, 1000);
+  return shell;
+}
