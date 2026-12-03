@@ -545,7 +545,7 @@ async function renderMore() {
 function renderMarkets() {
   const ms = st.markets;
   if (!ms?.length) {
-    $('#mk').innerHTML = '<p class="off">The market list comes from the desk, which is not answering right now.</p>';
+    $('#mk').innerHTML = '';
     return;
   }
   $('#mkT').textContent = `${ms.length} xStocks on the desk`;
@@ -594,7 +594,6 @@ async function boot() {
   const [, markets, info, health] = await Promise.allSettled([loadSession(), api.markets(), api.expiryInfo(SYM), api.health()]);
   st.markets = markets.status === 'fulfilled' ? markets.value : null;
   st.health = health.status === 'fulfilled' ? health.value : null;
-  if (!st.health && !st.markets) note('The desk is not answering right now.');
   renderMarkets();
   renderMore();
   loadReceipts();

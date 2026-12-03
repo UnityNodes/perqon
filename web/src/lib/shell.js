@@ -253,7 +253,6 @@ function bannerState() {
   const nm = m?.nextMultiplier;
   if (nm?.effectiveAt && nm.value !== m.multiplier && t > nm.effectiveAt - 7200 && t < nm.effectiveAt)
     return { text: `${m.symbol} dividend multiplier changes at ${timeUTC(nm.effectiveAt)}. Quotes pause for 15 minutes around it.` };
-  if (shell.deskReachable === false) return { text: 'Desk quotes are unavailable right now. Positions and exercise are not affected.' };
   if (s?.day?.weekend) return { text: "Weekend. US markets are closed. Option quotes are priced off Friday's close with a wider spread." };
   if (s?.day?.holiday) return { text: 'US market holiday. No expiry today.' };
   return null;
