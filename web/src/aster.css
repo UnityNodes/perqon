@@ -744,3 +744,47 @@ main:has(> .p1-grid) > .page-head {
 .shell:is([data-page='portfolio'], [data-page='leaderboard'], [data-page='invite'], [data-page='pool'], [data-page='desk'], [data-page='docs']) .mbar {
   display: none;
 }
+
+/* ---------- pages that are not a terminal ----------
+   Aster puts Referral, Earn and Portfolio in one centred column about 1050 px wide, with calm
+   medium-weight titles. Perps, Options and Spot stay full-width terminals; the leaderboard keeps
+   its own narrower column. */
+.content > main:not(:has(> .p1-grid, > .opt-grid), .lb-page) {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.content:not(:has(> main > .p1-grid, > main > .opt-grid)) {
+  padding-top: 44px;
+}
+.page-head .page-title {
+  font-weight: 500;
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+.inv-hero {
+  padding-top: 8px;
+  max-width: none;
+}
+.inv-title {
+  font-weight: 500;
+  font-size: clamp(32px, 3.6vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+/* Earn without expiries: just the strategy cards and one line, no empty form and no empty payoff box */
+.ticket.is-empty > :not(.kind-cards, .exp-row) {
+  display: none;
+}
+.earn-grid:has(.ticket.is-empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.earn-grid:has(.ticket.is-empty) > .outcomes {
+  display: none;
+}
+/* the market bar of Earn lines up with the centred column */
+.shell[data-page='earn'] .mbar {
+  width: min(1100px, calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
+}

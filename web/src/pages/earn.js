@@ -174,6 +174,7 @@ function renderExpiries() {
     el.innerHTML = shell.deskReachable === false ? '<span class="meta">Can\'t reach the desk right now.</span>' : '<span class="skel" style="width:240px;height:36px"></span>';
     return;
   }
+  document.querySelector('.ticket').classList.toggle('is-empty', !st.expiries.length);
   if (!st.expiries.length) {
     el.innerHTML = '<span class="meta">No expiries open right now.</span>';
     return;
