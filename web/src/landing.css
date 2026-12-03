@@ -204,6 +204,7 @@ a.folder:focus-visible .folder-tab {
 }
 .earn-live {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 .earn-live .row1 {

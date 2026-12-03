@@ -85,7 +85,7 @@
 }
 
 /* ---------- top bar ---------- */
-.top {
+.topbar {
   grid-column: 2;
   position: sticky;
   top: 0;
@@ -236,11 +236,11 @@
   .side {
     display: none;
   }
-  .top,
+  .topbar,
   .content {
     grid-column: 1;
   }
-  .top {
+  .topbar {
     gap: 12px;
   }
   .brand-m {

@@ -252,7 +252,7 @@ export function fillWindow(cfg) {
   const s = Number(cfg?.exerciseWindowS);
   if (!Number.isFinite(s) || s <= 0) return;
   const m = Math.round(s / 60);
-  const len = m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} minutes`;
+  const len = m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} minute${m === 1 ? '' : 's'}`;
   const end = 15 * 60 + m;
   const h = Math.floor(end / 60), mm = end % 60;
   const endTxt = `${h > 12 ? h - 12 : h}:${String(mm).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'} ET`;

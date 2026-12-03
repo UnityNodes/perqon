@@ -51,10 +51,11 @@ export function payoffSvg(o, { width = 420, height = 200, labels = true, title =
   const ys = (v) => pt + ((ymax - v) / (ymax - ymin)) * (H - pt - pb);
   const path = (arr) => arr.map(([S, v], i) => `${i ? 'L' : 'M'}${f1(xs(S))} ${f1(ys(v))}`).join('');
   const z = ys(0);
-  const vline = (S, cls, text, row) => {
+  // side: the label of the left line of the pair reads leftwards, the right one rightwards, so they never cross
+  const vline = (S, cls, text, row, side) => {
     if (S < lo || S > hi) return '';
     const x = xs(S);
-    const anchor = x > W - 90 ? 'end' : 'start';
+    const anchor = side === 'left' ? (x < 110 ? 'start' : 'end') : x > W - 110 ? 'end' : 'start';
     const tx = anchor === 'end' ? x - 5 : x + 5;
     return `<line x1="${f1(x)}" x2="${f1(x)}" y1="${pt - 6}" y2="${H - pb}" class="${cls}"/>${labels ? `<text x="${f1(tx)}" y="${pt - 6 + row * 13 + 4}" text-anchor="${anchor}" class="pl-label">${text}</text>` : ''}`;
   };
@@ -67,8 +68,8 @@ export function payoffSvg(o, { width = 420, height = 200, labels = true, title =
     : '';
   return `<svg class="payoff" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}: strike ${fmtPrice(o.K)}, breakeven ${fmtPrice(be)}, price now ${fmtPrice(o.spot)}">
     <line x1="${pl}" x2="${W - pr}" y1="${f1(z)}" y2="${f1(z)}" class="pl-zero"/>
-    ${vline(o.K, 'pl-strike', `Strike ${fmtPrice(o.K)}`, 0)}
-    ${vline(be, 'pl-be', `Breakeven ${fmtPrice(be)}`, 1)}
+    ${vline(o.K, 'pl-strike', `Strike ${fmtPrice(o.K)}`, 0, o.K >= be ? 'right' : 'left')}
+    ${vline(be, 'pl-be', `Breakeven ${fmtPrice(be)}`, 1, o.K >= be ? 'left' : 'right')}
     ${hold ? `<path d="${path(hold)}" class="pl-hold"/>` : ''}
     <path d="${path(pts)}" class="pl-line"/>
     <circle cx="${f1(xs(o.spot))}" cy="${f1(ys(payoffAt(o.spot, o)))}" r="4" class="pl-now"/>

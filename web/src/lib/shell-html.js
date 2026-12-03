@@ -31,7 +31,7 @@ export function shellStart(page) {
       <p id="sideNav" class="side-nav-value num">&nbsp;</p>
     </div>
   </aside>
-  <header class="top">
+  <header class="topbar">
     <a class="brand brand-m" href="/" aria-label="Vita home">${LOGO}</a>
     <div class="mkt">
       <button id="mktBtn" class="mkt-btn" type="button" aria-haspopup="listbox" aria-expanded="false">

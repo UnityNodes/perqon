@@ -24,9 +24,10 @@ export function usdc(x, mode = 'near') {
   if (bad(x)) return EMPTY;
   const a = Math.abs(x);
   let s;
-  if (round(a, 4, mode) < 1) s = round(a, 4, mode).toFixed(4);
+  if (round(a, 4, mode) === 0) s = '0.00';
+  else if (round(a, 4, mode) < 1) s = round(a, 4, mode).toFixed(4);
   else s = nf2.format(round(a, 2, mode));
-  return (x < 0 && s !== '0.0000' ? MINUS : '') + s;
+  return (x < 0 && s !== '0.00' ? MINUS : '') + s;
 }
 
 /** USDC with an explicit + or − sign. */

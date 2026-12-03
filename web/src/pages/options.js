@@ -121,7 +121,7 @@ function renderExpiries() {
 function cellNum(x, dp = 4) {
   return x == null || !isFinite(x) ? '—' : x.toFixed(dp);
 }
-const delta = (x) => (x == null || !isFinite(x) ? '—' : (x < 0 ? MINUS : '') + Math.abs(x).toFixed(2));
+const delta = (x) => (x == null || !isFinite(x) ? '—' : (x <= -0.005 ? MINUS : '') + Math.abs(x).toFixed(2));
 
 function renderChain() {
   const t = $('#chain');

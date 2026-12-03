@@ -119,9 +119,12 @@ function renderEarn() {
     .map((x, i) => {
       const p = keep(x.call.bid, SIZE);
       const off = x.call.full || p == null || p <= 0;
-      return `<button type="button" class="l-strike" data-k="${x.strike}" data-i="${i}" aria-pressed="${i === st.sel}" ${off ? 'disabled' : ''}>
+      // the chip names the server's real reason: "Full" only when a pool limit is reached
+      const why = x.call.sell?.reason || '';
+      const short = /below 0\.01/i.test(why) ? 'Too small' : /limit|full|sold out|budget/i.test(why) ? 'Full' : 'Off';
+      return `<button type="button" class="l-strike" data-k="${x.strike}" data-i="${i}" aria-pressed="${i === st.sel}" ${off ? 'disabled' : ''}${why ? ` title="${esc(why)}"` : ''}>
         <span class="top">${fmtStrike(x.strike)}<span>+${otm(x.strike, st.chain.spot)}</span></span>
-        <span class="prem">${x.call.full ? 'Full' : p == null ? '—' : usdc(p, 'down')}</span></button>`;
+        <span class="prem">${x.call.full ? short : p == null ? '—' : usdc(p, 'down')}</span></button>`;
     })
     .join('');
   $('#hYes').hidden = prem == null;

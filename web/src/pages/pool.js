@@ -110,7 +110,8 @@ function renderEpochs() {
     return;
   }
   const res = list.map((e) => ({ n: e.epoch, r: e.navStart > 0n ? (Number(e.navEnd) / Number(e.navStart) - 1) * 100 : 0, rolled: e.rolledTs }));
-  const W_ = 560, H = 200, pb = 26, pt = 18;
+  // drawn at the box's own width so labels keep their CSS size on a phone
+  const W_ = Math.max(280, Math.round(el.clientWidth || 560)), H = 200, pb = 26, pt = 18;
   const maxAbs = Math.max(0.5, ...res.map((x) => Math.abs(x.r)));
   const zero = pt + (H - pt - pb) / 2;
   const scale = (H - pt - pb) / 2 / maxAbs;

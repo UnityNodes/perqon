@@ -27,7 +27,7 @@ const txLink = (sig, text = 'View on Solscan') => (sig ? `<a class="link" href="
 const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
 const symFor = (mint) => shell.marketByMint(mint)?.symbol || short(mint);
 const bpsPct = (bps) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
-const duration = (s) => (s % 86400 === 0 ? `${s / 86400} ${s === 86400 ? 'day' : 'days'}` : s % 3600 === 0 ? `${s / 3600} ${s === 3600 ? 'hour' : 'hours'}` : `${Math.round(s / 60)} minutes`);
+const duration = (s) => (s % 86400 === 0 ? `${s / 86400} ${s === 86400 ? 'day' : 'days'}` : s % 3600 === 0 ? `${s / 3600} ${s === 3600 ? 'hour' : 'hours'}` : `${Math.round(s / 60)} ${Math.round(s / 60) === 1 ? 'minute' : 'minutes'}`);
 const empty = (text) => `<div class="empty"><p>${text}</p></div>`;
 
 /* ---------------- program ---------------- */
@@ -129,7 +129,7 @@ function renderKeys() {
 /* ---------------- desk state ---------------- */
 
 function renderDesk() {
-  const el = $('#deskState');
+  const el = $('#deskStatePanel');
   const d = st.desk;
   if (!d) {
     el.innerHTML = st.deskErr ? row('Desk bot', "Can't reach the desk right now.") : row('Desk bot', '<span class="skel" style="width:160px;height:14px"></span>');
