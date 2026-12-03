@@ -126,28 +126,86 @@ if (CB && renderer && renderer.getContext()) {
   const SH = [PHX, coinPic(), payoffPic(), clockPic(), lockPic(), candlePic(), PHX, PHX];
   const EXT = [1.45, 1.25, 1.75, 1.25, 1.2, 1.4, 1.45, 1.45];
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), ph = new Float32Array(N), wv = new Float32Array(N);
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), ph = new Float32Array(N), wv = new Float32Array(N), rr = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) {
     const r = 3 + rnd() * 4, th = rnd() * 6.283, phi = Math.acos(2 * rnd() - 1);
     pos[i * 3] = r * Math.sin(phi) * Math.cos(th); pos[i * 3 + 1] = r * Math.cos(phi); pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(th) - 2;
     ph[i] = rnd() * 6.283; wv[i] = 0.35 + rnd() * 0.65;
+    rr[i * 4] = rnd(); rr[i * 4 + 1] = rnd(); rr[i * 4 + 2] = rnd(); rr[i * 4 + 3] = rnd();
   }
   if (CB.RM) pos.set(SH[0].P);
   col.set(SH[0].C || LOGOCOL);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aR', new THREE.BufferAttribute(rr, 4));
+  /* Every dot buzzes on its own small orbit at its own speed, a few strays wander off and come back,
+     the pointer pushes dots aside, and the colours drift along the violet-to-green axis with a
+     highlight sweeping across. All of it in the vertex shader, so the morph above stays cheap. */
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uPix: { value: renderer.getPixelRatio() }, uTime: { value: 0 }, uDark: { value: CB.dark ? 1 : 0 }, uDot: { value: 3 }, uAlpha: { value: 1 } },
-    vertexShader: `attribute vec3 aColor; uniform float uPix; uniform float uTime; uniform float uDark; uniform float uDot; varying vec3 vC;
-      void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
-        gl_PointSize = uDot * uPix * (7.0 / -mv.z) * (1. + .07 * sin(uTime * 2. + position.x * 9. + position.y * 7.));
-        vC = mix(aColor * vec3(.97,.92,.9), aColor * 1.08 + .05, uDark); }`,
-    fragmentShader: `varying vec3 vC; uniform float uAlpha; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vC, smoothstep(0.5, 0.4, d) * uAlpha); }`,
+    uniforms: {
+      uPix: { value: renderer.getPixelRatio() }, uTime: { value: 0 }, uDark: { value: CB.dark ? 1 : 0 }, uDot: { value: 3 }, uAlpha: { value: 1 },
+      uDrift: { value: 0.03 }, uMouse: { value: new THREE.Vector3() }, uMouseOn: { value: 0 },
+    },
+    vertexShader: `attribute vec3 aColor; attribute vec4 aR;
+      uniform float uPix; uniform float uTime; uniform float uDark; uniform float uDot; uniform float uDrift; uniform vec3 uMouse; uniform float uMouseOn;
+      varying vec3 vC; varying float vA;
+      vec3 hue(vec3 c, float a){ vec3 k = vec3(.57735); return c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1. - cos(a)); }
+      void main(){
+        float t = uTime;
+        vec3 p = position;
+        float R = uDrift * (.35 + aR.x * 1.5);
+        p.x += R * sin(t * (.5 + aR.y * 1.7) + aR.z * 6.283 + p.y * 3.);
+        p.y += R * cos(t * (.45 + aR.w * 1.6) + aR.x * 6.283 + p.x * 3.);
+        p.z += R * 1.8 * sin(t * (.6 + aR.z * 1.3) + aR.y * 6.283);
+        float stray = step(.94, aR.w);
+        p += stray * vec3(sin(t * .21 + aR.x * 40.), cos(t * .17 + aR.y * 40.), sin(t * .13 + aR.z * 40.)) * (.18 + aR.y * .35) * (uDrift * 33.);
+        vec2 dm = p.xy - uMouse.xy; float dd = length(dm);
+        float push = uMouseOn * .22 * exp(-dd * dd * 14.);
+        p.xy += dm / (dd + .02) * push; p.z += push * 1.2 * (aR.x - .3);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = uDot * uPix * (7.0 / -mv.z) * (.62 + aR.z * .85) * (1. + .22 * sin(t * 1.7 + aR.w * 30.)) * (1. + stray * .25);
+        vec3 c = hue(aColor, .5 * sin(t * .35 + position.x * 1.7 + position.y * 1.2));
+        c += pow(.5 + .5 * sin(position.x * 2.4 + position.y * 1.5 - t * .9), 7.) * .35;
+        vC = mix(c * vec3(.97,.92,.9), c * 1.08 + .05, uDark);
+        vA = (.72 + .28 * sin(t * (1.3 + aR.y * 2.2) + aR.x * 40.)) * (1. - stray * .5);
+      }`,
+    fragmentShader: `varying vec3 vC; varying float vA; uniform float uAlpha; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vC, smoothstep(0.5, 0.34, d) * uAlpha * vA); }`,
   });
   const group = new THREE.Group();
   group.add(new THREE.Points(geo, mat));
+
+  /* far dust: sparse faint specks at several depths that drift up and sideways and shift a little
+     with the pointer and the scroll, so the dark has depth behind the picture */
+  const ND = mobile ? 420 : 900;
+  const dgeo = new THREE.BufferGeometry();
+  const dpos = new Float32Array(ND * 3), dr = new Float32Array(ND * 4);
+  for (let i = 0; i < ND; i++) {
+    dpos[i * 3] = (rnd() - 0.5) * 20; dpos[i * 3 + 1] = (rnd() - 0.5) * 12; dpos[i * 3 + 2] = -1 - rnd() * 7;
+    dr[i * 4] = rnd(); dr[i * 4 + 1] = rnd(); dr[i * 4 + 2] = rnd(); dr[i * 4 + 3] = rnd();
+  }
+  dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+  dgeo.setAttribute('aR', new THREE.BufferAttribute(dr, 4));
+  const dmat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uPix: { value: renderer.getPixelRatio() }, uTime: { value: 0 }, uDark: { value: CB.dark ? 1 : 0 } },
+    vertexShader: `attribute vec4 aR; uniform float uPix; uniform float uTime; uniform float uDark; varying vec3 vC; varying float vA;
+      void main(){
+        vec3 p = position;
+        p.x += sin(uTime * .06 * (.4 + aR.x) + aR.y * 20.) * .7;
+        p.y = mod(p.y + uTime * (.03 + aR.z * .07) + 6., 12.) - 6.;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = uPix * (1.3 + aR.y * 2.3) * (7.0 / -mv.z);
+        vec3 c = aR.w < .4 ? vec3(.56,.4,1.) : aR.w < .75 ? vec3(.3,.78,.95) : vec3(.3,.9,.66);
+        vC = mix(c * .55, c, uDark);
+        vA = (.16 + .5 * aR.y * aR.y) * (.6 + .4 * sin(uTime * (.6 + aR.x * 1.4) + aR.w * 30.)) * mix(.8, 1., uDark);
+      }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vC, smoothstep(0.5, 0.2, d) * vA); }`,
+  });
+  const dust = new THREE.Points(dgeo, dmat);
+  scene.add(dust);
   scene.add(group);
 
   let halfW = 4, halfH = 2.5;
@@ -180,7 +238,7 @@ if (CB && renderer && renderer.getContext()) {
     const fit = (end ? 0.6 : low ? 0.72 : 1) * Math.min(1.15, (narrow ? halfW * 0.92 : halfW * 0.44) / EXT[k], halfH / 1.85);
     return { x: narrow ? 0 : s.side * halfW * 0.48, y: end ? halfH * 0.42 : low ? -halfH * 0.56 : 0, s: fit, sp: SH[k].sp || 0.03, al: k === 7 ? 0 : 1 };
   }
-  let ry = 0, rx = 0, last = 0, pulse = 0, born = 0;
+  let ry = 0, rx = 0, last = 0, pulse = 0, born = 0, mouseOn = 0, agit = 0, lastY = scrollY;
   CB.hooks.push((t) => {
     const dt = last ? Math.min(50, t - last) : 16;
     last = t;
@@ -209,13 +267,14 @@ if (CB && renderer && renderer.getContext()) {
     mat.uniforms.uDot.value = Math.max(1.2, (pa.sp + (pb.sp - pa.sp) * m) * gs * (innerHeight / (2 * halfH)) * 0.86);
     mat.uniforms.uAlpha.value = pa.al + (pb.al - pa.al) * m;
     const PA = SA.P, PB = SB.P, CA = SA.C || LOGOCOL, CBc = SB.C || LOGOCOL;
-    const sw = Math.sin(Math.PI * m) * 0.7, amp = CB.RM ? 0 : 0.0035;
+    const sw = Math.sin(Math.PI * m) * 1.1, amp = CB.RM ? 0 : 0.0035;
     const e = Math.min(1, CB.RM ? 1 : (t - born < 1800 ? 0.05 : 0.3) * f);
     for (let n = 0; n < N; n++) {
       const i3 = n * 3, w = ph[n], q = sw * wv[n];
-      const x = PA[i3] + (PB[i3] - PA[i3]) * m + Math.cos(w) * q + amp * Math.sin(time * 0.9 + w);
-      const y = PA[i3 + 1] + (PB[i3 + 1] - PA[i3 + 1]) * m + Math.sin(w) * q + amp * Math.cos(time * 0.7 + w * 1.3);
-      const z = Math.sin(w * 2.3) * q;
+      const sa = w + m * 6.5;
+      const x = PA[i3] + (PB[i3] - PA[i3]) * m + Math.cos(sa) * q + amp * Math.sin(time * 0.9 + w);
+      const y = PA[i3 + 1] + (PB[i3 + 1] - PA[i3 + 1]) * m + Math.sin(sa) * q + amp * Math.cos(time * 0.7 + w * 1.3);
+      const z = Math.sin(w * 2.3 + m * 4) * q * 1.5;
       pos[i3] += (x - pos[i3]) * e; pos[i3 + 1] += (y - pos[i3 + 1]) * e; pos[i3 + 2] += (z - pos[i3 + 2]) * e;
       col[i3] = CA[i3] + (CBc[i3] - CA[i3]) * m; col[i3 + 1] = CA[i3 + 1] + (CBc[i3 + 1] - CA[i3 + 1]) * m; col[i3 + 2] = CA[i3 + 2] + (CBc[i3 + 2] - CA[i3 + 2]) * m;
     }
@@ -223,6 +282,16 @@ if (CB && renderer && renderer.getContext()) {
     geo.attributes.aColor.needsUpdate = true;
     mat.uniforms.uTime.value = CB.RM ? 0 : time;
     mat.uniforms.uDark.value += ((CB.dark ? 1 : 0) - mat.uniforms.uDark.value) * 0.08;
+    /* scrolling and presses shake the dots up; the pointer pushes them aside */
+    agit += (Math.min(1, Math.abs(scrollY - lastY) * 0.02) - agit) * 0.08 * f;
+    lastY = scrollY;
+    mat.uniforms.uDrift.value = CB.RM ? 0 : 0.03 * (1 + agit * 1.6 + pulse * 2.2);
+    mouseOn += ((!CB.RM && (CB.mx !== 0 || CB.my !== 0) ? 1 : 0) - mouseOn) * 0.05 * f;
+    mat.uniforms.uMouse.value.set((CB.mx * 2 * halfW - group.position.x) / gs, (-CB.my * 2 * halfH - group.position.y) / gs, 0);
+    mat.uniforms.uMouseOn.value = mouseOn;
+    dmat.uniforms.uTime.value = CB.RM ? 0 : time;
+    dmat.uniforms.uDark.value = mat.uniforms.uDark.value;
+    dust.position.set(-CB.mx * 0.5, scrollY * 0.0007 + CB.my * 0.3, 0);
     renderer.render(scene, camera);
   });
 }
