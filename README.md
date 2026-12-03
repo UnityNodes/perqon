@@ -49,6 +49,12 @@ Token-2022 handling for xStocks (layout checked on the mainnet NVDAx mint):
   - admin paths.
 - A mutation check (`scripts/mutate.sh`) breaks six rules one at a time. The tests catch each one.
 - The same flows pass on a local validator loaded with those mainnet clones (`scripts/localnet.sh`, `scripts/e2e/localnet-smoke.mjs`).
+- The server and its keeper pass an end-to-end run on that validator (`scripts/e2e/localnet-keeper.mjs`, 2026-12-03). The run covers:
+  - the keeper rolls epoch 0 to 1, and the served price snapshot hashes to the on-chain `prices_hash`;
+  - a firm quote from `/api/quote` fills on chain at the quoted premium, and the same quote cannot fill twice;
+  - the keeper exercises an in-the-money short call for the pool and settles it;
+  - the keeper collects an out-of-the-money short put after the 30-minute window;
+  - the indexer lists both in `/api/positions` and `/api/receipts`.
 
 **Not verified yet:**
 - the mainnet deployment;
