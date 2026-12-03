@@ -72,7 +72,6 @@ export function shellStart(page) {
       ${menu(page, MORE)}
     </nav>
     <span class="top-sp"></span>
-    <span id="dnslot" class="dnslot"></span>
     <div class="top-wallet">
       <button id="walletBtn" class="btn btn-secondary btn-sm wallet-btn" type="button">Connect wallet</button>
     </div>

@@ -97,9 +97,6 @@
 .top-sp {
   flex: 1;
 }
-.dnslot {
-  display: inline-flex;
-}
 .net-pill {
   color: var(--muted);
 }

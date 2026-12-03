@@ -7,7 +7,6 @@ import { loadCore } from './chain.js';
 import { $, $$, modal, dropdown, copy, toast } from './ui.js';
 import { price, pct, usdc, short, left, now, esc, timeET, timeKyiv, timeUTC, etTs, fromRaw, setClockOffset } from './format.js';
 import { accountUrl, API_URL, RPC_URL } from './env.js';
-import { mountSwitch } from './theme.js';
 import { flash } from './motion.js';
 import { mountNav } from './nav.js';
 import '../motion.css';
@@ -354,7 +353,6 @@ async function refreshCore() {
 /** Mounts the shell runtime. Call once per app page. */
 export function mountShell() {
   initFavicon();
-  mountSwitch($('#dnslot'));
   mountNav();
   renderWallet();
   W.onWallet(() => { renderWallet(); renderBanner(); });

@@ -1,12 +1,11 @@
 // Landing in the first Vita's look (b20-options-desk/vita-src/web/index.html), on live desk data.
 // Every number here comes from the desk API (server/src/api.ts) or Jupiter through it. When the
 // desk does not answer, a section says so and shows no prices: nothing on this page is sample data.
-import '../daynight.css';
 import '../home.css';
 import { api } from '../lib/api.js';
 import { API_URL, RPC_URL, PROGRAM_ID, txUrl, accountUrl } from '../lib/env.js';
 import { initFavicon, setFaviconSession } from '../lib/favicon.js';
-import { mountSwitch, onTheme, theme } from '../lib/theme.js';
+import { onTheme, theme } from '../lib/theme.js';
 import { usdc, price, strike as fmtK, tokens, pct, timeET, esc, short, setClockOffset } from '../lib/format.js';
 
 const SYM = 'NVDAx';
@@ -65,7 +64,6 @@ onTheme((t) => { CB.dark = t === 'dark'; });
 /* ---------- header ---------- */
 
 initFavicon();
-mountSwitch($('#dnslot'));
 if (!LOCAL) $('#progLink').href = accountUrl(PROGRAM_ID);
 $('#eIcon').src = iconUrl(SYM);
 $('#eIcon').addEventListener('load', () => { $('#eIcon').hidden = false; }, { once: true });

@@ -109,38 +109,6 @@ button {
   top: 12px;
 }
 
-/* behind the dots: a violet wash from the top left, an emerald one from the bottom right, and a fine
-   dot grid that fades out toward the edges, so the dark has some structure */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(70vw 55vw at 10% -8%, rgba(116, 50, 230, 0.2), transparent 62%),
-    radial-gradient(60vw 50vw at 98% 80%, rgba(12, 148, 108, 0.15), transparent 62%),
-    radial-gradient(44vw 30vw at 55% 112%, rgba(77, 98, 232, 0.1), transparent 70%);
-}
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1.2px);
-  background-size: 30px 30px;
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 62% 42%, #000 0%, transparent 78%);
-  mask-image: radial-gradient(ellipse 70% 60% at 62% 42%, #000 0%, transparent 78%);
-}
-html:not([data-theme='dark']) body::before {
-  background:
-    radial-gradient(70vw 55vw at 10% -8%, rgba(116, 50, 230, 0.11), transparent 62%),
-    radial-gradient(60vw 50vw at 98% 80%, rgba(12, 148, 108, 0.09), transparent 62%);
-}
-html:not([data-theme='dark']) body::after {
-  background-image: radial-gradient(rgba(60, 40, 120, 0.14) 1px, transparent 1.2px);
-}
 #gl {
   position: fixed;
   inset: 0;
