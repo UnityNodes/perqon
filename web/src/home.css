@@ -116,10 +116,9 @@ button {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(38vw 38vw at 18% 10%, rgba(255, 122, 58, 0.34), transparent 70%),
-    radial-gradient(34vw 34vw at 86% 46%, rgba(47, 68, 212, 0.26), transparent 70%),
-    radial-gradient(30vw 30vw at 42% 96%, rgba(143, 156, 245, 0.3), transparent 70%),
-    radial-gradient(20vw 20vw at 62% 26%, rgba(27, 35, 112, 0.1), transparent 72%);
+    radial-gradient(40vw 40vw at 16% 8%, rgba(255, 122, 58, 0.18), transparent 72%),
+    radial-gradient(36vw 36vw at 88% 44%, rgba(47, 68, 212, 0.14), transparent 72%),
+    radial-gradient(32vw 32vw at 44% 98%, rgba(143, 156, 245, 0.16), transparent 72%);
   animation: drift 46s ease-in-out infinite alternate;
 }
 html[data-theme='dark'] .wash {
@@ -135,7 +134,7 @@ html[data-theme='dark'] .wash {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.28;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0 0.38 0 0 0 1.25 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -261,19 +260,15 @@ footer,
   display: none;
 }
 
-/* panels */
+/* panels: solid surfaces with a hairline rule, no glass, no per-card shadow */
 .panel {
-  background: rgba(255, 255, 255, 0.6);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: #ffffff;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(40, 44, 110, 0.1);
 }
 html[data-theme='dark'] .panel {
-  background: rgba(18, 21, 46, 0.6);
+  background: #14172c;
   border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 section.sc {
   min-height: 100vh;

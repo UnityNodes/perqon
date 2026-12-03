@@ -10,7 +10,7 @@ import { quoteFlow } from '../lib/quote.js';
 import { payoffSvg } from '../lib/payoff.js';
 import { calendarLink } from '../lib/ics.js';
 import { $, $$, rollText } from '../lib/ui.js';
-import { usdc, price, strike as fmtStrike, tokens, pct, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, volPct, multNote } from '../lib/format.js';
+import { usdc, price, strike as fmtStrike, tokens, pct, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, multNote } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas, PROGRAMS, quoteFee } from '../lib/tx.js';
 import { accountUrl } from '../lib/env.js';
 
@@ -131,10 +131,7 @@ function renderHead() {
   $$('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === st.kind)));
   $('#kcCall').textContent = `Earn on your ${sym()}`;
   $('#kcPut').textContent = `Get paid to buy ${sym()} lower`;
-  $('#earnSub').textContent =
-    st.kind === 'call'
-      ? `Sell a covered call on ${sym()} you hold. The premium lands in your wallet the moment the trade does.`
-      : `Sell a cash-secured put with USDC. The premium lands in your wallet the moment the trade does.`;
+  $('#earnSub').textContent = '';
   document.title = `${st.kind === 'call' ? 'Covered call' : 'Cash-secured put'} on ${sym()} | Vita`;
 }
 
@@ -239,10 +236,8 @@ function renderStrikes() {
   const parts = [];
   if (st.chain.pricedOffClose) parts.push("Weekend: priced off Friday's close.");
   if (st.chain.widenedForStaleness) parts.push('The price feed is late, so the spread is wider.');
-  parts.push(`Premium for ${size() == null ? 'this size' : tokens(size()) + ' ' + sym()}${feeBps() == null ? '' : `, after the ${feeBps() / 100}% fee`}.`);
-  if (st.chain.ivBid != null) parts.push(`The pool buys at ${volPct(st.chain.ivBid)} volatility.`);
   note.textContent = parts.join(' ');
-  note.hidden = false;
+  note.hidden = !parts.length;
 }
 
 function renderReceive() {
@@ -251,8 +246,7 @@ function renderReceive() {
   const r = st.firm ? st.firm.receive : receiveFor(c?.leg);
   rollText($('#recv'), r == null ? '—' : usdc(r, 'down'));
   $('#recvLbl').textContent = st.firm ? 'You receive (firm price)' : 'You receive';
-  const vol = st.chain?.ivBid != null ? ` Priced with Black-Scholes at ${volPct(st.chain.ivBid)} volatility, the vol the pool buys at.` : '';
-  $('#feeLine').textContent = (feeBps() == null ? 'Fee: the program config has not loaded yet.' : `Fee ${feeBps() / 100}% of the premium is included.`) + vol;
+  $('#feeLine').textContent = feeBps() == null ? '' : `Fee ${feeBps() / 100}% included.`;
   if (!c || !e || size() == null) {
     $('#lockLine').textContent = '';
     $('#yieldLine').textContent = '';
@@ -260,7 +254,7 @@ function renderReceive() {
   }
   const until = winS() != null ? dateTimeET(e + winS()) : `the exercise window after ${dateTimeET(e)}`;
   const lockTxt = st.kind === 'call' ? `${tokens(size())} ${sym()}` : `${usdc(putLock(c.K), 'up')} USDC`;
-  $('#lockLine').textContent = `Locked: ${lockTxt} in its own vault until ${until}.`;
+  $('#lockLine').textContent = `Locks ${lockTxt} until ${until}.`;
   const lockedValue = st.kind === 'call' ? (tokenPrice() || 0) * size() : putLock(c.K);
   const days = Math.max(1, Math.round((e - now()) / 86400));
   $('#yieldLine').textContent = r && lockedValue ? `${((r / lockedValue) * 100).toFixed(1)}% of locked value for ${days} ${days === 1 ? 'day' : 'days'}. Not guaranteed.` : '';
@@ -271,7 +265,7 @@ function renderOutcomes() {
   const e = st.exp;
   const s = spot();
   if (!c || !e || size() == null || !s) {
-    ['#o1h', '#o1', '#o2h', '#o2', '#thrNote', '#caveat'].forEach((k) => ($(k).textContent = ''));
+    ['#o1h', '#o1', '#o2h', '#o2', '#caveat'].forEach((k) => ($(k).textContent = ''));
     $('#payoff').innerHTML = '';
     $('#legend').innerHTML = '';
     return;
@@ -285,15 +279,13 @@ function renderOutcomes() {
     $('#o1').textContent = `You keep ${tokens(sz)} ${sym()}`;
     $('#o2h').textContent = `If ${tick()} ends at or above ${price(thr)}`;
     $('#o2').textContent = `You sell ${tokens(sz)} ${sym()} for ${usdc(notional, 'down')} USDC`;
-    $('#thrNote').textContent = 'The desk exercises options it holds when they are at least 0.5% in the money at 3:00 PM ET.';
-    $('#caveat').textContent = `Your ${sym()} still falls if ${tick()} falls. The premium doesn't protect you.`;
+    $('#caveat').textContent = `Your ${sym()} still falls if ${tick()} falls.`;
   } else {
     const thr = c.K * 0.995;
     $('#o1h').textContent = `If ${tick()} ends at or below ${price(thr)} on ${day}`;
     $('#o1').textContent = `You buy ${tokens(sz)} ${sym()} for ${usdc(notional, 'up')} USDC`;
     $('#o2h').textContent = `If ${tick()} ends above ${price(thr)}`;
     $('#o2').textContent = `You get ${usdc(notional, 'down')} USDC back`;
-    $('#thrNote').textContent = 'The desk exercises options it holds when they are at least 0.5% in the money at 3:00 PM ET.';
     $('#caveat').textContent = `If ${tick()} falls far below the strike, you still pay the strike.`;
   }
   const prem = st.firm ? st.firm.receive : receiveFor(c.leg) ?? 0;

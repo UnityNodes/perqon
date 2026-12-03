@@ -18,7 +18,7 @@
   <div class="page-head">
     <div>
       <h1 class="page-title" id="optTitle">Options</h1>
-      <p class="page-sub">Buy a call or a put. The Vita pool is the other side, and the most you can lose is the premium.</p>
+      <p class="page-sub">Buy a call or a put.</p>
     </div>
   </div>
 
@@ -32,25 +32,24 @@
 
   <div class="opt-grid">
     <div class="opt-main">
+      <section class="chart-panel" aria-labelledby="pcTitle">
+        <div class="head">
+          <h2 id="pcTitle" class="panel-title">Price</h2>
+          <div class="tf"><div class="seg" id="tf" role="group" aria-label="Timeframe"></div></div>
+        </div>
+        <div id="chart"></div>
+        <p class="cap" id="chartCap">Perp price on Phoenix.</p>
+      </section>
+
       <div class="chain-wrap" id="chainWrap">
         <table class="chain" id="chain" aria-describedby="chainCap"></table>
       </div>
-      <p id="chainCap" class="field-note">Ask buys from the pool. Bid opens Earn, where you sell to the pool. Prices are USDC per 1 token.</p>
+      <p id="chainCap" class="field-note">USDC per token. Ask buys, bid sells.</p>
 
-      <div class="chart-area">
-        <section class="chart-panel" aria-labelledby="pcTitle">
-          <div class="head">
-            <h2 id="pcTitle" class="panel-title">Price</h2>
-            <div class="tf"><div class="seg" id="tf" role="group" aria-label="Timeframe"></div></div>
-          </div>
-          <div id="chart"></div>
-          <p class="cap" id="chartCap">Chart: perp on Phoenix. xStock price is shown in the header.</p>
-        </section>
-        <section class="chart-panel" aria-labelledby="poTitle">
-          <div class="head"><h2 id="poTitle" class="panel-title">Payoff at expiry</h2></div>
-          <div id="payoff" class="payoff-box"></div>
-        </section>
-      </div>
+      <section class="chart-panel" aria-labelledby="poTitle">
+        <div class="head"><h2 id="poTitle" class="panel-title">Payoff at expiry</h2></div>
+        <div id="payoff" class="payoff-box"></div>
+      </section>
     </div>
 
     <aside class="ticket opt-ticket" id="ticket" aria-label="Buy ticket">

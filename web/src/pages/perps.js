@@ -184,7 +184,7 @@ function syncLeverage() {
   lev.max = String(max || 1);
   if (Number(lev.value) > (max || 1)) lev.value = String(max || 1);
   lev.disabled = !max;
-  $('#levNote').textContent = max ? `Up to ${max}× on ${st.symbol}, Phoenix's first leverage tier.` : 'Phoenix has not reported the maximum leverage for this market yet.';
+  $('#levNote').textContent = max ? `Up to ${max}× on ${st.symbol}.` : '';
 }
 
 function calc() {
@@ -255,7 +255,7 @@ function updateTicket() {
     const head = st.type === 'limit' ? 'Fees if it fills at once' : 'Fees';
     const rest = st.type === 'limit' ? ` A resting order pays Phoenix ${bps(m.makerFee)} bps maker.` : '';
     $('#feeLine').textContent = st.builderOn
-      ? `${head}: Phoenix ${t} bps + Vita ${VITA_BPS} bps${total}.${rest} Vita adds ${VITA_BPS} bps to each fill through its Phoenix builder code. On phoenix.trade you'd pay ${t} bps without it.`
+      ? `${head}: Phoenix ${t} bps + Vita ${VITA_BPS} bps${total}.${rest}`
       : `${head}: Phoenix ${t} bps taker${total}.${rest}`;
   }
   syncLines(c);
@@ -410,8 +410,7 @@ async function loadUser() {
   if (!reg.hidden) {
     reg.innerHTML = `<div class="panel p1-reg">
         <h3 class="panel-title">Create your Phoenix account</h3>
-        <p>Phoenix builds the sign-up transaction and you sign it in your wallet. Vita never holds your funds.</p>
-        <p class="meta">Depositing USDC to Phoenix is not wired on this site yet; deposit on phoenix.trade after you sign up.</p>
+        <p class="meta">Deposit USDC on phoenix.trade after you sign up.</p>
         <button type="button" class="btn btn-secondary" id="regBtn">Create your Phoenix account</button>
       </div>`;
     $('#regBtn').onclick = register;

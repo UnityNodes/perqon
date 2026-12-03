@@ -127,7 +127,7 @@ function renderChain() {
   const t = $('#chain');
   const iv = st.chain?.iv, ivBid = st.chain?.ivBid;
   // two-sided: the pool sells to you at `iv` and buys from you at `ivBid`
-  $('#ivLine').textContent = iv ? `Model IV: you buy at ${volPct(iv)}${ivBid ? `, you sell at ${volPct(ivBid)}` : ''}. Same for all strikes.` : '';
+  $('#ivLine').textContent = iv ? `IV ${volPct(iv)} buy${ivBid ? ` / ${volPct(ivBid)} sell` : ''}` : '';
   shell.setMetric(iv ? 'Model IV' : '', iv ? `${volPct(iv)} / ${ivBid ? volPct(ivBid) : 'no bid'}` : '');
   if (st.chainErr) {
     t.innerHTML = `<caption class="state-note" style="padding:32px 16px;text-align:left">${esc(st.chainErr)} Positions and exercise are not affected.</caption>`;
@@ -203,19 +203,19 @@ function renderTicket() {
     <div><dt>Model mark</dt><dd class="num">${l.mark == null ? '—' : cellNum(l.mark) + ' per token'}</dd></div>`;
   const day = dateET(e);
   if (winS() == null) {
-    $('#ruleLine').textContent = 'No automatic exercise. The exercise window and close cutoff load from the program config.';
+    $('#ruleLine').textContent = '';
     $('#needLine').textContent = '';
     return;
   }
-  $('#ruleLine').textContent = `No automatic exercise. Exercise from ${timeET(e).replace(' ET', '')} to ${timeET(e + winS())} on ${day} or it expires worthless.${cutoffS() != null ? ` Or close before ${timeET(e - cutoffS())}.` : ''}`;
+  $('#ruleLine').textContent = `Exercise ${timeET(e).replace(' ET', '')} to ${timeET(e + winS())}, ${day}${cutoffS() != null ? `. Close by ${timeET(e - cutoffS())}` : ''}`;
   const n = notional();
   let need = '';
   if (st.type === 'call' && n != null) {
-    need = `To exercise you'll need ${usdc(n, 'up')} USDC between ${timeET(e).replace(' ET', '')} and ${timeET(e + winS())}.`;
-    if (st.bal && pay != null) need += ` You'll have ${usdc(fromRaw(st.bal.usdc, 6) - pay, 'down')} USDC after this trade.`;
+    need = `To exercise: ${usdc(n, 'up')} USDC.`;
+    if (st.bal && pay != null) need += ` You'll have ${usdc(fromRaw(st.bal.usdc, 6) - pay, 'down')} after.`;
   } else if (st.type === 'put' && size() != null) {
-    need = `To exercise you'll deliver ${tokens(size())} ${sym()} between ${timeET(e).replace(' ET', '')} and ${timeET(e + winS())}.`;
-    if (st.bal) need += ` You hold ${tokens(Number(st.bal.tokens.get(m()?.mint)?.raw ?? 0n) / 1e8)} ${sym()}.`;
+    need = `To exercise: deliver ${tokens(size())} ${sym()}.`;
+    if (st.bal) need += ` You hold ${tokens(Number(st.bal.tokens.get(m()?.mint)?.raw ?? 0n) / 1e8)}.`;
   }
   $('#needLine').textContent = need;
 }
@@ -237,7 +237,7 @@ function renderChart() {
   const sym_ = m()?.perpSymbol;
   if (!chart) chart = mountChart($('#chart'), { symbol: sym_, tfEl: $('#tf'), tf: '1h' });
   else chart.setSymbol(sym_);
-  $('#chartCap').textContent = `Chart: ${m()?.ticker || ''} perp on Phoenix. xStock price is shown in the header.`;
+  $('#chartCap').textContent = `${m()?.ticker || ''} perp on Phoenix.`;
   const lines = [];
   const V = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   if (leg()) {
@@ -346,7 +346,7 @@ const flow = quoteFlow({
   async onDone(sig, q) {
     const d = $('#done');
     d.innerHTML = `<h2>Bought. You hold the ${esc(sym())} ${fmtStrike(st.K)} ${st.type === 'call' ? 'Call' : 'Put'}.</h2>
-      <p>${winS() != null ? `Exercise between ${esc(timeET(q.expiryTs))} and ${esc(timeET(q.expiryTs + winS()))} on ${esc(dateET(q.expiryTs))}.` : `Exercise opens at ${esc(timeET(q.expiryTs))} on ${esc(dateET(q.expiryTs))}.`} Nothing exercises on its own.</p>
+      <p>${winS() != null ? `Exercise between ${esc(timeET(q.expiryTs))} and ${esc(timeET(q.expiryTs + winS()))} on ${esc(dateET(q.expiryTs))}.` : `Exercise opens at ${esc(timeET(q.expiryTs))} on ${esc(dateET(q.expiryTs))}.`}</p>
       <div class="row"><a class="btn btn-secondary" href="/portfolio">View in Portfolio</a>${calendarLink({ expiryTs: q.expiryTs, windowS: winS() ?? 1800, what: `${sym()} ${fmtStrike(st.K)} ${st.type === 'call' ? 'Call' : 'Put'}` })}</div>`;
     d.hidden = false;
     setTimeout(() => { loadBal(); loadChain(); }, 1500);
