@@ -29,6 +29,8 @@ export const FLIGHT_FEE_DECIMALS = num(env.FLIGHT_FEE_DECIMALS, 6);
 
 export const JUPITER_PRICE_URL = env.JUPITER_PRICE_URL || 'https://lite-api.jup.ag/price/v3';
 export const JUPITER_SWAP_URL = (env.JUPITER_SWAP_URL || 'https://api.jup.ag/swap/v2').replace(/\/$/, '');
+export const JUPITER_LEND_URL = (env.JUPITER_LEND_URL || 'https://api.jup.ag/lend/v1').replace(/\/$/, '');
+/** Optional. Without it api.jup.ag still answers, at a lower rate (measured 2026-12-03: 5 requests per 10 s on lend). */
 export const JUPITER_API_KEY = env.JUPITER_API_KEY || '';
 
 /** Comma-separated origins allowed by CORS; empty = any origin (`*`). */

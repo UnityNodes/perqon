@@ -15,7 +15,7 @@ import { chainState, chainHealth, poolLimits, holdingReservations } from './risk
 import { optionChain, firmQuote, limitsView, quotableExpiries, modelValue, quoterPubkey, deskStats } from './quotes.ts';
 import { requireSession, sessionMessage, SESSION_S } from './session.ts';
 import * as phx from './phoenix.ts';
-import { spotOrder, spotExecute, swapEnabled } from './jupiter.ts';
+import { spotOrder, spotExecute, swapEnabled, jupiterKeyed, tokenIcon, lendTokens, lendPosition, lendBody, lendBuild } from './jupiter.ts';
 import { leaderboard, hallOfFame, referralView, bindReferral, notePerpTx, indexerHealth, referralMessage } from './indexer.ts';
 import { keeperHealth, windowEnd, itm, findSnapshot } from './keeper.ts';
 import { getProgramAccounts, getMultipleAccounts, rpcStats } from './rpc.ts';
@@ -31,7 +31,7 @@ const usd = (x: bigint | number) => Number(x) / 1e6;
 /* ---------------- tiny router ---------------- */
 type Req = { method: string; path: string; query: URLSearchParams; params: Record<string, string>; body: any; ip: string; raw: IncomingMessage };
 type Handler = (r: Req) => Promise<unknown> | unknown;
-type RawResult = { __raw: true; status: number; type: string; body: string | Buffer };
+type RawResult = { __raw: true; status: number; type: string; body: string | Buffer; cache?: string };
 const routes: { method: string; re: RegExp; keys: string[]; h: Handler }[] = [];
 function route(method: string, pattern: string, h: Handler) {
   const keys: string[] = [];
@@ -83,7 +83,7 @@ export function buildRoutes(ctx: ApiCtx) {
       keeper: { ...keeperHealth },
       indexer: { ...indexerHealth },
       phoenix: { okAgeS: phx.phoenixHealth.okAt ? Math.floor((Date.now() - phx.phoenixHealth.okAt) / 1000) : null, lastError: phx.phoenixHealth.lastError || null, builderConfigured: phx.builderConfigured() },
-      spot: { enabled: swapEnabled() },
+      spot: { enabled: swapEnabled(), keyed: jupiterKeyed() },
       vol: volState(),
     };
   });
@@ -444,6 +444,22 @@ export function buildRoutes(ctx: ApiCtx) {
     return raw(res.status, res.text);
   });
 
+  /* ---------------- company logos ---------------- */
+  // xStock logos from Jupiter's token list, fetched once and served from here so visitors'
+  // browsers do not call a third party (as the first Vita did with its stock icons).
+  const icons = new Map<string, { at: number; v: { body: Buffer; type: string } | null }>();
+  route('GET', '/api/icon/:symbol', async (r) => {
+    const m = findMarket(r.params.symbol);
+    if (!m) throw new QuoteError('unknown market', 404);
+    let e = icons.get(m.mint);
+    if (!e || (!e.v && Date.now() - e.at > 600_000)) {
+      e = { at: Date.now(), v: await tokenIcon(m.mint).catch(() => null) };
+      icons.set(m.mint, e);
+    }
+    if (!e.v) throw new QuoteError('no logo for this market', 404);
+    return { __raw: true, status: 200, type: e.v.type, body: e.v.body, cache: 'public, max-age=86400' } as RawResult;
+  });
+
   /* ---------------- spot ---------------- */
   route('GET', '/api/spot/order', async (r) => {
     rateLimit(r.ip, 'spot', 30);
@@ -453,6 +469,25 @@ export function buildRoutes(ctx: ApiCtx) {
   route('POST', '/api/spot/execute', async (r) => {
     rateLimit(r.ip, 'spot', 30);
     const res = await spotExecute(r.body);
+    return raw(res.status, res.body);
+  });
+
+  /* ---------------- cash: Jupiter Lend Earn, USDC ---------------- */
+  // The rate is cached for a minute: keyless Jupiter Lend allows 5 requests per 10 s for the whole desk.
+  let lend: { at: number; v: Awaited<ReturnType<typeof lendTokens>> } | null = null;
+  route('GET', '/api/cash', async () => {
+    if (!lend || Date.now() - lend.at > 60_000) lend = { at: Date.now(), v: await lendTokens() };
+    return { ...lend.v, asOf: Math.floor(lend.at / 1000), source: 'Jupiter Lend Earn API, GET /earn/tokens' };
+  });
+  route('GET', '/api/cash/:wallet', async (r) => {
+    if (!isPubkey(r.params.wallet)) throw new QuoteError('wallet is not a Solana address');
+    rateLimit(r.ip, 'cash', 30);
+    return lendPosition(r.params.wallet);
+  });
+  route('POST', '/api/cash/:kind', async (r) => {
+    lendBody(r.params.kind, r.body); // input errors answer 400 before the rate limit counts the call
+    rateLimit(r.ip, 'cash', 30);
+    const res = await lendBuild(r.params.kind, r.body);
     return raw(res.status, res.body);
   });
 
@@ -517,8 +552,8 @@ export function startApi(ctx: ApiCtx, port: number) {
     cors(req, res);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     const url = new URL(req.url || '/', 'http://x');
-    const send = (status: number, body: string | Buffer, type = 'application/json') => {
-      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+    const send = (status: number, body: string | Buffer, type = 'application/json', cache = 'no-store') => {
+      res.writeHead(status, { 'content-type': type, 'cache-control': cache });
       res.end(body);
     };
     try {
@@ -534,7 +569,7 @@ export function startApi(ctx: ApiCtx, port: number) {
       const out = await hit.r.h({ method: req.method!, path: url.pathname, query: url.searchParams, params, body: await readBody(req), ip, raw: req });
       if (out && (out as RawResult).__raw) {
         const r = out as RawResult;
-        return send(r.status, r.body, r.type);
+        return send(r.status, r.body, r.type, r.cache);
       }
       send(200, toJson(out));
     } catch (e: any) {

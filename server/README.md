@@ -24,7 +24,7 @@ What runs without which setting (warnings are printed at start and shown in `/ap
 | `SOLANA_RPC_URL` | Public mainnet RPC: read-mostly, rate-limited; `getProgramAccounts` and `logsSubscribe` may be refused |
 | `QUOTER_SECRET_KEY` | `POST /api/quote` → 503 `Quotes are off: QUOTER_SECRET_KEY is not set on the server` |
 | `OPERATOR_SECRET_KEY` | Keeper off (no roll, no pool exercise, no notes, no collect/settle) |
-| `JUPITER_API_KEY` | `/api/spot/*` → 503 |
+| `JUPITER_API_KEY` | Spot and Cash still work at Jupiter's keyless rate; the server sends at most 4 calls per 10 s to each, and past that answers 429 |
 | `PHOENIX_BUILDER_AUTHORITY`, `PHOENIX_FEE_COLLECTOR_TRADER` | `POST /api/perps/order` → 503, perps attribution off |
 | Program not deployed / not initialized | Chain-dependent routes answer 503 or an empty list with the reason; nothing is filled in |
 
@@ -49,7 +49,7 @@ See `.env.example` for every variable with its default. Main ones:
 | `TAKER_PREMIUM_24H` | 5 | USDC of premiums one wallet earns per rolling 24 h |
 | `IV_FLOOR_<TICKER>` | Vita values for NVDA AAPL TSLA MSFT AMZN | IV floor; SPY and QQQ have none unless set |
 | `PRIORITY_FEE_MICROLAMPORTS` | 0 | Compute-unit price for keeper transactions |
-| `JUPITER_PRICE_URL`, `JUPITER_SWAP_URL`, `JUPITER_API_KEY` | lite-api price v3, api.jup.ag swap v2, — | Jupiter |
+| `JUPITER_PRICE_URL`, `JUPITER_SWAP_URL`, `JUPITER_LEND_URL`, `JUPITER_API_KEY` | lite-api price v3, api.jup.ag swap v2, api.jup.ag lend v1, none | Jupiter |
 | `PHOENIX_API_URL`, `PHOENIX_BUILDER_AUTHORITY`, `PHOENIX_FEE_COLLECTOR_TRADER` | perp-api.phoenix.trade, —, — | Phoenix |
 | `FLIGHT_FEE_DECIMALS` | 6 | Units of the Flight `collected fee` log (NOT VERIFIED) |
 | `DATA_DIR` | `server/data` | SQLite file `vita.sqlite` and `roll-snapshots/` |
@@ -95,7 +95,9 @@ All JSON; u64 amounts are strings where they may exceed 2^53. Errors are `{error
 | `GET /api/facts/kamino` | 503: not wired (Kamino API NOT VERIFIED) |
 | `POST /api/perps/register`, `/order`, `/tpsl`, `/sent` | Phoenix builders proxied; `/order` adds `flightBuilderAuthority` and `flightFeeCollectorTrader`; `/sent` records the signature as a candidate for attribution |
 | `GET /api/perps/candles`, `/market/:symbol`, `/funding/:symbol`, `/user/:wallet/:what` | Cached Phoenix reads (`what`: positions, orders, trades, funding, collateral, state, invite) |
-| `GET /api/spot/order`, `POST /api/spot/execute` | Jupiter Swap V2, USDC ↔ xStock only, key kept on the server |
+| `GET /api/spot/order`, `POST /api/spot/execute` | Jupiter Swap V2, USDC ↔ xStock only, key kept on the server when set |
+| `GET /api/cash`, `GET /api/cash/:wallet`, `POST /api/cash/{deposit,withdraw,redeem}` | Jupiter Lend Earn, USDC only: the rate (cached 60 s), a wallet's position, and an unsigned transaction for the wallet to sign. Vita takes no fee here |
+| `GET /api/icon/:symbol` | The xStock's logo from Jupiter Tokens v2, cached on the server so browsers do not call Jupiter |
 | `GET /api/leaderboard?week&wallet`, `/api/leaderboard/hall-of-fame` | Weekly table (SQL from docs/04_КОД.md §6), prize estimate |
 | `GET /api/referral/:wallet`, `POST /api/referral/bind` | Code, progress, payouts; bind with a wallet signature |
 | `GET /api/ack/:wallet`, `POST /api/ack` | Risk acknowledgement flag (wallet and time only) |
@@ -132,6 +134,7 @@ and sends `auth: {expires, signature}` (base58 or base64). Referral bind signs
 - NVDAx mint account (mainnet, slot 476737901): parsed by `mint.test.ts` (decimals 8, multiplier 1.001701196801074 →
   1.0028200945446666 at 1796175000, not paused, hook unset, permanent delegate).
 - Public RPC `getTransaction` (1 call): log format used by the event and Flight log parsers.
+- Jupiter without a key (2026-12-03): Swap V2 `/order` returns a route and a `requestId` (and `error` with an empty `transaction` for a wallet without funds); Lend Earn `/earn/tokens` (rates in 1e4 units), `/earn/positions?users=` and the `{transaction}` answer of `/earn/deposit`; Tokens v2 `/search` gives the `icon` URL. Lend allows 5 requests per 10 s keyless (read from the rate-limit headers).
 
 ## NOT VERIFIED
 
@@ -141,7 +144,7 @@ and sends `auth: {expires, signature}` (base58 or base64). Referral bind signs
   fields are added), TP/SL with builder fields, user routes other than `trades_v2`, funding rates, market calendar.
 - Flight: which account of the instruction holds the builder authority (any position accepted), the units of the
   `collected fee` log (`FLIGHT_FEE_DECIMALS`), whether Phoenix `fees` in `trades_v2` includes the builder fee.
-- Jupiter Swap V2 order/execute (no API key here), Kamino (not wired → 503).
+- Jupiter Swap V2 `/execute` and a signed Lend deposit or withdrawal: both need a real signed mainnet transaction. Kamino (not wired → 503).
 - ATA derivation not compared with a real account (same seeds as the ATA program; covered only by unit tests).
 - PoolRoll price units (see below), `resume_ts == 0` meaning "not resumed".
 

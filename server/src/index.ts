@@ -2,7 +2,7 @@
 //   no SOLANA_RPC_URL      -> public mainnet RPC, read-mostly, warning
 //   no QUOTER_SECRET_KEY   -> /api/quote answers 503 with the reason
 //   no OPERATOR_SECRET_KEY -> keeper off (roll, exercise for the pool, notes, collect, settle are not sent)
-//   no JUPITER_API_KEY     -> /api/spot/* answers 503
+//   no JUPITER_API_KEY     -> spot and cash still answer, at Jupiter's keyless rate
 //   no PHOENIX_BUILDER_*   -> /api/perps/order answers 503, perps attribution off
 import './env.ts';
 import {
@@ -18,7 +18,7 @@ import { Indexer } from './indexer.ts';
 import { Keeper } from './keeper.ts';
 import { signerFromKey } from './tx.ts';
 import { builderConfigured } from './phoenix.ts';
-import { swapEnabled } from './jupiter.ts';
+import { jupiterKeyed } from './jupiter.ts';
 import { startApi } from './api.ts';
 
 const warn = (s: string) => console.warn(`[warn] ${s}`);
@@ -46,7 +46,7 @@ async function main() {
   if (quoter && operator && quoter.address === operator.address) warn('quoter and operator are the same key; the docs keep them separate');
   if (QUOTE_AUTH === 'off') warn('QUOTE_AUTH=off: quotes are signed without a wallet sign-in (local testing only)');
   if (!CORS_ORIGINS.length) warn('CORS_ORIGINS not set: any origin may call the API');
-  if (!swapEnabled()) warn('JUPITER_API_KEY not set: spot answers 503');
+  if (!jupiterKeyed()) warn('JUPITER_API_KEY not set: spot and cash run at Jupiter\'s keyless rate (4 calls per 10 s each)');
   if (!builderConfigured()) warn('PHOENIX_BUILDER_AUTHORITY / PHOENIX_FEE_COLLECTOR_TRADER not set: perps orders answer 503, attribution off');
 
   const db = openDb();

@@ -32,7 +32,8 @@ test('health reports what is missing', async () => {
   assert.equal(r.body.programId, PROGRAM_ID);
   assert.equal(r.body.quoter.configured, false);
   assert.equal(r.body.chain.ok, false);
-  assert.equal(r.body.spot.enabled, false);
+  assert.equal(r.body.spot.enabled, true);
+  assert.equal(r.body.spot.keyed, false);
   assert.equal(r.body.keeper.enabled, false);
 });
 
@@ -87,10 +88,16 @@ test('quote: 503 without the quoter key, then sign-in required, then 503 while t
   }
 });
 
-test('spot and Kamino are off with a reason', async () => {
+test('spot and cash check their input before calling Jupiter; Kamino is off with a reason', async () => {
   const s = await get('/api/spot/order?inputMint=x&outputMint=y&amount=1');
-  assert.equal(s.status, 503);
-  assert.match(s.body.error, /JUPITER_API_KEY/);
+  assert.equal(s.status, 400);
+  assert.match(s.body.error, /Spot pairs/);
+  const w = await get('/api/cash/not-a-wallet');
+  assert.equal(w.status, 400);
+  assert.match(w.body.error, /Solana address/);
+  const b = await post('/api/cash/mint', { signer: 'x', amount: '1' });
+  assert.equal(b.status, 400);
+  assert.match(b.body.error, /deposit, withdraw or redeem/);
   const k = await get('/api/facts/kamino');
   assert.equal(k.status, 503);
   assert.match(k.body.error, /NOT VERIFIED/);
