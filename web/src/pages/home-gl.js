@@ -1,5 +1,5 @@
 // The dotted pictures behind the landing, ported from the first Vita (b20-options-desk/vita-src/web/index.html).
-// The phoenix from /logo.png and five section pictures are painted on hidden canvases, sampled on a hex
+// The mark from /logo.png and five section pictures are painted on hidden canvases, sampled on a hex
 // grid into points, and the points morph from one picture to the next in step with the scroll.
 // Driven by the shared loop window.CB from home.js; draws nothing if WebGL is unavailable.
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -67,13 +67,13 @@ if (CB && renderer && renderer.getContext()) {
     return g;
   }
 
-  /* section pictures in the same technique: bold silhouettes in the phoenix's fire gradient with periwinkle details */
+  /* section pictures in the same technique: bold silhouettes in the mark's gradient with lilac details */
   function paint(w, h, draw, size) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round';
     const fire = x.createLinearGradient(0, 0, w * 0.35, h);
-    fire.addColorStop(0, '#ffc21e'); fire.addColorStop(0.5, '#ff7f1c'); fire.addColorStop(1, '#ee3d18');
-    draw(x, w, h, fire, '#6470ee');
+    fire.addColorStop(0, '#8f5cff'); fire.addColorStop(0.4, '#3aa6ea'); fire.addColorStop(0.75, '#25c98f'); fire.addColorStop(1, '#a4e24a');
+    draw(x, w, h, fire, '#a58bff');
     return gridPts(x.getImageData(0, 0, w, h).data, w, h, size / w);
   }
   // Earn: the premium coin
@@ -101,7 +101,7 @@ if (CB && renderer && renderer.getContext()) {
     x.strokeStyle = blue; x.lineWidth = 34; x.lineCap = 'butt'; x.beginPath(); x.arc(c, c, 232, -0.02, T / 24 + 0.02); x.stroke(); x.lineCap = 'round';
     x.strokeStyle = blue;
     for (let i = 2; i < 12; i++) { const a = (i / 12) * T, q = i % 3 === 0, [x0, y0] = at(a, q ? 200 : 224), [x1, y1] = at(a, 252); x.lineWidth = q ? 24 : 16; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); }
-    x.fillStyle = '#f26a1b'; hand(-T / 4, 226, 50, 22, 9); x.fillStyle = '#ee4a18'; hand(0, 150, 44, 30, 14);
+    x.fillStyle = '#25c98f'; hand(-T / 4, 226, 50, 22, 9); x.fillStyle = '#8f5cff'; hand(0, 150, 44, 30, 14);
     x.fillStyle = blue; x.beginPath(); x.arc(c, c, 36, 0, T); x.fill();
     x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(c, c, 12, 0, T); x.fill(); x.globalCompositeOperation = 'source-over';
   }, 2.4);

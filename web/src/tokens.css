@@ -1,26 +1,27 @@
 @import "./daynight.css";
-/* Vita design tokens, after the layout and palette of the Aster terminal: near-black ground,
-   one step lighter panels with a 15px corner, a cream accent and cream-to-sand main action,
-   green and red for up and down. Night is the main theme; day is the same system on warm paper. */
+/* Perqon design tokens: the layout of the Aster terminal (near-black ground, panels one step lighter
+   with a 15px corner and a 4px gap) in the colours of the Perqon mark: violet to emerald, with
+   green and red for up and down. Night is the main theme; day is the same system on pale lilac. */
 :root {
-  --ground: #f2efe9;
+  --ground: #f3f1f8;
   --surface: #ffffff;
   --solid: #ffffff;
-  --raised: #f4f1ea;
-  --raised-2: #e9e4d9;
-  --rule: #e4dfd3;
-  --edge: #d9d3c5;
-  --control: #f4f1ea;
+  --raised: #f1eff8;
+  --raised-2: #e6e2f1;
+  --rule: #e3dff0;
+  --edge: #d6d0e6;
+  --control: #f1eff8;
 
-  --ink: #17140d;
-  --muted: #4f4a3e;
-  --meta: #837c6c;
+  --ink: #15121f;
+  --muted: #4c4660;
+  --meta: #807a95;
 
-  --accent: #8a5a1c;
-  --accent-hi: #a8731f;
-  --accent-dim: #f3e6cf;
+  --accent: #6a2fd6;
+  --accent-hi: #8450ee;
+  --accent-dim: #ece3fb;
   --accent-ink: #ffffff;
-  --grad: linear-gradient(100deg, #f4d9bb 0%, #e6bc8b 100%);
+  /* the mark's shift: violet, indigo, emerald */
+  --grad: linear-gradient(100deg, #7432e6 0%, #4d62e8 46%, #0c946c 100%);
 
   --pos: #0e8f5e;
   --pos-bg: #dcf2e8;
@@ -31,7 +32,7 @@
   --warn-edge: #f1d2a6;
 
   --primary: var(--grad);
-  --primary-ink: #1a1208;
+  --primary-ink: #ffffff;
 
   --font-ui: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-read: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -47,7 +48,7 @@
   --r-panel: 15px;
   --r-pill: 999px;
 
-  --shadow-pop: 0 24px 60px rgba(40, 30, 10, 0.16);
+  --shadow-pop: 0 24px 60px rgba(40, 24, 90, 0.18);
   --wash: none;
 
   --side: 224px;
@@ -67,21 +68,21 @@
 }
 
 html[data-theme="dark"] {
-  --ground: #050506;
-  --surface: #121213;
-  --solid: #121213;
-  --raised: #1a1a1c;
-  --raised-2: #232326;
-  --rule: #1d1d1f;
-  --edge: #2a2a2d;
-  --control: #1a1a1c;
-  --ink: #f6f6f7;
-  --muted: #b3b3b6;
-  --meta: #838384;
-  --accent: #f4d9bb;
-  --accent-hi: #fae8d2;
-  --accent-dim: rgba(230, 188, 139, 0.15);
-  --accent-ink: #1a1208;
+  --ground: #060509;
+  --surface: #121118;
+  --solid: #121118;
+  --raised: #1b1a24;
+  --raised-2: #26242f;
+  --rule: #1e1c27;
+  --edge: #2d2b39;
+  --control: #1b1a24;
+  --ink: #f6f5fa;
+  --muted: #b5b2c3;
+  --meta: #868399;
+  --accent: #b79cff;
+  --accent-hi: #d0bcff;
+  --accent-dim: rgba(139, 92, 246, 0.2);
+  --accent-ink: #ffffff;
   --pos: #1fcb87;
   --pos-bg: rgba(31, 203, 135, 0.14);
   --neg: #f0546a;

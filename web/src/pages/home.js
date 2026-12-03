@@ -534,8 +534,8 @@ async function renderMore() {
   const nav = pool.status === 'fulfilled' ? pool.value?.thisEpoch?.estimate?.navNow ?? pool.value?.navStart : null;
   const apy = cash.status === 'fulfilled' ? cash.value?.apy : null;
   $('#more').innerHTML = [
-    row('/perps', 'Perps', 'Phoenix order book, through the Vita builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—'),
-    row('/spot', 'Spot', 'Jupiter swaps, no Vita fee', ms.length ? `${ms.filter((m) => m.spot).length} xStocks` : '—', h ? (h.spot?.enabled ? 'Open' : 'Off') : '—'),
+    row('/perps', 'Perps', 'Phoenix order book, through the Perqon builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—'),
+    row('/spot', 'Spot', 'Jupiter swaps, no Perqon fee', ms.length ? `${ms.filter((m) => m.spot).length} xStocks` : '—', h ? (h.spot?.enabled ? 'Open' : 'Off') : '—'),
     row('/pool', 'Pool', "The other side of every option; the team's money takes the first loss", nav != null ? `${usdc(nav)} USDC` : '—', pool.status === 'fulfilled' ? `epoch ${pool.value.epoch}` : '—'),
     row('/cash', 'Cash', 'USDC in Jupiter Lend Earn', apy != null ? `${(apy * 100).toFixed(2)}%` : '—', apy != null ? 'APY' : '—'),
   ].join('');

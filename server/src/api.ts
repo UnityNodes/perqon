@@ -201,7 +201,7 @@ export function buildRoutes(ctx: ApiCtx) {
       const tp = m ? marketPrice(m, t).tokenPrice : NaN;
       return {
         position: pubkey, market: m?.symbol ?? null, mint: p.mint, action: ACTIONS[p.action], isCall: !!p.isCall,
-        role: userHolds ? 'holder' : 'writer', counterparty: 'Vita pool', state, pill,
+        role: userHolds ? 'holder' : 'writer', counterparty: 'Perqon pool', state, pill,
         strike: Number(p.strikePerToken) / 1e6 / mult0, strikePerToken: p.strikePerToken.toString(), multiplierAtOpen: mult0,
         size: Number(p.sizeRaw) / 1e8, sizeRaw: p.sizeRaw.toString(), strikeUsdc: usd(p.strikeUsdc), premium: usd(p.premium), fee: usd(p.fee),
         collateralRecorded: p.collateralRecorded.toString(), epoch: p.epoch,

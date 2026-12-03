@@ -196,5 +196,5 @@ export const volPct = (x) => (bad(x) ? EMPTY : `${Math.round(x * 100)}%`);
 export function multNote(raw, mult, symbol) {
   if (raw == null || bad(mult) || Math.abs(mult - 1) < 1e-9) return '';
   const shown = fromRaw(raw, 8) * mult;
-  return `Your wallet shows ${tokens(shown)} ${symbol}. It applies the issuer's dividend multiplier (×${mult.toFixed(4)}); Vita counts token units.`;
+  return `Your wallet shows ${tokens(shown)} ${symbol}. It applies the issuer's dividend multiplier (×${mult.toFixed(4)}); Perqon counts token units.`;
 }

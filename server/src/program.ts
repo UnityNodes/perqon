@@ -529,7 +529,7 @@ export function computeUnitPriceIx(microLamports: number): Instruction {
 /* ======================== errors ======================== */
 export const PROGRAM_ERRORS: Record<number, [string, string]> = {
   6000: ['QuoteExpired', 'The price expired. Get a new one.'],
-  6001: ['BadQuoteSignature', "This price wasn't signed by the Vita desk."],
+  6001: ['BadQuoteSignature', "This price wasn't signed by the Perqon desk."],
   6002: ['WrongWallet', 'This price was made for another wallet.'],
   6003: ['DeskPaused', 'Desk paused by our team. Exercise, close and collect still work.'],
   6004: ['MintPaused', '{TICKER} is paused by the issuer.'],

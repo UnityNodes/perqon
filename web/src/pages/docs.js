@@ -18,7 +18,7 @@ const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
 
 async function contracts() {
   const el = $('#contractsList');
-  const fixed = [row('Vita program', link(PROGRAMS.vita)), row('USDC mint', link(USDC_MINT)), row('Token-2022 program', link(PROGRAMS.token2022))];
+  const fixed = [row('Perqon program', link(PROGRAMS.vita)), row('USDC mint', link(USDC_MINT)), row('Token-2022 program', link(PROGRAMS.token2022))];
   el.innerHTML = fixed.join('') + row('Program accounts', '<span class="skel" style="width:180px;height:14px"></span>');
   try {
     const c = await loadCore();

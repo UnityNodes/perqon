@@ -157,5 +157,5 @@ test('cross-check: quote sign-in and referral texts match the server byte for by
   }
   // server/src/indexer.ts uses TypeScript parameter properties, which Node can't strip, so its
   // referralMessage (indexer.ts:316) is checked as a golden string; /api/config.referralMessageFormat says the same
-  assert.equal(referralMessage('4JLN', USER, 'abcDEF123456'), `Vita referral. Invited by 4JLN. Wallet ${USER}. Nonce abcDEF123456`);
+  assert.equal(referralMessage('4JLN', USER, 'abcDEF123456'), `Perqon referral. Invited by 4JLN. Wallet ${USER}. Nonce abcDEF123456`);
 });

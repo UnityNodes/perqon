@@ -101,7 +101,7 @@ function renderMine() {
   const own = Number(r.ownVolume) || 0;
   const need = Number(r.unlockVolume) || 0;
   const fill = need > 0 ? Math.min(1, own / need) : 0;
-  const builderNote = st.builderOn === false ? '<p class="meta">Earnings start once the Vita builder code is registered.</p>' : '';
+  const builderNote = st.builderOn === false ? '<p class="meta">Earnings start once the Perqon builder code is registered.</p>' : '';
   el.innerHTML = `
     <div class="summary">
       <div class="stat"><div class="k">Invitees</div><div class="v num">${Number(r.invitees) || 0}</div></div>

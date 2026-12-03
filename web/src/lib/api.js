@@ -345,12 +345,12 @@ export const api = {
 };
 
 /** Text the wallet signs to bind a referral (server/src/indexer.ts referralMessage). */
-export const referralMessage = (code, wallet, nonce) => `Vita referral. Invited by ${code}. Wallet ${wallet}. Nonce ${nonce}`;
+export const referralMessage = (code, wallet, nonce) => `Perqon referral. Invited by ${code}. Wallet ${wallet}. Nonce ${nonce}`;
 
 /** Quote sign-in text (server/src/session.ts sessionMessage): the wallet signs it byte for byte. */
 export function sessionMessage(wallet, programId, expires) {
   return [
-    'Vita: sign in to request quotes',
+    'Perqon: sign in to request quotes',
     'No transaction, no fee.',
     '',
     `Wallet: ${wallet}`,

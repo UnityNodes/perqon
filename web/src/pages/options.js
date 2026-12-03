@@ -168,7 +168,7 @@ function renderChain() {
   });
   t.innerHTML = `<thead>
       <tr><th class="side-h" colspan="4" scope="colgroup">Calls</th><th class="k"></th><th class="side-h" colspan="4" scope="colgroup">Puts</th></tr>
-      <tr><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Vita OI</th><th scope="col" class="k">Strike</th><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Vita OI</th></tr>
+      <tr><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Perqon OI</th><th scope="col" class="k">Strike</th><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Perqon OI</th></tr>
     </thead><tbody>${body}</tbody>`;
 }
 
@@ -249,7 +249,7 @@ function renderChart() {
 
 function render() {
   $('#optTitle').textContent = `Options on ${sym()}`;
-  document.title = `${sym()} options | Vita`;
+  document.title = `${sym()} options | Perqon`;
   const c = shell.core;
   $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on mainnet yet.</span></div>` : '';
   renderExpiries();

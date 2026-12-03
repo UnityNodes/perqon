@@ -3,7 +3,7 @@
 // the HTML before any script runs.
 // Plain ES module with no browser APIs: it runs inside the Vite config under Node.
 
-export const LOGO = `<img class="logo" src="/logo.png" width="26" height="26" alt="">`;
+export const LOGO = `<img class="logo" src="/logo.png" width="28" height="28" alt="">`;
 
 export const NAV = [
   { group: 'Trade', items: [['options', 'Options'], ['perps', 'Perps'], ['spot', 'Spot']] },
@@ -67,7 +67,7 @@ export function shellStart(page) {
   return `<a class="skip" href="#main">Skip to content</a>
 <div class="shell" data-page="${page}">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Vita home">${LOGO}<span>Vita</span></a>
+    <a class="brand" href="/" aria-label="Perqon home">${LOGO}<span>Perqon</span></a>
     <nav class="main-nav" aria-label="App">
       ${MENUS.map((m) => menu(page, m)).join('\n      ')}
       ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}

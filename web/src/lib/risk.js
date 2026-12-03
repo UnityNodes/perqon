@@ -6,10 +6,10 @@ import { esc } from './format.js';
 import { api } from './api.js';
 
 const ITEMS = [
-  'The other side of every option is the Vita pool, run by our desk bot.',
+  'The other side of every option is the Perqon pool, run by our desk bot.',
   'Option prices come from our model (Black-Scholes), not an order book.',
   'The token issuer can pause NVDAx and other xStocks, or move them out of any account, including a position vault.',
-  'Perps fill on Phoenix. Once the Vita builder code is registered there, Vita adds a 5 bps fee to each perps trade.',
+  'Perps fill on Phoenix. Once the Perqon builder code is registered there, Perqon adds a 5 bps fee to each perps trade.',
   'Limits are small on purpose: this is a new, unaudited program.',
   "Weekends: stocks are closed, xStocks still trade, perps stay inside a band around Friday's last price.",
 ];

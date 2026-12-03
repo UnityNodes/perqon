@@ -77,7 +77,7 @@ test('checkQuote refuses a quote for another wallet, program, size or action', (
   assert.throws(() => tx.checkQuote(d, { sizeRaw: 6_000_000n }), /different size/);
   assert.throws(() => tx.checkQuote(d, { action: 2 }), /match the order/);
   const other = tx.decodeQuote(tx.encodeQuote(sampleQuote({ program: key(1) })));
-  assert.throws(() => tx.checkQuote(other, {}), /Vita program/);
+  assert.throws(() => tx.checkQuote(other, {}), /Perqon program/);
 });
 
 test('fee is premium * fee_bps / 10000, floored', () => {
@@ -274,7 +274,7 @@ test('program errors map to the UI texts', () => {
   assert.equal(tx.explainTxError({ InstructionError: [5, { Custom: 6004 }] }, { ticker: 'NVDAx' }), 'NVDAx is paused by the issuer.');
   assert.equal(tx.explainTxError({ InstructionError: [5, { Custom: 6008 }] }, { ticker: 'SPYx' }), 'Calls on SPYx are sold out for this epoch.');
   assert.equal(tx.explainTxError({ InstructionError: [5, { Custom: 6027 }] }), "The pool doesn't have enough free USDC.");
-  assert.equal(tx.explainTxError({ InstructionError: [4, { Custom: 2 }] }, { edIndex: 4, vitaIndex: 5 }), "This price wasn't signed by the Vita desk.");
+  assert.equal(tx.explainTxError({ InstructionError: [4, { Custom: 2 }] }, { edIndex: 4, vitaIndex: 5 }), "This price wasn't signed by the Perqon desk.");
   assert.equal(tx.explainTxError({ InstructionError: [2, { Custom: 1 }] }, { vitaIndex: 5 }), 'Not enough balance for this.');
   assert.equal(tx.explainTxError('AccountNotFound'), 'Your wallet needs a little SOL for the network fee.');
   assert.equal(tx.customCodeFromText('Program log: custom program error: 0x1770'), 6000);

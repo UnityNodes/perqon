@@ -9,7 +9,7 @@ export const SESSION_S = 7 * 86400;
 
 export function sessionMessage(wallet: string, programId: string, expires: number) {
   return [
-    'Vita: sign in to request quotes',
+    'Perqon: sign in to request quotes',
     'No transaction, no fee.',
     '',
     `Wallet: ${wallet}`,

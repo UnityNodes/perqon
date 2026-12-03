@@ -160,7 +160,7 @@ export const quoteFee = (premium, feeBps) => (toBig(premium) * BigInt(feeBps)) /
  */
 export function checkQuote(q, { wallet, action, mint, sizeRaw, position } = {}) {
   if (q.version !== QUOTE_VERSION) throw new Error('The desk sent a quote this site does not understand. Refresh and try again.');
-  if (q.program !== PROGRAMS.vita) throw new Error("This price wasn't made for the Vita program.");
+  if (q.program !== PROGRAMS.vita) throw new Error("This price wasn't made for the Perqon program.");
   if (wallet && q.wallet !== wallet) throw new Error('This price was made for another wallet.');
   if (action != null && q.action !== action) throw new Error("This price doesn't match the order. Get a new one.");
   if (mint && q.mint !== mint) throw new Error("This price is for a different token. Get a new one.");
@@ -618,7 +618,7 @@ export async function quoteTradeInstructions({ user, quoteBytes, signature, quot
 
 export const PROGRAM_ERRORS = {
   6000: ['QuoteExpired', 'The price expired. Get a new one.'],
-  6001: ['BadQuoteSignature', "This price wasn't signed by the Vita desk."],
+  6001: ['BadQuoteSignature', "This price wasn't signed by the Perqon desk."],
   6002: ['WrongWallet', 'This price was made for another wallet.'],
   6003: ['DeskPaused', 'Desk paused by our team. Exercise, close and collect still work.'],
   6004: ['MintPaused', '{TICKER} is paused by the issuer.'],
@@ -699,7 +699,7 @@ export function explainTxError(err, { logs = [], ticker, vitaIndex = -1, edIndex
     const [idx, detail] = ie;
     const code = detail && typeof detail === 'object' && 'Custom' in detail ? detail.Custom : null;
     if (code != null && PROGRAM_ERRORS[code]) return programErrorText(code, ticker);
-    if (idx === edIndex) return "This price wasn't signed by the Vita desk.";
+    if (idx === edIndex) return "This price wasn't signed by the Perqon desk.";
     if (code === 1 && idx !== vitaIndex) return 'Not enough balance for this.';
     if (code != null) {
       const fromLogs = logs.map(customCodeFromText).find((c) => c != null && PROGRAM_ERRORS[c]);

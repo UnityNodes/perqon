@@ -319,7 +319,7 @@ export async function firmQuote(req: QuoteReq) {
   const out = await respond(q, {
     market: m.symbol, mint: m.mint, strike: K, size: sizeTokens, premium: usd(premium), fee: usd(fee),
     receive: userBuys ? 0 : usd(premium - fee), pay: userBuys ? usd(premium) : 0, pricePerToken: px, tokenPrice: p.tokenPrice, sharePrice: p.usdPrice,
-    multiplier: p.mult, iv: userBuys ? iv.iv : iv.ivBid, notional: usd(notional), counterparty: 'Vita pool',
+    multiplier: p.mult, iv: userBuys ? iv.iv : iv.ivBid, notional: usd(notional), counterparty: 'Perqon pool',
   }, m.mint, wallet, position);
   res.out = out;
   reserve(res);

@@ -66,7 +66,7 @@ function weekView(j, tab) {
 
 function hallView(rows) {
   const head = `<div class="p1-board-head"><h2>Hall of fame</h2></div>`;
-  if (!rows.length) return `${head}<p class="empty">No perps volume through Vita yet.</p>`;
+  if (!rows.length) return `${head}<p class="empty">No perps volume through Perqon yet.</p>`;
   const body = rows
     .map((r, i) => `<tr><td class="num">${i + 1}</td><td>${who(r.wallet)}</td><td class="num">${esc(usdc(Number(r.volume)))}</td><td class="num">${r.trades}</td></tr>`)
     .join('');

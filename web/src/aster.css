@@ -1,6 +1,6 @@
 /* The app, in the layout of the Aster terminal: a near-black ground, panels one step lighter with a
    15px corner and a 4px gap, a header with menus that open on hover, tabs that change colour and
-   fill in 200ms, a cream main action, and a ticker strip along the bottom. Loaded last, after
+   fill in 200ms, a violet-to-emerald main action (the Perqon mark), and a ticker strip along the bottom. Loaded last, after
    components.css, app.css, p1.css and motion.css, so it wins on equal specificity. */
 
 :root {
@@ -278,7 +278,7 @@ main:has(> .opt-grid) {
   color: var(--meta);
 }
 .btn-primary .count {
-  color: rgba(26, 18, 8, 0.7);
+  color: rgba(255, 255, 255, 0.8);
 }
 .btn-secondary {
   background: var(--accent-dim);

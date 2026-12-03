@@ -1,4 +1,4 @@
-// Live tab icon: the Vita phoenix fades in on load, a dot shows the market session
+// Live tab icon: the Perqon mark fades in on load, a dot shows the market session
 // (open / extended / closed), and a bar at the bottom runs down while a firm quote is live.
 const S = 64;
 const COLORS = { open: '#2f9e6b', extended: '#f08a24', closed: '#8a8aa0' };
@@ -33,7 +33,7 @@ function render() {
   }
   if (st.ring != null) {
     g.fillStyle = 'rgba(20,20,30,.25)'; g.fillRect(4, S - 6, S - 8, 5);
-    g.fillStyle = st.ring > 8 / 45 ? '#0a7f8c' : '#f08a24';
+    g.fillStyle = st.ring > 8 / 45 ? '#7432e6' : '#f08a24';
     g.fillRect(4, S - 6, (S - 8) * Math.max(0, Math.min(1, st.ring)), 5);
   }
   link.href = g.canvas.toDataURL('image/png');

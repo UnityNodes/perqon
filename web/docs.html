@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <script>(function(){try{var t=localStorage.getItem("vita.theme.v2");if(!t)t="dark";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Docs | Vita</title>
-<meta name="description" content="How Vita options work on Solana: vaults, settlement, Token-2022 safeguards, the pool, fees and risks.">
-<meta name="theme-color" content="#050506">
+<title>Docs | Perqon</title>
+<meta name="description" content="How Perqon options work on Solana: vaults, settlement, Token-2022 safeguards, the pool, fees and risks.">
+<meta name="theme-color" content="#060509">
 <link rel="icon" href="/logo-128.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,12 +34,12 @@
     </nav>
 
     <article class="doc">
-      <h1>How Vita works</h1>
-      <p class="doc-lead">Vita sells and buys options on xStocks, the tokenized shares on Solana. The other side of every option is one USDC pool, and every position keeps its collateral in its own vault until it ends.</p>
+      <h1>How Perqon works</h1>
+      <p class="doc-lead">Perqon sells and buys options on xStocks, the tokenized shares on Solana. The other side of every option is one USDC pool, and every position keeps its collateral in its own vault until it ends.</p>
 
       <section id="how" aria-labelledby="how-h">
         <h2 id="how-h">How an option works here</h2>
-        <p>An option on Vita is an agreement between your wallet and the Vita pool, written into its own account on Solana. You can be on either side of it.</p>
+        <p>An option on Perqon is an agreement between your wallet and the Perqon pool, written into its own account on Solana. You can be on either side of it.</p>
         <ul class="kink-list">
           <li><strong>Earn: you sell.</strong> A covered call locks your xStock, for example NVDAx. A cash-secured put locks USDC equal to the strike times the size. The pool pays you the premium the moment the trade lands.</li>
           <li><strong>Options: you buy.</strong> You pay the premium and the pool writes the option. For a put it locks USDC; for a call it locks xStocks from its own inventory.</li>
@@ -83,7 +83,7 @@
           <dt>Pause</dt>
           <dd>The issuer can stop all transfers of a token. While a token is paused, no new option opens on it. If a pause hits an exercise window, anyone can record it on the position, and the window then stays open until 24 hours after the issuer resumes transfers.</dd>
           <dt>Permanent delegate</dt>
-          <dd>The issuer can move tokens out of any account, including Vita vaults. The program can't prevent this. It pays out what is really in a vault and does not make up the difference.</dd>
+          <dd>The issuer can move tokens out of any account, including Perqon vaults. The program can't prevent this. It pays out what is really in a vault and does not make up the difference.</dd>
           <dt>Multiplier</dt>
           <dd>The issuer pays dividends by raising a multiplier instead of sending new tokens. Wallets show the token amount times the multiplier. The program records the multiplier when a position opens; the desk prices with it. See <a href="#units">token units</a>.</dd>
           <dt>Transfer hook</dt>
@@ -93,8 +93,8 @@
 
       <section id="units" aria-labelledby="units-h">
         <h2 id="units-h">Token units</h2>
-        <p>Vita counts xStocks in token units: the amount stored on chain divided by 10<sup>8</sup>. Your wallet shows the same tokens times the issuer's dividend multiplier, so it shows a little more. For example, 0.4121 token units with a multiplier of 1.0028 show as 0.4133 in a wallet.</p>
-        <p>Everything you type or read on Vita is in token units: your balance, Max, option sizes, what a vault locks and what settlement delivers. When the multiplier is not 1, the page shows the wallet's figure in a note under your balance.</p>
+        <p>Perqon counts xStocks in token units: the amount stored on chain divided by 10<sup>8</sup>. Your wallet shows the same tokens times the issuer's dividend multiplier, so it shows a little more. For example, 0.4121 token units with a multiplier of 1.0028 show as 0.4133 in a wallet.</p>
+        <p>Everything you type or read on Perqon is in token units: your balance, Max, option sizes, what a vault locks and what settlement delivers. When the multiplier is not 1, the page shows the wallet's figure in a note under your balance.</p>
         <p>Prices follow the same rule. Strikes are per share, as on any stock option. One token unit is worth the share price times the multiplier, so a $150 strike on a token with a multiplier of 1.0028 settles at 150.42 USDC per token unit. That is the strike per token the program stores.</p>
       </section>
 
@@ -124,15 +124,15 @@
 
       <section id="perps" aria-labelledby="perps-h">
         <h2 id="perps-h">Perps through Phoenix</h2>
-        <p>The Perps page reads Phoenix's markets, candles and your Phoenix account through the desk. Placing orders opens once the Vita builder code is registered with Phoenix; until then the order ticket stays off. Orders go to Phoenix's order book and Phoenix fills them. Your wallet signs every order, and Vita never holds your funds. Once the builder code is registered, Vita adds a 5 bps fee to each fill; on phoenix.trade you would pay Phoenix's own fee without it.</p>
+        <p>The Perps page reads Phoenix's markets, candles and your Phoenix account through the desk. Placing orders opens once the Perqon builder code is registered with Phoenix; until then the order ticket stays off. Orders go to Phoenix's order book and Phoenix fills them. Your wallet signs every order, and Perqon never holds your funds. Once the builder code is registered, Perqon adds a 5 bps fee to each fill; on phoenix.trade you would pay Phoenix's own fee without it.</p>
         <p>On weekends Phoenix keeps perp prices inside a band around Friday's last price. The band depends on the market's maximum leverage (5% on a 20x market). Monday's open can jump past it.</p>
       </section>
 
       <section id="invite" aria-labelledby="invite-h">
         <h2 id="invite-h">Invite</h2>
-        <p>Every wallet has an invite link with a short code. A friend who opens it and signs the invite message with their wallet is bound to you. The binding happens once, can't be changed, and must happen before that wallet's first perps trade through Vita. Inviting yourself is refused.</p>
-        <p>You earn 25% of the Vita fee on your friend's perps fills for 90 days from the day they join. Earnings count once you have traded 500 USDC of perps volume yourself. The Vita fee is the 5 bps Vita adds to each fill, not Phoenix's own fee, so earnings start when the builder code is registered.</p>
-        <p>Payouts are in USDC, weekly, on Monday at 12:00 PM ET. In this version the Vita team sends payouts by hand; the Payouts table on the Invite page shows each transaction. The Rewards history on that page lists every invited wallet with its volume, the fee it paid and your reward, and can be downloaded as a CSV file.</p>
+        <p>Every wallet has an invite link with a short code. A friend who opens it and signs the invite message with their wallet is bound to you. The binding happens once, can't be changed, and must happen before that wallet's first perps trade through Perqon. Inviting yourself is refused.</p>
+        <p>You earn 25% of the Perqon fee on your friend's perps fills for 90 days from the day they join. Earnings count once you have traded 500 USDC of perps volume yourself. The Perqon fee is the 5 bps Perqon adds to each fill, not Phoenix's own fee, so earnings start when the builder code is registered.</p>
+        <p>Payouts are in USDC, weekly, on Monday at 12:00 PM ET. In this version the Perqon team sends payouts by hand; the Payouts table on the Invite page shows each transaction. The Rewards history on that page lists every invited wallet with its volume, the fee it paid and your reward, and can be downloaded as a CSV file.</p>
       </section>
 
       <section id="fees" aria-labelledby="fees-h">
@@ -142,9 +142,9 @@
           <tbody>
             <tr><th scope="row">Selling an option</th><td class="num">5% of the premium</td><td>Stays in the pool</td></tr>
             <tr><th scope="row">Buying an option</th><td>The spread in the price</td><td>The pool</td></tr>
-            <tr><th scope="row">Perps</th><td class="num">5 bps per fill</td><td>Vita's Phoenix builder account, once it is registered</td></tr>
-            <tr><th scope="row">Spot</th><td class="num">0</td><td>No Vita fee</td></tr>
-            <tr><th scope="row">Cash</th><td class="num">0</td><td>No Vita fee</td></tr>
+            <tr><th scope="row">Perps</th><td class="num">5 bps per fill</td><td>Perqon's Phoenix builder account, once it is registered</td></tr>
+            <tr><th scope="row">Spot</th><td class="num">0</td><td>No Perqon fee</td></tr>
+            <tr><th scope="row">Cash</th><td class="num">0</td><td>No Perqon fee</td></tr>
           </tbody>
         </table>
         <p>Solana network fees and account rent come from your wallet's SOL.</p>

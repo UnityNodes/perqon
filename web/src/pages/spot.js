@@ -42,7 +42,7 @@ shell.onMarket((m) => {
   st.q = null;
   st.qErr = null;
   $('#sTitle').textContent = `Spot ${m.symbol}`;
-  document.title = `Spot ${m.symbol} | Vita`;
+  document.title = `Spot ${m.symbol} | Perqon`;
   if (m.perps) {
     chart.setSymbol(m.perpSymbol);
     $('#chartCap').textContent = `${m.perpSymbol} perp.`;
@@ -127,7 +127,7 @@ function update() {
   const mult = m?.multiplier;
   const showMult = st.side === 'sell' && units > 0 && mult != null && Math.abs(mult - 1) > 1e-9;
   $('#multNote').hidden = !showMult;
-  if (showMult) $('#multNote').textContent = `Your wallet shows ${tokens(units * mult)} ${sym()} (×${mult.toFixed(4)}). Vita counts token units.`;
+  if (showMult) $('#multNote').textContent = `Your wallet shows ${tokens(units * mult)} ${sym()} (×${mult.toFixed(4)}). Perqon counts token units.`;
 
   const a = amountRaw();
   $('#amtErr').hidden = !a.err;

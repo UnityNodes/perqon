@@ -158,7 +158,7 @@ function renderSoFar() {
   const rows = [
     ['Premiums received', signedUsdc(inn) + U],
     ['Premiums paid', signedUsdc(-paid) + U],
-    ['Vita fees swept in', signedUsdc(fees) + U],
+    ['Perqon fees swept in', signedUsdc(fees) + U],
   ];
   if (e) {
     rows.push(

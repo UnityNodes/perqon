@@ -132,14 +132,14 @@ function renderHead() {
   $('#kcCall').textContent = `Earn on your ${sym()}`;
   $('#kcPut').textContent = `Get paid to buy ${sym()} lower`;
   $('#earnSub').textContent = '';
-  document.title = `${st.kind === 'call' ? 'Covered call' : 'Cash-secured put'} on ${sym()} | Vita`;
+  document.title = `${st.kind === 'call' ? 'Covered call' : 'Cash-secured put'} on ${sym()} | Perqon`;
 }
 
 function renderNote() {
   const el = $('#pageNote');
   const c = shell.core;
   let html = '';
-  if (c && !c.deployed) html = `<div class="banner"><span>The Vita program isn't live on mainnet yet. Prices below come from the desk; trading opens when the program is deployed.</span></div>`;
+  if (c && !c.deployed) html = `<div class="banner"><span>The Perqon program isn't live on mainnet yet. Prices below come from the desk; trading opens when the program is deployed.</span></div>`;
   else if (shell.deskReachable === false && !shell.markets.length) html = '';
   el.innerHTML = html;
 }

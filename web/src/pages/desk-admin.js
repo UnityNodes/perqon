@@ -98,7 +98,7 @@ function review({ name, ix, args, note }) {
       render(box, close) {
         box.classList.add('admin-review');
         box.innerHTML = `<h2>Sign ${esc(name)}</h2>
-          <p class="muted">Instruction ${TAGS[name]} of the Vita program <a class="addr" href="${accountUrl(PROGRAMS.vita)}" target="_blank" rel="noopener">${esc(short(PROGRAMS.vita, 4))}</a>. Check every line before you sign.</p>
+          <p class="muted">Instruction ${TAGS[name]} of the Perqon program <a class="addr" href="${accountUrl(PROGRAMS.vita)}" target="_blank" rel="noopener">${esc(short(PROGRAMS.vita, 4))}</a>. Check every line before you sign.</p>
           ${note ? `<p class="field-note">${esc(note)}</p>` : ''}
           <h3>Arguments</h3>
           <dl class="kv">${args.length ? args.map(([k, v]) => `<div><dt>${esc(LABEL[k] || k)}</dt><dd class="num">${esc(argText(k, v))}</dd></div>`).join('') : '<div><dt>None</dt><dd>This instruction takes no arguments.</dd></div>'}</dl>

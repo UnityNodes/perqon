@@ -32,10 +32,10 @@ export function icsHref({ title, start, end, description = '', url = '' }) {
 /** <a> markup for an exercise window calendar entry. */
 export function calendarLink({ label, expiryTs, windowS = 1800, what }) {
   const href = icsHref({
-    title: `Vita exercise window: ${what}`,
+    title: `Perqon exercise window: ${what}`,
     start: expiryTs,
     end: expiryTs + windowS,
-    description: `Exercise ${what} on Vita between ${timeET(expiryTs)} and ${timeET(expiryTs + windowS)} or it expires.`,
+    description: `Exercise ${what} on Perqon between ${timeET(expiryTs)} and ${timeET(expiryTs + windowS)} or it expires.`,
     url: typeof location !== 'undefined' ? `${location.origin}/portfolio` : '',
   });
   return `<a class="btn btn-quiet" href="${href}" download="vita-exercise-window.ics">${label || 'Add to calendar'}</a>`;

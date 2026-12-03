@@ -4,16 +4,17 @@
    colour instead of gradient text, and the background wash is plain radial gradients instead of
    blurred blobs (both are in the forbidden list of design/tools/slopscan.py). */
 :root {
-  --bg: #f2efe9;
-  --ink: #17140d;
-  --acc: #8a5a1c;
-  --mute: #837c6c;
-  --soft: #4f4a3e;
-  --g1: #f4d9bb;
-  --g2: #e6bc8b;
-  --on-acc: #1a1208;
-  /* cream to sand, on the main buttons and the quote bar */
-  --grad: linear-gradient(100deg, var(--g1) 0%, var(--g2) 100%);
+  --bg: #f3f1f8;
+  --ink: #15121f;
+  --acc: #6a2fd6;
+  --mute: #807a95;
+  --soft: #4c4660;
+  --g1: #7432e6;
+  --g2: #4d62e8;
+  --g3: #0c946c;
+  --on-acc: #ffffff;
+  /* violet, indigo, emerald: the shift of the mark, on the main buttons and the quote bar */
+  --grad: linear-gradient(100deg, var(--g1) 0%, var(--g2) 46%, var(--g3) 100%);
   --s1: rgba(255, 255, 255, 0.7);
   --s2: rgba(255, 255, 255, 0.85);
   --s3: #ffffff;
@@ -27,14 +28,14 @@
   color-scheme: light;
 }
 html[data-theme='dark'] {
-  --bg: #050506;
-  --ink: #f6f6f7;
-  --acc: #f4d9bb;
-  --mute: #838384;
-  --soft: #b3b3b6;
-  --s1: rgba(18, 18, 19, 0.8);
-  --s2: #121213;
-  --s3: #1a1a1c;
+  --bg: #060509;
+  --ink: #f6f5fa;
+  --acc: #b79cff;
+  --mute: #868399;
+  --soft: #b5b2c3;
+  --s1: rgba(18, 17, 24, 0.8);
+  --s2: #121118;
+  --s3: #1b1a24;
   --line: rgba(255, 255, 255, 0.07);
   --up: #1fcb87;
   --down: #f0546a;
@@ -232,7 +233,7 @@ footer,
   border-radius: 16px;
 }
 html[data-theme='dark'] .panel {
-  background: #121213;
+  background: #121118;
   border-color: transparent;
 }
 section.sc {
@@ -473,7 +474,7 @@ section.sc {
   color: var(--on-acc);
 }
 .tab[aria-selected='true'] span {
-  color: rgba(26, 18, 8, 0.7);
+  color: rgba(255, 255, 255, 0.8);
 }
 .tg {
   display: grid;

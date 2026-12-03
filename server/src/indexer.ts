@@ -313,7 +313,7 @@ export function hallOfFame(db: DB) {
 }
 
 /* ======================== referrals ======================== */
-export const referralMessage = (code: string, wallet: string, nonce: string) => `Vita referral. Invited by ${code}. Wallet ${wallet}. Nonce ${nonce}`;
+export const referralMessage = (code: string, wallet: string, nonce: string) => `Perqon referral. Invited by ${code}. Wallet ${wallet}. Nonce ${nonce}`;
 
 /** First 4 base58 characters of SHA-256(pubkey); longer on a collision with another wallet. */
 export function referralCode(db: DB, wallet: string): string {

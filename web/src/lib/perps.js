@@ -13,7 +13,7 @@ import { usdc, price, tokens, dateTimeET, short, esc } from './format.js';
 import { txUrl } from './env.js';
 
 export const NO_ACCOUNT = 'No Phoenix account for this wallet yet.';
-export const BUILDER_OFF = 'Perps trading opens once the Vita builder code is registered with Phoenix.';
+export const BUILDER_OFF = 'Perps trading opens once the Perqon builder code is registered with Phoenix.';
 
 export const isNoAccount = (e) => e instanceof ApiError && e.status === 404 && /user not found/i.test(e.message || '');
 
@@ -179,7 +179,7 @@ export async function renderSpotTab(el, wallet) {
         : 'Spot swaps settle straight in your wallet.';
   el.innerHTML = `<div class="empty">
       <p>${esc(status)}</p>
-      <p>Vita keeps no record of spot swaps. ${wallet ? 'Your xStock balances are counted in the summary above.' : 'Connect a wallet to see your xStock balances in the summary.'}</p>
+      <p>Perqon keeps no record of spot swaps. ${wallet ? 'Your xStock balances are counted in the summary above.' : 'Connect a wallet to see your xStock balances in the summary.'}</p>
       <p><a class="link" href="/spot">Open Spot</a></p>
     </div>`;
 }

@@ -89,7 +89,7 @@ function selectSymbol(sym, first = false) {
   history.replaceState(null, '', u);
   renderSymbols();
   $('#chTitle').textContent = `${sym} perp`;
-  document.title = `${sym} perps | Vita`;
+  document.title = `${sym} perps | Perqon`;
   chart.setSymbol(sym);
   renderStats();
   loadMarket();
@@ -259,7 +259,7 @@ function updateTicket() {
     const head = st.type === 'limit' ? 'Fees if it fills at once' : 'Fees';
     const rest = st.type === 'limit' ? ` A resting order pays Phoenix ${bps(m.makerFee)} bps maker.` : '';
     $('#feeLine').textContent = st.builderOn
-      ? `${head}: Phoenix ${t} bps + Vita ${VITA_BPS} bps${total}.${rest}`
+      ? `${head}: Phoenix ${t} bps + Perqon ${VITA_BPS} bps${total}.${rest}`
       : `${head}: Phoenix ${t} bps taker${total}.${rest}`;
   }
   syncLines(c);
@@ -276,7 +276,7 @@ function updateTicket() {
     reason = BUILDER_OFF;
   } else if (st.builderOn === null) {
     disabled = true;
-    reason = "Can't check the Vita builder code on the desk right now.";
+    reason = "Can't check the Perqon builder code on the desk right now.";
   } else if (!W.address()) text = 'Connect a wallet';
   else if (st.acc && !st.acc.exists && !st.acc.error) text = 'Create your Phoenix account';
   else if (c.errs.length || !m) disabled = true;

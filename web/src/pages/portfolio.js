@@ -196,7 +196,7 @@ function spotPane() {
   if (!W.address()) return emptyState('Connect a wallet.');
   if (!st.bal) return loadingRow(80);
   const rows = [...st.bal.tokens].map(([mint, t]) => ({ raw: t.raw, m: shell.marketByMint(mint) })).filter((r) => r.m && r.raw > 0n);
-  if (!rows.length) return emptyState("You don't hold any xStocks that Vita lists.", '<a class="btn btn-secondary" href="/spot">Spot</a>');
+  if (!rows.length) return emptyState("You don't hold any xStocks that Perqon lists.", '<a class="btn btn-secondary" href="/spot">Spot</a>');
   const body = rows
     .map((r) => {
       const raw = fromRaw(r.raw, 8);
@@ -336,7 +336,7 @@ async function load() {
 function animateDelivery(slot, p, text, toUser) {
   if (!slot) return Promise.resolve();
   const vault = p.isCall ? p.tokenVault : p.usdcVault;
-  slot.innerHTML = `<div class="delivery" role="status"><span class="end">Vault ${esc(short(vault, 3))}</span><span class="chip-tok">${esc(text)}</span><span class="end">${toUser ? 'Your wallet' : 'Vita pool'}</span></div>`;
+  slot.innerHTML = `<div class="delivery" role="status"><span class="end">Vault ${esc(short(vault, 3))}</span><span class="chip-tok">${esc(text)}</span><span class="end">${toUser ? 'Your wallet' : 'Perqon pool'}</span></div>`;
   if (reducedMotion()) return new Promise((r) => setTimeout(r, 400));
   const chip = slot.querySelector('.chip-tok');
   const dist = Math.max(0, slot.querySelector('.delivery').clientWidth - chip.offsetWidth);
