@@ -23,8 +23,6 @@
   --down: #d0364a;
   --sans: 'Geist', system-ui, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
-  /* headlines: a display face with its own character; Geist stays for text and numbers */
-  --display: 'Funnel Display', 'Geist', system-ui, sans-serif;
   --ease: cubic-bezier(0.19, 1, 0.22, 1);
   --m: clamp(16px, 3.2vw, 48px);
   color-scheme: light;
@@ -180,12 +178,11 @@ footer,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  padding: 0 22px;
+  height: 48px;
+  padding: 0 24px;
   border-radius: 99px;
-  font-size: 15px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
+  font-size: 16px;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition: transform 0.12s ease-out, background 0.2s, filter 0.2s;
@@ -196,7 +193,6 @@ footer,
 .btn-acc {
   background: var(--grad);
   color: var(--on-acc);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 .btn-dark {
   background: var(--s2);
@@ -253,10 +249,9 @@ section.sc {
   margin-left: auto;
 }
 .h2 {
-  font-family: var(--display);
   font-size: clamp(38px, 4.6vw, 72px);
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   font-weight: 500;
   max-width: 15ch;
   text-wrap: balance;
@@ -277,10 +272,9 @@ section.sc {
   padding-bottom: 120px;
 }
 .hero h1 {
-  font-family: var(--display);
   font-size: clamp(46px, 6.3vw, 104px);
   line-height: 0.96;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.055em;
   font-weight: 500;
 }
 .hero .sub {
@@ -992,13 +986,12 @@ footer .disc {
   }
 }
 footer .word {
-  font-family: var(--display);
   margin-top: 56px;
   pointer-events: none;
   user-select: none;
   font-size: clamp(76px, 16vw, 250px);
   font-weight: 600;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.065em;
   line-height: 0.85;
 }
 
