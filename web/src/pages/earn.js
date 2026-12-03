@@ -486,7 +486,7 @@ shell.onMarket((mk) => {
 shell.onData(() => {
   if (shell.market && st.market) st.market = shell.market;
   if (!st.market && shell.deskReachable === false) {
-    st.chainErr = true;
+    st.chainErr = 'Desk quotes are unavailable right now.';
   }
   render();
 });
