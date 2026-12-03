@@ -325,8 +325,8 @@ Emitted with `sol_log_data` (log line `Program data: <base64>`). First byte is t
 | 6006 | CapReached | The pool's limit for this strike is full. |
 | 6007 | PoolBudgetReached | The pool has paid its premium budget for this epoch. |
 | 6008 | NoInventory | Calls on {TICKER} are sold out for this epoch. |
-| 6009 | OutsideWindow | The exercise window is 3:00–4:00 PM ET. |
-| 6010 | TooCloseToExpiry | New positions close 15 minutes before expiry. |
+| 6009 | OutsideWindow | This can only happen inside the exercise window, which opens at expiry. |
+| 6010 | TooCloseToExpiry | Too close to expiry for this. New positions and closes stop shortly before it. |
 | 6011 | RollNotReady | Some positions are not settled yet. |
 | 6012 | Unauthorized | This wallet can't do that. |
 | 6013 | BadAccount | Wrong account passed. Refresh and try again. |

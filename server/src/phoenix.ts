@@ -172,6 +172,8 @@ export async function userData(what: string, wallet: string, query: URLSearchPar
     if (v !== null && /^[\w.\-=+/]{1,200}$/.test(v)) q.set(k, v);
   }
   if (['positions', 'orders', 'trades', 'collateral'].includes(what) && !q.has('trader_pda_index')) q.set('trader_pda_index', '0');
+  // Phoenix rejects orders_v2 without a limit (seen by the site against the live API); same default for the other lists
+  if (['orders', 'trades', 'collateral'].includes(what) && !q.has('limit')) q.set('limit', '50');
   const path = route(wallet) + (q.size ? `?${q}` : '');
   return cachedGet(path, 5_000);
 }
