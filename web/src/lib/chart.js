@@ -81,15 +81,22 @@ export function mountChart(el, opts = {}) {
     if (!symbol) return;
     const to = Math.floor(Date.now() / 1000);
     const from = to - TF_S[tf] * BARS;
+    if (fit) canvas.classList.add('swap');
     try {
       const rows = await api.candles({ symbol, tf, from, to });
       data = rows.sort((a, b) => a.time - b.time);
       series.setData(data);
       if (fit) chart.timeScale().fitContent();
       showStatus(data.length ? '' : 'No candles for this timeframe yet.');
+      if (fit && data.length) {
+        canvas.classList.remove('reveal');
+        void canvas.offsetWidth;
+        canvas.classList.add('reveal');
+      }
     } catch {
       if (!data.length) showStatus("Chart unavailable: can't reach the desk right now.");
     }
+    canvas.classList.remove('swap');
     timer = setTimeout(() => load(false), Math.max(15000, Math.min(TF_S[tf] * 1000, 60000)));
   }
 

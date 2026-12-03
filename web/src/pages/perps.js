@@ -158,8 +158,10 @@ $('#sideSeg').addEventListener('click', (e) => {
   if (!b) return;
   st.side = b.dataset.side;
   seg('sideSeg', 'side', st.side);
+  $('#ticket').dataset.side = st.side;
   updateTicket();
 });
+$('#ticket').dataset.side = st.side;
 $('#typeSeg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-type]');
   if (!b) return;

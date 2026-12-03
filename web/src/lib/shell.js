@@ -8,6 +8,8 @@ import { $, $$, modal, dropdown, copy, toast } from './ui.js';
 import { price, pct, usdc, short, left, now, esc, timeET, timeKyiv, timeUTC, etTs, fromRaw, setClockOffset } from './format.js';
 import { accountUrl, API_URL, RPC_URL } from './env.js';
 import { mountSwitch } from './theme.js';
+import { flash } from './motion.js';
+import '../motion.css';
 import { setFaviconSession, initFavicon } from './favicon.js';
 
 const subs = { market: new Set(), data: new Set() };
@@ -150,7 +152,12 @@ function renderMarket() {
   sym.textContent = m ? m.symbol : shell.deskReachable === false ? 'Markets unavailable' : 'Market';
   const p = $('#mktPrice'), c = $('#mktChg');
   if (m) {
-    p.textContent = price(m.tokenPrice ?? m.price);
+    const px = m.tokenPrice ?? m.price;
+    const prev = Number(p.dataset.v);
+    if (p.dataset.s === m.symbol && prev && px != null && px !== prev) flash(p, px > prev ? 1 : -1);
+    p.dataset.v = String(px ?? '');
+    p.dataset.s = m.symbol;
+    p.textContent = price(px);
     c.textContent = m.change == null ? '' : pct(m.change);
     c.className = 'mkt-chg num ' + (m.change == null ? '' : m.change >= 0 ? 'pos' : 'neg');
   } else {

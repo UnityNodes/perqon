@@ -27,6 +27,7 @@ mountShell();
 
 const OFF = 'Spot swaps are off on this desk right now.';
 const st = { side: 'buy', m: null, enabled: null, bal: null, balErr: null, q: null, qErr: null, qFor: '', busy: false, seq: 0 };
+$('#sideSeg').closest('.ticket').dataset.side = st.side;
 
 const sym = () => st.m?.symbol || 'xStock';
 const inDec = () => (st.side === 'buy' ? 6 : 8);
@@ -88,6 +89,7 @@ $('#sideSeg').addEventListener('click', (e) => {
   if (!b || b.dataset.side === st.side) return;
   st.side = b.dataset.side;
   $$('#sideSeg [data-side]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.side === st.side)));
+  $('#sideSeg').closest('.ticket').dataset.side = st.side;
   $('#amt').value = '';
   st.q = null;
   st.qErr = null;

@@ -1,0 +1,224 @@
+/* Motion: only answers to a person's action (press, switch, open, load). Reduced motion is
+   switched off globally in tokens.css. */
+:root {
+  --long: #1e8a4c;
+  --short: #c63a27;
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  transition: background-color var(--dur-ui), color var(--dur-ui), opacity var(--dur-ui), border-color var(--dur-ui),
+    transform 160ms var(--ease-out), background-position 480ms var(--ease-out);
+}
+.btn:hover:not([disabled]):not([aria-disabled='true']) {
+  transform: translateY(-1px);
+}
+.btn:active:not([disabled]):not([aria-disabled='true']) {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 80ms;
+}
+.btn-primary {
+  background-size: 130% 100%;
+  background-position: 0% 50%;
+}
+.btn-primary:hover:not([disabled]):not([aria-disabled='true']) {
+  background-size: 130% 100%;
+  background-position: 100% 50%;
+}
+
+/* ---------- tabs: the rule under the label grows in ---------- */
+.tab {
+  transition: color var(--dur-ui);
+}
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 300ms var(--ease-out);
+}
+.tab[aria-selected='true']::after {
+  transform: scaleX(1);
+}
+
+/* ---------- segmented controls: one thumb slides under the pressed button ---------- */
+.seg {
+  position: relative;
+  isolation: isolate;
+}
+.seg button {
+  position: relative;
+  transition: color 240ms var(--ease-out);
+}
+.seg::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: var(--thumb-w, 0px);
+  transform: translateX(var(--thumb-x, 0px));
+  border-radius: var(--r-pill);
+  background: var(--thumb, var(--ink));
+  opacity: 0;
+  pointer-events: none;
+}
+.seg[data-thumb]::before {
+  opacity: 1;
+}
+.seg[data-thumb='ready']::before {
+  transition: transform 340ms var(--ease-out), width 340ms var(--ease-out), background-color 280ms var(--ease-sine);
+}
+.seg[data-thumb] button[aria-pressed='true'],
+.seg[data-thumb] button[aria-checked='true'] {
+  background: transparent;
+}
+.seg:has(button[data-side='long'][aria-pressed='true']),
+.seg:has(button[data-side='buy'][aria-pressed='true']) {
+  --thumb: var(--long);
+}
+.seg:has(button[data-side='short'][aria-pressed='true']),
+.seg:has(button[data-side='sell'][aria-pressed='true']) {
+  --thumb: var(--short);
+}
+.seg:has(button[data-side='long'][aria-pressed='true']) button[aria-pressed='true'],
+.seg:has(button[data-side='buy'][aria-pressed='true']) button[aria-pressed='true'],
+.seg:has(button[data-side='short'][aria-pressed='true']) button[aria-pressed='true'],
+.seg:has(button[data-side='sell'][aria-pressed='true']) button[aria-pressed='true'] {
+  color: #fff;
+}
+
+/* ---------- chips and cards ---------- */
+.chip,
+.kind-card,
+table.chain td.px button {
+  transition: background-color var(--dur-ui), border-color var(--dur-ui), color var(--dur-ui),
+    transform 160ms var(--ease-out);
+}
+.chip:hover:not([disabled]),
+.kind-card:hover {
+  transform: translateY(-1px);
+}
+.chip:active:not([disabled]),
+.kind-card:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+.chip[aria-pressed='true'],
+.kind-card[aria-pressed='true'] {
+  animation: pop 300ms var(--ease-out);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.95);
+  }
+  60% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.chip .top,
+.chip .sub,
+.chip .prem {
+  transition: color var(--dur-ui);
+}
+.field {
+  transition: border-color var(--dur-ui);
+}
+
+/* ---------- long / short on the perps ticket ---------- */
+.ticket[data-side] {
+  --side-c: var(--long);
+}
+.ticket[data-side='short'],
+.ticket[data-side='sell'] {
+  --side-c: var(--short);
+}
+.ticket[data-side] .btn-primary:not([disabled]):not([aria-disabled='true']) {
+  background-image: none;
+  background-color: var(--side-c);
+  color: #fff;
+  transition: background-color 300ms var(--ease-sine), transform 160ms var(--ease-out);
+}
+.ticket[data-side] .btn-primary:not([disabled]):not([aria-disabled='true']):hover {
+  filter: brightness(1.08);
+}
+.ticket[data-side] .field:focus-within {
+  border-color: var(--side-c);
+}
+.ticket[data-side] input[type='range'] {
+  accent-color: var(--side-c);
+}
+
+/* ---------- live numbers ---------- */
+.flash-up {
+  animation: flash-up 1000ms var(--ease-out);
+}
+.flash-down {
+  animation: flash-down 1000ms var(--ease-out);
+}
+@keyframes flash-up {
+  from {
+    color: var(--pos);
+  }
+}
+@keyframes flash-down {
+  from {
+    color: var(--neg);
+  }
+}
+
+/* ---------- chart: dims while candles load, then draws in from the left ---------- */
+.chart-canvas {
+  transition: opacity 260ms var(--ease-sine);
+}
+.chart-canvas.swap {
+  opacity: 0.25;
+}
+.chart-canvas.reveal {
+  animation: chart-reveal 760ms var(--ease-out) backwards;
+}
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------- menus and dialogs open from where they were asked ---------- */
+.menu {
+  transform-origin: top left;
+  animation: menu-in 160ms var(--ease-out);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+.modal {
+  animation: modal-in 220ms var(--ease-out);
+}
+.modal-back {
+  animation: fade-in 200ms var(--ease-sine);
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
