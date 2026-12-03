@@ -38,7 +38,7 @@
     <h2 class="h2 rv" id="earnT">Earn: sell a covered call</h2>
     <div class="panel rv" id="earnPanel">
       <p class="mkline"><img id="eIcon" alt="" width="24" height="24" hidden><b>NVDAx</b><span id="eMk">Reading the desk</span></p>
-      <div class="off one" id="earnOff" hidden><div class="off-txt"><h3>No expiries open right now</h3><p id="earnOffP"></p></div></div>
+      <p class="off-line" id="earnOff" hidden><span id="earnOffP"></span></p>
       <div class="chips" role="radiogroup" aria-label="Strike" id="eChips"></div>
       <p class="recv"><span id="eLine">0.05 NVDAx, you receive now</span><span class="amt" id="eAmt">&nbsp;<small>USDC</small></span></p>
       <div class="outs">
@@ -65,21 +65,7 @@
           <p class="always" id="always"></p>
         </div>
       </div>
-      <div class="off" id="tradeOff" hidden>
-        <div class="ladder" aria-hidden="true">
-          <span class="lh">Call</span><span class="lh">Strike</span><span class="lh">Put</span>
-          <i></i><i class="k"></i><i></i>
-          <i></i><i class="k"></i><i></i>
-          <i class="atm"></i><i class="k atm"></i><i class="atm"></i>
-          <i></i><i class="k"></i><i></i>
-          <i></i><i class="k"></i><i></i>
-        </div>
-        <div class="off-txt">
-          <h3>No expiries open right now</h3>
-          <p id="offP"></p>
-          <p class="off-px num" id="offPx"></p>
-        </div>
-      </div>
+      <p class="off-line" id="tradeOff" hidden></p>
     </div>
   </div>
 </section>
@@ -98,13 +84,13 @@
     <h2 class="h2 rv" id="realT">Every position lives on Solana</h2>
     <div class="rs">
       <div class="panel rv"><h3><i></i>On chain</h3><ul>
-        <li>The Perqon program<span>Holds the rules for every option</span></li>
-        <li>A vault per position<span>Your collateral sits in its own account</span></li>
-        <li>One USDC pool<span>Premiums come in and payouts go out here</span></li>
-        <li>xStocks<span>The tokenized stocks behind each option</span></li></ul></div>
+        <li>The Perqon program</li>
+        <li>A vault per position</li>
+        <li>One USDC pool</li>
+        <li>xStocks</li></ul></div>
       <div class="panel desk rv"><h3><i></i>The Perqon desk</h3><ul>
-        <li>Prices<span>Live stock and xStock prices</span></li>
-        <li>Quotes<span>A price for your size, firm for 45 s</span></li></ul></div>
+        <li>Prices</li>
+        <li>Quotes</li></ul></div>
     </div>
     <div class="panel life rv" id="life" hidden><h3>Positions that already ran</h3><p class="where" id="lifeWhere"></p><div id="lifeRows"></div></div>
   </div>

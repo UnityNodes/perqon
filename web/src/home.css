@@ -232,8 +232,8 @@ footer,
   border-radius: 16px;
 }
 html[data-theme='dark'] .panel {
-  background: #121118;
-  border-color: transparent;
+  background: rgba(18, 17, 24, 0.55);
+  border-color: rgba(255, 255, 255, 0.05);
 }
 section.sc {
   min-height: 100vh;
@@ -651,7 +651,7 @@ table.chain {
 /* on chain */
 .rs {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 36px;
 }
@@ -688,18 +688,9 @@ table.chain {
 }
 .rs li span {
   display: block;
-  margin-top: 2px;
   font-family: var(--mono);
   font-size: 12px;
-  line-height: 1.4;
   color: var(--mute);
-}
-.rs .panel {
-  display: flex;
-  flex-direction: column;
-}
-.rs ul {
-  flex: 1;
 }
 .life {
   margin-top: 8px;
@@ -1078,66 +1069,15 @@ footer .word {
   }
 }
 
-/* empty states: the panel says what is missing and keeps its shape */
-.off {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: center;
-  padding: 14px 6px 6px;
-}
-.off[hidden] {
-  display: none;
-}
-.off.one {
-  grid-template-columns: minmax(0, 1fr);
-  padding-top: 6px;
-}
-.off h3 {
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  margin-bottom: 8px;
-}
-.off p {
+/* empty states: one plain line where the panel has nothing to show */
+.off-line {
+  padding: 8px 4px 2px;
   font-size: 15px;
   line-height: 1.5;
   color: var(--soft);
 }
-.off .off-px {
-  margin-top: 14px;
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--acc);
-}
-.ladder {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
-  gap: 6px;
-  align-items: center;
-}
-.ladder .lh {
-  padding-bottom: 4px;
-  text-align: center;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--mute);
-}
-.ladder i {
-  height: 30px;
-  border-radius: 7px;
-  background: var(--s3);
-  opacity: 0.6;
-}
-.ladder i.k {
-  justify-self: center;
-  width: 30px;
-  height: 8px;
-  border-radius: 4px;
-}
-.ladder i.atm {
-  background: var(--g1);
-  opacity: 0.32;
+.off-line[hidden] {
+  display: none;
 }
 .trade .panel.is-off .seg,
 .trade .panel.is-off .tg,
@@ -1150,10 +1090,4 @@ footer .word {
 .no-exp .cd .dash {
   color: var(--mute);
   letter-spacing: 0;
-}
-@media (max-width: 720px) {
-  .off {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
-  }
 }

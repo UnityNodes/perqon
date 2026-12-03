@@ -605,11 +605,7 @@ async function loadSession() {
 }
 
 function tradeOff(reachable) {
-  const text = reachable ? 'Calls and puts for each expiry appear here as soon as the desk lists them.' : 'Desk prices are unavailable right now. Try again in a minute.';
-  $('#offP').textContent = text;
-  const m = mkt();
-  const px = m?.tokenPrice ?? m?.price ?? null;
-  $('#offPx').textContent = px != null && reachable ? `${TICK} now ${price(px)}` : '';
+  $('#tradeOff').textContent = reachable ? 'No expiries open right now. Calls and puts appear here as soon as the desk lists them.' : 'Desk prices are unavailable right now. Try again in a minute.';
   $('#tradeOff').hidden = false;
   $('#tradeOff').closest('.panel').classList.add('is-off');
 }
@@ -624,7 +620,7 @@ async function boot() {
 
   st.exps = info.status === 'fulfilled' ? info.value.expiries : [];
   if (!st.exps.length) {
-    earnOff(info.status === 'fulfilled' ? 'A covered call shows up here as soon as the desk lists an expiry.' : 'Desk prices are unavailable right now. Try again in a minute.');
+    earnOff(info.status === 'fulfilled' ? 'No expiries open right now. A covered call shows up here as soon as the desk lists one.' : 'Desk prices are unavailable right now. Try again in a minute.');
     tradeOff(info.status === 'fulfilled');
     setCountdownTarget();
     return;
