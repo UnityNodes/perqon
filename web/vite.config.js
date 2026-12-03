@@ -5,7 +5,7 @@ import { shellStart, shellEnd } from './src/lib/shell-html.js';
 const root = import.meta.dirname;
 
 // every page of the site; /earn, /options ... are served from earn.html, options.html ...
-const PAGES = ['index', 'earn', 'options', 'pool', 'portfolio', 'desk', 'docs', 'perps', 'spot', 'cash', 'leaderboard', 'invite'];
+const PAGES = ['index', 'earn', 'options', 'pool', 'portfolio', 'desk', 'docs', 'perps', 'spot', 'leaderboard', 'invite'];
 
 /** Injects the app shell markup where a page has <!-- shell-start:page --> / <!-- shell-end:page -->. */
 function vitaShell() {

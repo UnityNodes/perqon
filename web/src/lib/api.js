@@ -331,11 +331,6 @@ export const api = {
   spotOrder: ({ inputMint, outputMint, amount, taker }) => call(`/api/spot/order?${q({ inputMint, outputMint, amount, taker })}`, { timeout: 20000 }),
   spotExecute: ({ signedTransaction, requestId }) => call('/api/spot/execute', { body: { signedTransaction, requestId }, timeout: 65000 }),
 
-  /* cash (Jupiter Lend Earn through the desk; the transaction comes back unsigned) */
-  cash: () => call('/api/cash', { timeout: 20000 }),
-  cashPosition: (wallet) => call(`/api/cash/${enc(wallet)}`, { timeout: 20000 }),
-  cashBuild: (kind, body) => call(`/api/cash/${enc(kind)}`, { body, timeout: 20000 }),
-
   /* leaderboard and referrals */
   leaderboard: ({ week, wallet } = {}) => call(`/api/leaderboard?${q({ week, wallet })}`),
   hallOfFame: async () => arr(await call('/api/leaderboard/hall-of-fame'), 'rows'),

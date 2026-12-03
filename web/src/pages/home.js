@@ -526,18 +526,15 @@ const row = (href, t, sub, p, c, cls = '') =>
 
 let moreRetry = 0;
 async function renderMore() {
-  const [pool, cash] = await Promise.allSettled([api.pool(), api.cash()]);
-  // Jupiter's keyless rate is low; a miss is retried a few times instead of leaving a dash
-  if ((pool.status === 'rejected' || cash.status === 'rejected') && moreRetry++ < 4) setTimeout(renderMore, 15_000);
+  const [pool] = await Promise.allSettled([api.pool()]);
+  if (pool.status === 'rejected' && moreRetry++ < 4) setTimeout(renderMore, 15_000);
   const ms = st.markets || [];
   const h = st.health;
   const nav = pool.status === 'fulfilled' ? pool.value?.thisEpoch?.estimate?.navNow ?? pool.value?.navStart : null;
-  const apy = cash.status === 'fulfilled' ? cash.value?.apy : null;
   $('#more').innerHTML = [
     row('/perps', 'Perps', 'Phoenix order book, through the Perqon builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—'),
     row('/spot', 'Spot', 'Jupiter swaps, no Perqon fee', ms.length ? `${ms.filter((m) => m.spot).length} xStocks` : '—', h ? (h.spot?.enabled ? 'Open' : 'Off') : '—'),
     row('/pool', 'Pool', "The other side of every option; the team's money takes the first loss", nav != null ? `${usdc(nav)} USDC` : '—', pool.status === 'fulfilled' ? `epoch ${pool.value.epoch}` : '—'),
-    row('/cash', 'Cash', 'USDC in Jupiter Lend Earn', apy != null ? `${(apy * 100).toFixed(2)}%` : '—', apy != null ? 'APY' : '—'),
   ].join('');
   enter('#more a', '#more');
 }

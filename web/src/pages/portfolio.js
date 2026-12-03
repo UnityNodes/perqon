@@ -22,7 +22,7 @@ import { accountUrl, txUrl } from '../lib/env.js';
 
 mountShell();
 
-const st = { tab: 'options', positions: null, posErr: false, enrich: new Map(), bal: null, member: undefined, memberEpoch: null, cash: undefined };
+const st = { tab: 'options', positions: null, posErr: false, enrich: new Map(), bal: null, member: undefined, memberEpoch: null };
 const cfg = () => shell.core?.config;
 const mk = (p) => shell.marketByMint(p.mint);
 const symOf = (p) => P.sym(p, mk(p));
@@ -94,7 +94,6 @@ function summary() {
   const v = st.member && shell.core?.pool ? memberView(st.member, shell.core.pool, st.memberEpoch) : null;
   add('Pool', v ? fromRaw(v.valueAtLastRoll + v.pendingDeposit + v.claimable, 6) : st.member === null ? 0 : null, 'Pool shares at the last roll share price, plus pending and claimable USDC');
   out.push(`<div class="stat" title="Phoenix account values are not added to the total: their response shape is not verified"><div class="k">Perps</div><div class="v meta">See the Perps tab</div></div>`);
-  add('Cash', st.cash ? fromRaw(BigInt(st.cash.usdcRaw || '0'), 6) : null, 'USDC this wallet has lent');
   const known = vals.filter((x) => x != null);
   const total = known.reduce((a, c) => a + c, 0);
   out.push(
@@ -253,17 +252,6 @@ function historyPane() {
   return `<table class="t"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Option</th><th scope="col" class="r">USDC</th><th scope="col">Transaction</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function cashPane() {
-  if (!W.address()) return emptyState('Connect a wallet.');
-  if (st.cash === undefined) return loadingRow(44);
-  if (st.cash === null) return emptyState("Can't read Jupiter Lend through the desk right now.");
-  const raw = BigInt(st.cash.usdcRaw || '0');
-  if (raw === 0n) return emptyState('No USDC in Jupiter Lend from this wallet.', '<a class="btn btn-secondary" href="/cash">Go to Cash</a>');
-  return `<table class="t"><thead><tr><th scope="col">Asset</th><th scope="col" class="r">Value now</th><th scope="col" class="r">jlUSDC shares</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
-    <tbody><tr><td class="id">USDC in Jupiter Lend</td><td class="r num">${usdc(fromRaw(raw, 6), 'down')} USDC</td><td class="r num">${fromRaw(BigInt(st.cash.shares || '0'), 6).toFixed(6)}</td>
-    <td><div class="actions-cell"><a class="btn btn-secondary btn-sm" href="/cash">Withdraw</a></div></td></tr></tbody></table>`;
-}
-
 let spotHtml = '';
 function renderPane() {
   const pane = $('#pane');
@@ -283,8 +271,7 @@ function renderPane() {
     st.tab === 'options' ? optionsPane()
     : st.tab === 'spot' ? spotPane()
     : st.tab === 'pool' ? poolPane()
-    : st.tab === 'history' ? historyPane()
-    : cashPane();
+    : historyPane();
   const ss = $('#spotStatus');
   if (ss && W.address()) {
     // the spot status is one GET /api/health per page view, not one per refresh
@@ -309,18 +296,17 @@ async function load() {
   const a = W.address();
   const seq = ++loadSeq;
   if (!a) {
-    Object.assign(st, { positions: null, posErr: false, bal: null, member: undefined, memberEpoch: null, enrich: new Map(), cash: undefined });
+    Object.assign(st, { positions: null, posErr: false, bal: null, member: undefined, memberEpoch: null, enrich: new Map() });
     render();
     return;
   }
   const core = await loadCore().catch(() => null);
-  const [pos, bal, mem, enr, cash] = await Promise.allSettled([loadPositions(a), loadBalances(a), loadMember(a), api.positions(a), api.cashPosition(a)]);
+  const [pos, bal, mem, enr] = await Promise.allSettled([loadPositions(a), loadBalances(a), loadMember(a), api.positions(a)]);
   if (seq !== loadSeq) return;
   st.posErr = pos.status === 'rejected';
   st.positions = pos.status === 'fulfilled' ? pos.value : null;
   st.bal = bal.status === 'fulfilled' ? bal.value : null;
   st.member = mem.status === 'fulfilled' ? mem.value : undefined;
-  st.cash = cash.status === 'fulfilled' ? cash.value : null;
   st.memberEpoch = null;
   if (st.member && core?.pool && st.member.pendingEpoch < core.pool.epoch) {
     st.memberEpoch = (await loadEpochs(st.member.pendingEpoch, st.member.pendingEpoch).catch(() => []))[0] || null;

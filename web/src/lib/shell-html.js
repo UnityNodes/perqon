@@ -7,7 +7,7 @@ export const LOGO = `<img class="logo" src="/logo.png" width="28" height="28" al
 
 export const NAV = [
   { group: 'Trade', items: [['options', 'Options'], ['perps', 'Perps'], ['spot', 'Spot']] },
-  { group: 'Earn', items: [['earn', 'Covered calls and puts'], ['pool', 'Pool'], ['cash', 'Cash']] },
+  { group: 'Earn', items: [['earn', 'Covered calls and puts'], ['pool', 'Pool']] },
   { group: 'You', items: [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['invite', 'Invite']] },
   { group: 'Desk', items: [['desk', 'Transparency'], ['docs', 'Docs']] },
 ];
@@ -19,7 +19,6 @@ const ICON = {
   spot: '<path d="M4 9h13l-3-3"/><path d="M20 15H7l3 3"/>',
   earn: '<path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
   pool: '<path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/>',
-  cash: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>',
   desk: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   docs: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
 };
@@ -36,7 +35,6 @@ const MENUS = [
   { id: 'earn', label: 'Earn', items: [
     ['earn', 'Covered calls and puts', 'The premium lands now'],
     ['pool', 'Pool', 'Deposit USDC, weekly epochs'],
-    ['cash', 'Cash', 'Lend idle USDC'],
   ] },
 ];
 /** Plain links between the menus. */

@@ -741,6 +741,6 @@ main:has(> .p1-grid) > .page-head {
 }
 
 /* the market bar belongs to the pages that trade; the rest start under the header */
-.shell:is([data-page='portfolio'], [data-page='leaderboard'], [data-page='invite'], [data-page='pool'], [data-page='cash'], [data-page='desk'], [data-page='docs']) .mbar {
+.shell:is([data-page='portfolio'], [data-page='leaderboard'], [data-page='invite'], [data-page='pool'], [data-page='desk'], [data-page='docs']) .mbar {
   display: none;
 }
