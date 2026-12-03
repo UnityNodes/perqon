@@ -1,6 +1,7 @@
 // Landing in the first Vita's look (b20-options-desk/vita-src/web/index.html), on live desk data.
 // Every number here comes from the desk API (server/src/api.ts) or Jupiter through it. When the
 // desk does not answer, a section says so and shows no prices: nothing on this page is sample data.
+import '../wash.css';
 import '../home.css';
 import { api } from '../lib/api.js';
 import { API_URL, RPC_URL, PROGRAM_ID, txUrl, accountUrl } from '../lib/env.js';
@@ -111,6 +112,11 @@ CB.hooks.push(() => {
 });
 
 function earnOff(text) {
+  $('#earnPanel').classList.add('is-off');
+  $('#earnOffP').textContent = text;
+  const px = mkt()?.tokenPrice ?? mkt()?.price ?? null;
+  $('#eMk').textContent = px != null ? `${TICK} now ${price(px)}` : 'Reading the desk';
+  $('#earnOff').hidden = false;
   $('#eChips').innerHTML = '';
   $('#eAmt').innerHTML = '&nbsp;';
   eTarget = eShown = null;
@@ -145,6 +151,8 @@ function renderEarn() {
   const m = mkt();
   $('#eMk').textContent = `${TICK} ${price(S)}${m?.change != null ? `, ${pct(m.change)} in 24 h` : ''}`;
   $('#eSrc').textContent = '';
+  $('#earnPanel').classList.remove('is-off');
+  $('#earnOff').hidden = true;
   if (!pick) {
     const why = rows[0].call.sell.reason || 'The desk is not buying calls right now.';
     earnOff(why);
@@ -419,7 +427,11 @@ let cdExp = null;
 let cdLast = -1;
 function nextExpiry() {
   const t = Date.now() / 1000;
-  return st.exps.find((e) => e.ts + win() > t) || null;
+  const listed = st.exps.find((e) => e.ts + win() > t);
+  if (listed) return listed;
+  // nothing listed: fall back to today's expiry from the desk calendar, when it is still ahead
+  const ts = st.session?.day?.trading ? st.session.day.expiryTs : null;
+  return ts && ts + win() > t ? { ts, label: 'today' } : null;
 }
 
 // track: 45 min before the expiry to 45 min after, 600 units wide
@@ -454,12 +466,19 @@ function drawTrack() {
   trkE.t0secDay = secOfDayET(t0 * 1000);
 }
 
+let cdSet = false;
 function setCountdownTarget() {
   const e = nextExpiry();
-  if (e === cdExp) return;
+  if (cdSet && (e?.ts ?? null) === (cdExp?.ts ?? null)) return;
+  cdSet = true;
   cdExp = e;
   cdLast = -1;
+  $('#how').classList.toggle('no-exp', !e);
   $('#howTime').textContent = e ? timeET(e.ts) : '3:00 PM ET';
+  if (!e) {
+    $('#cd').innerHTML = '<span class="dash">&mdash;</span>';
+    $('#cdFor').textContent = st.session ? 'The next expiry shows here once the desk lists it.' : 'The desk calendar is unavailable right now.';
+  }
   drawTrack();
 }
 
@@ -476,7 +495,7 @@ CB.hooks.push(() => {
   if (diff > 0) {
     const d = Math.floor(diff / 864e5), h = Math.floor(diff / 36e5) % 24, m = Math.floor(diff / 6e4) % 60, ss = Math.floor(diff / 1e3) % 60;
     cdEl.innerHTML = `${d}<small>d</small>${pad(h)}<small>h</small>${pad(m)}<small>m</small>${pad(ss)}<small>s</small>`;
-    cdFor.textContent = `to the ${cdExp.label} expiry, ${LT.format(new Date(E))} your time`;
+    cdFor.textContent = `to ${cdExp.label === 'today' ? "today's" : `the ${cdExp.label}`} expiry, ${LT.format(new Date(E))} your time`;
   } else if (diff > -W) {
     const r = W + diff;
     cdEl.innerHTML = `${pad(Math.floor(r / 6e4))}<small>m</small>${pad(Math.floor(r / 1e3) % 60)}<small>s</small>`;
@@ -585,6 +604,16 @@ async function loadSession() {
   } catch {}
 }
 
+function tradeOff(reachable) {
+  const text = reachable ? 'Calls and puts for each expiry appear here as soon as the desk lists them.' : 'Desk prices are unavailable right now. Try again in a minute.';
+  $('#offP').textContent = text;
+  const m = mkt();
+  const px = m?.tokenPrice ?? m?.price ?? null;
+  $('#offPx').textContent = px != null && reachable ? `${TICK} now ${price(px)}` : '';
+  $('#tradeOff').hidden = false;
+  $('#tradeOff').closest('.panel').classList.add('is-off');
+}
+
 async function boot() {
   const [, markets, info, health] = await Promise.allSettled([loadSession(), api.markets(), api.expiryInfo(SYM), api.health()]);
   st.markets = markets.status === 'fulfilled' ? markets.value : null;
@@ -595,8 +624,9 @@ async function boot() {
 
   st.exps = info.status === 'fulfilled' ? info.value.expiries : [];
   if (!st.exps.length) {
-    earnOff(info.status === 'fulfilled' ? 'The desk lists no expiries right now.' : 'Desk prices unavailable right now.');
-    $('#chain').innerHTML = `<tr><td colspan="3" class="k">No expiries from the desk right now.</td></tr>`;
+    earnOff(info.status === 'fulfilled' ? 'A covered call shows up here as soon as the desk lists an expiry.' : 'Desk prices are unavailable right now. Try again in a minute.');
+    tradeOff(info.status === 'fulfilled');
+    setCountdownTarget();
     return;
   }
   st.earnExp = st.exps.find((e) => /^Fri/.test(e.label)) || st.exps[st.exps.length - 1];
@@ -610,7 +640,7 @@ async function boot() {
 boot();
 setInterval(() => {
   if (document.hidden) return;
-  loadSession();
+  loadSession().then(() => { if (!st.exps.length) setCountdownTarget(); });
   api.markets().then((m) => { st.markets = m; renderMarkets(); renderEarn(); }).catch(() => {});
 }, 60_000);
 setInterval(() => { if (!document.hidden) { moreRetry = 0; renderMore(); } }, 120_000);

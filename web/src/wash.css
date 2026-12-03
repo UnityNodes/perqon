@@ -1,0 +1,14 @@
+/* The page background of the whole site: the near-black ground with a violet wash from the top left,
+   an emerald one from the bottom right and an indigo one at the bottom edge, colours of the Perqon
+   mark. One fixed layer behind the content; the landing and every app page import this file. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70vw 55vw at 10% -8%, rgba(116, 50, 230, 0.2), transparent 62%),
+    radial-gradient(60vw 50vw at 98% 80%, rgba(12, 148, 108, 0.15), transparent 62%),
+    radial-gradient(44vw 30vw at 55% 112%, rgba(77, 98, 232, 0.1), transparent 70%);
+}

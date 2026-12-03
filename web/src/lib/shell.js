@@ -2,6 +2,7 @@
 // pill with the bell countdown, desk state and pool NAV in the sidebar, the one state
 // banner, the mobile "More" sheet and the favicon. Pages read shared data from `shell`.
 import { api, onReachability, isReachable } from './api.js';
+import '../wash.css';
 import * as W from './wallet.js';
 import { loadCore } from './chain.js';
 import { $, $$, modal, dropdown, copy, toast } from './ui.js';

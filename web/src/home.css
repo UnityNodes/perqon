@@ -59,7 +59,6 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 body {
-  background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 18px;
@@ -652,7 +651,7 @@ table.chain {
 /* on chain */
 .rs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 8px;
   margin-top: 36px;
 }
@@ -689,9 +688,18 @@ table.chain {
 }
 .rs li span {
   display: block;
+  margin-top: 2px;
   font-family: var(--mono);
   font-size: 12px;
+  line-height: 1.4;
   color: var(--mute);
+}
+.rs .panel {
+  display: flex;
+  flex-direction: column;
+}
+.rs ul {
+  flex: 1;
 }
 .life {
   margin-top: 8px;
@@ -903,9 +911,12 @@ footer {
   overflow: hidden;
 }
 html[data-theme='dark'] footer {
-  background: rgba(10, 12, 28, 0.6);
+  background: rgba(6, 5, 9, 0.6);
+  border-top: 1px solid var(--line);
 }
 footer .row {
+  position: relative;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -975,7 +986,9 @@ footer .disc {
   }
 }
 footer .word {
-  margin-top: 40px;
+  margin-top: 56px;
+  pointer-events: none;
+  user-select: none;
   font-size: clamp(76px, 16vw, 250px);
   font-weight: 600;
   letter-spacing: -0.065em;
@@ -1062,5 +1075,85 @@ footer .word {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* empty states: the panel says what is missing and keeps its shape */
+.off {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 14px 6px 6px;
+}
+.off[hidden] {
+  display: none;
+}
+.off.one {
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 6px;
+}
+.off h3 {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.off p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.off .off-px {
+  margin-top: 14px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--acc);
+}
+.ladder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.ladder .lh {
+  padding-bottom: 4px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--mute);
+}
+.ladder i {
+  height: 30px;
+  border-radius: 7px;
+  background: var(--s3);
+  opacity: 0.6;
+}
+.ladder i.k {
+  justify-self: center;
+  width: 30px;
+  height: 8px;
+  border-radius: 4px;
+}
+.ladder i.atm {
+  background: var(--g1);
+  opacity: 0.32;
+}
+.trade .panel.is-off .seg,
+.trade .panel.is-off .tg,
+.earn .panel.is-off :is(.chips, .recv, .outs, .go-row) {
+  display: none;
+}
+.no-exp .track {
+  display: none;
+}
+.no-exp .cd .dash {
+  color: var(--mute);
+  letter-spacing: 0;
+}
+@media (max-width: 720px) {
+  .off {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
   }
 }
