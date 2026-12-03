@@ -46,17 +46,17 @@ function renderMine() {
   const el = $('#mine');
   const w = W.address();
   if (!w) {
-    el.innerHTML = `<div class="empty"><p>Connect a wallet to get your invite link.</p><button type="button" class="btn btn-secondary" id="conn">Connect a wallet</button></div>`;
+    el.innerHTML = `<div class="panel p1-reg"><h2 class="panel-title">Your link</h2><div class="empty"><p>Connect a wallet to get your invite link.</p><button type="button" class="btn btn-secondary" id="conn">Connect a wallet</button></div></div>`;
     $('#conn').onclick = () => shell.connect();
     return;
   }
   if (st.err) {
-    el.innerHTML = `<p class="empty">Invite data unavailable: ${esc(st.err)}</p>`;
+    el.innerHTML = `<div class="panel p1-reg"><p class="empty">Invite data unavailable: ${esc(st.err)}</p></div>`;
     return;
   }
   const r = st.ref;
   if (!r) {
-    el.innerHTML = `<p class="meta">Loading</p>`;
+    el.innerHTML = `<div class="panel p1-reg"><p class="meta">Loading</p></div>`;
     return;
   }
   const link = location.origin + r.link;
