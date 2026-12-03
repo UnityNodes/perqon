@@ -1,9 +1,9 @@
 // Light / dark theme with an animated day-night switch. The initial theme is set by a tiny inline
 // script in each page's <head> (no flash); this module renders the switch and notifies listeners.
-const KEY = 'vita.theme';
+const KEY = 'vita.theme.v2';
 const listeners = new Set();
 
-export const theme = () => document.documentElement.dataset.theme || 'light';
+export const theme = () => document.documentElement.dataset.theme || 'dark';
 export function onTheme(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 export function setTheme(t) {
@@ -35,11 +35,5 @@ export function mountSwitch(container) {
   b.addEventListener('click', () => setTheme(theme() === 'dark' ? 'light' : 'dark'));
 }
 
-// follow the OS while the user has not chosen explicitly
-try {
-  const mq = matchMedia('(prefers-color-scheme: dark)');
-  mq.addEventListener?.('change', (e) => { let saved = null; try { saved = localStorage.getItem(KEY); } catch {} if (!saved) setTheme(e.matches ? 'dark' : 'light'); });
-} catch {}
-
 /** Inline <head> snippet (kept here for reference; pasted into each HTML page). */
-export const HEAD_SNIPPET = "<script>(function(){try{var t=localStorage.getItem('vita.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})()</script>";
+export const HEAD_SNIPPET = "<script>(function(){try{var t=localStorage.getItem('vita.theme.v2');if(!t)t='dark';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})()</script>";

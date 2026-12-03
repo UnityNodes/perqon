@@ -4,23 +4,22 @@
    colour instead of gradient text, and the background wash is plain radial gradients instead of
    blurred blobs (both are in the forbidden list of design/tools/slopscan.py). */
 :root {
-  --bg: #e2eef0;
-  --ink: #0f1d21;
-  --acc: #0a7f8c;
-  --mute: #66808a;
-  --soft: #3d5258;
-  --g1: #087a73;
-  --g2: #0f86a8;
-  --g3: #2a63c8;
-  --g4: #5b3fd0;
-  /* teal-to-violet gradient, on buttons and the quote bar only */
-  --grad: linear-gradient(110deg, var(--g1) 0%, var(--g2) 38%, var(--g3) 72%, var(--g4) 100%);
-  --s1: rgba(255, 255, 255, 0.62);
-  --s2: rgba(255, 255, 255, 0.72);
-  --s3: rgba(255, 255, 255, 0.92);
-  --line: rgba(20, 20, 28, 0.08);
-  --up: #1f8f5c;
-  --down: #d8432f;
+  --bg: #f2efe9;
+  --ink: #17140d;
+  --acc: #8a5a1c;
+  --mute: #837c6c;
+  --soft: #4f4a3e;
+  --g1: #f4d9bb;
+  --g2: #e6bc8b;
+  --on-acc: #1a1208;
+  /* cream to sand, on the main buttons and the quote bar */
+  --grad: linear-gradient(100deg, var(--g1) 0%, var(--g2) 100%);
+  --s1: rgba(255, 255, 255, 0.7);
+  --s2: rgba(255, 255, 255, 0.85);
+  --s3: #ffffff;
+  --line: rgba(23, 20, 13, 0.09);
+  --up: #0e8f5e;
+  --down: #d0364a;
   --sans: 'Geist', system-ui, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
   --ease: cubic-bezier(0.19, 1, 0.22, 1);
@@ -28,17 +27,17 @@
   color-scheme: light;
 }
 html[data-theme='dark'] {
-  --bg: #08131a;
-  --ink: #e8f3f4;
-  --acc: #3fd0c0;
-  --mute: #84a0aa;
-  --soft: #a9c2c7;
-  --s1: rgba(16, 36, 44, 0.62);
-  --s2: rgba(22, 46, 56, 0.72);
-  --s3: rgba(30, 60, 72, 0.92);
-  --line: rgba(255, 255, 255, 0.08);
-  --up: #6fdc8c;
-  --down: #ff7c68;
+  --bg: #050506;
+  --ink: #f6f6f7;
+  --acc: #f4d9bb;
+  --mute: #838384;
+  --soft: #b3b3b6;
+  --s1: rgba(18, 18, 19, 0.8);
+  --s2: #121213;
+  --s3: #1a1a1c;
+  --line: rgba(255, 255, 255, 0.07);
+  --up: #1fcb87;
+  --down: #f0546a;
   color-scheme: dark;
 }
 * {
@@ -193,7 +192,7 @@ footer,
 }
 .btn-acc {
   background: var(--grad);
-  color: #fff;
+  color: var(--on-acc);
 }
 .btn-dark {
   background: var(--s2);
@@ -233,8 +232,8 @@ footer,
   border-radius: 16px;
 }
 html[data-theme='dark'] .panel {
-  background: #14172c;
-  border-color: rgba(255, 255, 255, 0.08);
+  background: #121213;
+  border-color: transparent;
 }
 section.sc {
   min-height: 100vh;
@@ -471,10 +470,10 @@ section.sc {
   transition: color 0.3s;
 }
 .tab[aria-selected='true'] {
-  color: #fff;
+  color: var(--on-acc);
 }
 .tab[aria-selected='true'] span {
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(26, 18, 8, 0.7);
 }
 .tg {
   display: grid;
@@ -579,7 +578,7 @@ table.chain {
   height: 52px;
   border-radius: 99px;
   background: var(--grad);
-  color: #fff;
+  color: var(--on-acc);
   font-family: var(--mono);
   font-weight: 500;
   font-size: 14.5px;

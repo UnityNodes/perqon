@@ -1,0 +1,746 @@
+/* The app, in the layout of the Aster terminal: a near-black ground, panels one step lighter with a
+   15px corner and a 4px gap, a header with menus that open on hover, tabs that change colour and
+   fill in 200ms, a cream main action, and a ticker strip along the bottom. Loaded last, after
+   components.css, app.css, p1.css and motion.css, so it wins on equal specificity. */
+
+:root {
+  --long: #1fcb87;
+  --short: #e0405a;
+  --long-ink: #04160d;
+  --short-ink: #ffffff;
+}
+html:not([data-theme='dark']) {
+  --long: #0e8f5e;
+  --short: #d0364a;
+  --long-ink: #ffffff;
+}
+
+body {
+  background: var(--ground);
+  letter-spacing: 0;
+}
+::selection {
+  background: var(--accent-dim);
+  color: var(--ink);
+}
+
+/* ---------- header ---------- */
+.topbar {
+  height: var(--top);
+  gap: 8px;
+  padding: 0 14px 0 16px;
+  background: var(--ground);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 0;
+}
+.brand {
+  margin-right: 14px;
+  font: 700 17px/1 var(--font-ui);
+  letter-spacing: -0.01em;
+}
+.main-nav {
+  gap: 0;
+}
+.nav-grp {
+  position: relative;
+}
+.nav-btn,
+.main-nav > .nav-a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font: 500 14px/1 var(--font-ui);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 200ms var(--ease-ui), background-color 200ms var(--ease-ui);
+}
+.nav-btn:hover,
+.main-nav > .nav-a:hover,
+.nav-grp[data-open] > .nav-btn {
+  color: var(--ink);
+}
+.nav-btn[aria-current='page'],
+.main-nav > .nav-a[aria-current='page'] {
+  color: var(--accent);
+}
+.nav-btn .chev {
+  opacity: 0.7;
+  transition: transform 220ms var(--ease-out);
+}
+.nav-grp[data-open] .chev {
+  transform: rotate(180deg);
+}
+.mega {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -6px;
+  z-index: 70;
+  display: grid;
+  gap: 2px;
+  min-width: 300px;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--solid) 90%, transparent);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 160ms var(--ease-ui), transform 200ms var(--ease-out), visibility 0s linear 200ms;
+}
+.mega::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 auto 0;
+  height: 12px;
+}
+.nav-grp[data-open] .mega {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.mega a {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 180ms var(--ease-ui);
+}
+.mega a:hover,
+.mega a:focus-visible {
+  background: var(--raised);
+}
+.mi-tile {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--raised);
+  color: var(--accent);
+  transition: background-color 180ms var(--ease-ui), transform 220ms var(--ease-out);
+}
+.mega a:hover .mi-tile {
+  background: var(--raised-2);
+  transform: scale(1.06);
+}
+.mi-txt {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mi-txt b {
+  font: 600 14px/1.2 var(--font-ui);
+}
+.mi-txt span {
+  color: var(--meta);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.mega a[aria-current='page'] .mi-txt b {
+  color: var(--accent);
+}
+
+.wallet-btn {
+  min-height: 34px;
+}
+
+/* ---------- market bar ---------- */
+.mbar {
+  gap: 26px;
+  margin: 0 var(--gutter);
+  padding: 0 10px 0 8px;
+  min-height: 58px;
+  border: 0;
+  border-radius: var(--r-panel);
+  background: var(--solid);
+}
+.mkt-btn {
+  min-height: 40px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: 700 17px/1 var(--font-ui);
+  transition: background-color 200ms var(--ease-ui);
+}
+.mkt-btn:hover {
+  background: var(--raised);
+}
+.mkt-price {
+  font-size: 17px;
+  font-weight: 600;
+}
+.mbar .p1-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 24px;
+  margin: 0;
+  padding: 0 0 0 26px;
+  border-left: 1px solid var(--rule);
+  background: none;
+  border-radius: 0;
+}
+.mbar .p1-stats > div {
+  gap: 3px;
+  flex: none;
+}
+.mbar .p1-stats dt {
+  font-size: 11px;
+  color: var(--meta);
+  white-space: nowrap;
+  text-decoration: underline dotted var(--edge);
+  text-underline-offset: 3px;
+}
+.mbar .p1-stats dd {
+  font: 500 12.5px/1.2 var(--font-mono);
+  white-space: nowrap;
+}
+
+/* ---------- content ---------- */
+.shell:has(.p1-grid, .opt-grid) {
+  --gutter: 4px;
+}
+.content {
+  padding: 24px var(--gutter) 40px;
+}
+main:has(> .p1-grid),
+main:has(> .opt-grid) {
+  min-width: 0;
+}
+.content:has(> main > .p1-grid),
+.content:has(> main > .opt-grid) {
+  padding: 4px var(--gutter) 6px;
+}
+.page-title {
+  font: 700 22px/1.2 var(--font-ui);
+  letter-spacing: -0.015em;
+}
+.panel,
+.chart-panel,
+.ticket,
+.p1-you {
+  background: var(--solid);
+  border: 0;
+  border-radius: var(--r-panel);
+}
+.panel-inner {
+  background: var(--raised);
+  border: 0;
+  border-radius: 12px;
+}
+.panel-title,
+.chart-panel .panel-title {
+  font: 600 13px/1.3 var(--font-ui);
+  color: var(--muted);
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  min-height: var(--btn);
+  padding: 0 18px;
+  font: 600 13px/1 var(--font-ui);
+  letter-spacing: 0;
+}
+.btn-sm {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+.btn-primary {
+  background: var(--grad);
+  color: var(--primary-ink);
+}
+.btn-primary:hover:not([disabled]):not([aria-disabled='true']) {
+  filter: brightness(1.07);
+}
+.btn-primary:focus-visible {
+  outline-color: var(--accent);
+}
+.btn-primary[disabled],
+.btn-primary[aria-disabled='true'] {
+  background: var(--raised-2);
+  color: var(--meta);
+}
+.btn-primary .count {
+  color: rgba(26, 18, 8, 0.7);
+}
+.btn-secondary {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 0;
+}
+.btn-secondary:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  border: 0;
+}
+.btn-secondary .count {
+  color: inherit;
+  opacity: 0.7;
+}
+.btn-quiet {
+  color: var(--meta);
+}
+.btn-quiet:hover {
+  color: var(--ink);
+}
+
+/* ---------- tabs: colour and fill change in 200ms, nothing slides ---------- */
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0;
+  border-bottom: 0;
+}
+.tab {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--meta);
+  font: 500 13px/1 var(--font-ui);
+  transition: color 200ms var(--ease-ui), background-color 200ms var(--ease-ui);
+}
+.tab::after,
+.tab[aria-selected='true']::after {
+  display: none;
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab[aria-selected='true'] {
+  color: var(--ink);
+  background: var(--raised);
+}
+
+/* ---------- segments: a recessed track; the thumb slides, long and short carry their colour ---------- */
+.seg {
+  --thumb: var(--raised-2);
+  padding: 3px;
+  gap: 0;
+  background: var(--ground);
+  border: 0;
+  border-radius: 11px;
+}
+.seg button {
+  min-height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font: 500 13px/1 var(--font-ui);
+  color: var(--meta);
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button[aria-pressed='true'],
+.seg button[aria-checked='true'] {
+  background: var(--raised-2);
+  color: var(--ink);
+}
+.seg::before {
+  top: 3px;
+  bottom: 3px;
+  border-radius: 8px;
+}
+.seg:has(button[data-side='long'][aria-pressed='true']),
+.seg:has(button[data-side='buy'][aria-pressed='true']) {
+  --thumb: var(--long);
+}
+.seg:has(button[data-side='short'][aria-pressed='true']),
+.seg:has(button[data-side='sell'][aria-pressed='true']) {
+  --thumb: var(--short);
+}
+.seg:has(button[data-side='long'][aria-pressed='true']) button[aria-pressed='true'],
+.seg:has(button[data-side='buy'][aria-pressed='true']) button[aria-pressed='true'] {
+  color: var(--long-ink);
+  font-weight: 600;
+}
+.seg:has(button[data-side='short'][aria-pressed='true']) button[aria-pressed='true'],
+.seg:has(button[data-side='sell'][aria-pressed='true']) button[aria-pressed='true'] {
+  color: var(--short-ink);
+  font-weight: 600;
+}
+.tf .seg,
+#mkts.seg {
+  background: none;
+  padding: 0;
+  gap: 2px;
+}
+.tf .seg button,
+#mkts.seg button {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.tf .seg::before,
+#mkts.seg::before {
+  top: 0;
+  bottom: 0;
+}
+
+/* ---------- chips, fields, tables ---------- */
+.chip,
+.panel .chip,
+.ticket .chip {
+  background: var(--raised);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.chip:hover:not([disabled]),
+.panel .chip:hover:not([disabled]),
+.ticket .chip:hover:not([disabled]) {
+  background: var(--raised-2);
+  border-color: transparent;
+}
+.chip[aria-pressed='true'],
+.panel .chip[aria-pressed='true'],
+.ticket .chip[aria-pressed='true'] {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+.chip[aria-pressed='true'] .top,
+.chip[aria-pressed='true'] .prem {
+  color: var(--accent);
+}
+.chip .prem {
+  color: var(--ink);
+}
+.chip.exp[aria-pressed='true'],
+.panel .chip.exp[aria-pressed='true'],
+.ticket .chip.exp[aria-pressed='true'] {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.field {
+  background: var(--raised);
+  border: 1px solid transparent;
+  border-radius: 11px;
+  min-height: 42px;
+}
+.field:focus-within {
+  border-color: var(--accent);
+}
+.field input {
+  font: 600 14px/1.2 var(--font-mono);
+}
+.lbl,
+label.lbl {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+table.t th,
+table.chain th {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--meta);
+  border-bottom-color: var(--rule);
+}
+table.t td {
+  border-bottom-color: var(--rule);
+}
+.kv > div {
+  padding: 7px 0;
+  border-bottom: 0;
+}
+.kv dt,
+.kv .k {
+  font-size: 12px;
+}
+.kv dd,
+.kv .v {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+/* ---------- menus, dialogs ---------- */
+.menu {
+  background: color-mix(in srgb, var(--solid) 92%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.menu button:hover,
+.menu a:hover,
+.menu [aria-selected='true'] {
+  background: var(--raised);
+}
+.modal-back {
+  background: rgba(0, 0, 0, 0.62);
+}
+.modal {
+  background: var(--solid);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+}
+.wallet-list button,
+.wallet-list a {
+  background: var(--raised);
+  border: 1px solid transparent;
+}
+.wallet-list button:hover,
+.wallet-list a:hover {
+  background: var(--raised-2);
+  border-color: var(--accent);
+}
+.toast {
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--accent);
+}
+
+/* ---------- terminal pages: Perps and Spot ----------
+   header bar (market, price, stats) on top; chart on the left with your account under it;
+   the ticket in a column on the right. */
+main:has(> .p1-grid) {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-areas:
+    'head   head'
+    'note   note'
+    'chart  ticket'
+    'you    ticket';
+  align-items: start;
+}
+main:has(> .p1-grid) > .page-head {
+  grid-area: head;
+  margin: 0;
+  padding: 2px 4px 0;
+  gap: 8px;
+}
+main:has(> .p1-grid) > .page-head .page-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+main:has(> .p1-grid) > .page-head:not(:has(.seg)) {
+  display: none;
+}
+main:has(> .p1-grid) > #pageNote {
+  grid-area: note;
+}
+main:has(> .p1-grid) > #pageNote:empty {
+  display: none;
+}
+.p1-grid {
+  display: contents;
+}
+.p1-grid > .chart-panel {
+  grid-area: chart;
+  padding: 10px 12px 12px;
+  min-height: 0;
+}
+.p1-grid .chart-box {
+  height: clamp(360px, 52vh, 600px);
+}
+.p1-grid > .ticket {
+  grid-area: ticket;
+  position: sticky;
+  top: calc(var(--top) + 4px);
+  align-self: start;
+  padding: 12px;
+  gap: 14px;
+}
+main:has(> .p1-grid) > .p1-you {
+  grid-area: you;
+  margin: 0;
+  padding: 8px 12px 14px;
+  min-height: 190px;
+}
+.p1-you .section-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.p1-you > .meta {
+  margin: 8px 4px 10px;
+  font-size: 12.5px;
+}
+.chart-panel .head {
+  margin-bottom: 8px;
+}
+
+/* ---------- ticker strip ---------- */
+.ticker {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 30px;
+  padding: 0 12px;
+  background: var(--ground);
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+}
+.tk-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  color: var(--meta);
+}
+.tk-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--meta);
+}
+.tk-state.on {
+  color: var(--pos);
+}
+.tk-state.on .tk-dot {
+  background: var(--pos);
+}
+.tk-state.off {
+  color: var(--neg);
+}
+.tk-state.off .tk-dot {
+  background: var(--neg);
+}
+.tk-track {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.tk-run {
+  display: flex;
+  flex: none;
+  gap: 26px;
+  padding-right: 26px;
+  animation: tk-run calc(var(--tk-n, 8) * 3.2s) linear infinite;
+}
+.tk-track:hover .tk-run,
+.tk-track:focus-within .tk-run {
+  animation-play-state: paused;
+}
+.tk-run a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tk-run a:hover b {
+  color: var(--accent);
+}
+.tk-run b {
+  color: var(--ink);
+  font-weight: 600;
+  transition: color 200ms var(--ease-ui);
+}
+@keyframes tk-run {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk-run {
+    animation: none;
+  }
+  .tk-track {
+    overflow-x: auto;
+  }
+}
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 1099px) {
+  main:has(> .p1-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'note'
+      'chart'
+      'ticket'
+      'you';
+  }
+  .p1-grid > .ticket {
+    position: static;
+  }
+  .p1-grid .chart-box {
+    height: 340px;
+  }
+}
+@media (max-width: 980px) {
+  :root {
+    --top: 52px;
+  }
+  .ticker {
+    display: none;
+  }
+  .mbar {
+    padding: 0 8px;
+    min-height: 52px;
+  }
+  .mbar .p1-stats {
+    gap: 18px;
+    padding-left: 18px;
+  }
+  .content {
+    padding-bottom: 96px;
+  }
+}
+
+/* ---------- ticket: the main action takes the colour of the side ---------- */
+.ticket[data-side='long'] .btn-primary:not([disabled]):not([aria-disabled='true']),
+.ticket[data-side='buy'] .btn-primary:not([disabled]):not([aria-disabled='true']) {
+  background-color: var(--long);
+  color: var(--long-ink);
+}
+.ticket[data-side='short'] .btn-primary:not([disabled]):not([aria-disabled='true']),
+.ticket[data-side='sell'] .btn-primary:not([disabled]):not([aria-disabled='true']) {
+  background-color: var(--short);
+  color: var(--short-ink);
+}
+.p1-unit {
+  min-height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raised-2);
+  color: var(--muted);
+  transition: color 200ms var(--ease-ui), background-color 200ms var(--ease-ui);
+}
+.p1-unit:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--raised-2) 70%, var(--ink) 12%);
+}
+main:has(> .p1-grid) > .page-head {
+  justify-content: flex-start;
+}
+
+/* pages with a terminal-width frame but a heading line: keep the heading off the edge */
+.shell:has(.opt-grid) .page-head,
+.shell:has(.opt-grid) .opt-head {
+  padding: 8px 12px 4px;
+  margin: 0;
+}
+
+/* the market bar belongs to the pages that trade; the rest start under the header */
+.shell:is([data-page='portfolio'], [data-page='leaderboard'], [data-page='invite'], [data-page='pool'], [data-page='cash'], [data-page='desk'], [data-page='docs']) .mbar {
+  display: none;
+}

@@ -9,7 +9,9 @@ import { price, pct, usdc, short, left, now, esc, timeET, timeKyiv, timeUTC, etT
 import { accountUrl, API_URL, RPC_URL } from './env.js';
 import { mountSwitch } from './theme.js';
 import { flash } from './motion.js';
+import { mountNav } from './nav.js';
 import '../motion.css';
+import '../aster.css';
 import { setFaviconSession, initFavicon } from './favicon.js';
 
 const subs = { market: new Set(), data: new Set() };
@@ -163,6 +165,36 @@ function renderMarket() {
   } else {
     p.textContent = '';
     c.textContent = '';
+  }
+  renderTicker();
+}
+
+/* ---------- ticker strip: every market with its price and day change, from the desk ---------- */
+
+function renderTicker() {
+  const track = $('#tkTrack'), st = $('#tkState');
+  if (!track || !st) return;
+  const ok = shell.deskReachable;
+  st.className = 'tk-state ' + (ok === true ? 'on' : ok === false ? 'off' : '');
+  st.lastElementChild.textContent = ok === true ? 'Live' : ok === false ? 'Offline' : 'Checking';
+  const list = shell.markets;
+  const sig = list.map((m) => m.symbol).join(',');
+  if (track.dataset.sig !== sig) {
+    track.dataset.sig = sig;
+    const one = (hidden) => `<div class="tk-run"${hidden ? ' aria-hidden="true"' : ''}>${list.map((m) => `<a href="/spot?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden ? ' tabindex="-1"' : ''}><b>${esc(m.symbol)}</b><span class="num tk-p"></span><span class="num tk-c"></span></a>`).join('')}</div>`;
+    track.innerHTML = list.length ? one(false) + one(true) : '';
+    track.style.setProperty('--tk-n', String(list.length));
+  }
+  for (const m of list) {
+    const px = price(m.tokenPrice ?? m.price);
+    const ch = m.change == null ? '' : pct(m.change);
+    const cls = 'num tk-c ' + (m.change == null ? '' : m.change >= 0 ? 'pos' : 'neg');
+    track.querySelectorAll(`[data-s="${CSS.escape(m.symbol)}"]`).forEach((a) => {
+      a.querySelector('.tk-p').textContent = px;
+      const c = a.querySelector('.tk-c');
+      c.textContent = ch;
+      c.className = cls;
+    });
   }
 }
 
@@ -323,13 +355,7 @@ async function refreshCore() {
 export function mountShell() {
   initFavicon();
   mountSwitch($('#dnslot'));
-  const nm = $('#navMore'), nb = $('#navMoreBtn');
-  if (nm && nb) {
-    const set = (open) => { nm.hidden = !open; nb.setAttribute('aria-expanded', String(open)); };
-    nb.onclick = (e) => { e.stopPropagation(); set(nm.hidden); };
-    document.addEventListener('click', (e) => { if (!nm.hidden && !nm.contains(e.target)) set(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nm.hidden) { set(false); nb.focus(); } });
-  }
+  mountNav();
   renderWallet();
   W.onWallet(() => { renderWallet(); renderBanner(); });
   W.autoConnect();

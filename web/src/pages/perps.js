@@ -21,6 +21,8 @@ import { readMarket, loadAccount, renderList, accountText, BUILDER_OFF, fundingT
 import * as PX from '../lib/perps-ix.js';
 
 mountShell();
+// the market stats live in the market bar, one row with the market and its price
+$('.mbar')?.append($('#stats'));
 
 const VITA_BPS = 5; // Vita's Flight builder fee, docs/01_ВКЛАДКИ.md §7
 const V = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

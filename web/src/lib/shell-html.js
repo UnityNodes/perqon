@@ -1,6 +1,6 @@
-// Static markup of the app shell (top bar with the navigation, market bar, mobile tab bar),
-// in the layout of the first Vita. vite.config.js injects
-// it into every app page at build time, so the shell is in the HTML before any script runs.
+// Static markup of the app shell: top bar with the menus, the market bar, the ticker strip and
+// the mobile tab bar. vite.config.js injects it into every app page at build time, so the shell is in
+// the HTML before any script runs.
 // Plain ES module with no browser APIs: it runs inside the Vite config under Node.
 
 export const LOGO = `<img class="logo" src="/logo.png" width="26" height="26" alt="">`;
@@ -12,27 +12,66 @@ export const NAV = [
   { group: 'Desk', items: [['desk', 'Transparency'], ['docs', 'Docs']] },
 ];
 
-/** Top navigation: the pages people use most; the rest sit under More. */
-const TOP = [["earn", "Earn"], ["options", "Options"], ["perps", "Perps"], ["spot", "Spot"], ["pool", "Pool"], ["portfolio", "Portfolio"], ["leaderboard", "Leaderboard"], ["docs", "Docs"]];
-const MORE = [["cash", "Cash"], ["invite", "Invite"], ["desk", "Transparency"]];
+// 24px line icons, drawn for Vita
+const ICON = {
+  options: '<path d="M3 18h7l4-9h7"/><path d="M3 18l4-4"/>',
+  perps: '<path d="M7 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><path d="M17 3v18"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>',
+  spot: '<path d="M4 9h13l-3-3"/><path d="M20 15H7l3 3"/>',
+  earn: '<path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
+  pool: '<path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/>',
+  cash: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>',
+  desk: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  docs: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
+};
+const ico = (id) =>
+  `<svg class="mi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id] || ''}</svg>`;
+
+/** Menus of the top bar: id, label and [page, title, one-line note]. */
+const MENUS = [
+  { id: 'trade', label: 'Trade', items: [
+    ['options', 'Options', 'Calls and puts on US stocks'],
+    ['perps', 'Perps', 'Long or short with leverage'],
+    ['spot', 'Spot', 'Swap USDC for xStocks'],
+  ] },
+  { id: 'earn', label: 'Earn', items: [
+    ['earn', 'Covered calls and puts', 'The premium lands now'],
+    ['pool', 'Pool', 'Deposit USDC, weekly epochs'],
+    ['cash', 'Cash', 'Lend idle USDC'],
+  ] },
+];
+/** Plain links between the menus. */
+const LINKS = [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['invite', 'Invite']];
+const MORE = { id: 'more', label: 'More', items: [
+  ['desk', 'Transparency', 'Program, keys and limits'],
+  ['docs', 'Docs', 'Reference and risks'],
+] };
 
 const TABBAR = [['earn', 'Earn'], ['options', 'Options'], ['perps', 'Perps'], ['portfolio', 'Portfolio']];
+
+const CHEV = '<svg class="chev" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const link = (page, id, label) =>
   `<a href="/${id}"${page === id ? ' aria-current="page"' : ''}>${label}</a>`;
 
+const menu = (page, m) => {
+  const on = m.items.some(([id]) => id === page);
+  return `<div class="nav-grp" data-menu>
+        <button class="nav-btn" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="menu-${m.id}"${on ? ' aria-current="page"' : ''}>${m.label}${CHEV}</button>
+        <div class="mega" id="menu-${m.id}">
+          ${m.items.map(([id, title, note]) => `<a href="/${id}"${page === id ? ' aria-current="page"' : ''}><span class="mi-tile">${ico(id)}</span><span class="mi-txt"><b>${title}</b><span>${note}</span></span></a>`).join('')}
+        </div>
+      </div>`;
+};
+
 export function shellStart(page) {
-  const inMore = MORE.some(([id]) => id === page);
   return `<a class="skip" href="#main">Skip to content</a>
-<div class="shell">
+<div class="shell" data-page="${page}">
   <header class="topbar">
     <a class="brand" href="/" aria-label="Vita home">${LOGO}<span>Vita</span></a>
     <nav class="main-nav" aria-label="App">
-      ${TOP.map(([id, l]) => link(page, id, l)).join("")}
-      <div class="nav-more">
-        <button id="navMoreBtn" type="button" aria-expanded="false" aria-controls="navMore"${inMore ? " aria-current=\"page\"" : ""}>More</button>
-        <div id="navMore" class="menu nav-more-menu" hidden>${MORE.map(([id, l]) => link(page, id, l)).join("")}</div>
-      </div>
+      ${MENUS.map((m) => menu(page, m)).join('\n      ')}
+      ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}
+      ${menu(page, MORE)}
     </nav>
     <span class="top-sp"></span>
     <span id="dnslot" class="dnslot"></span>
@@ -59,6 +98,10 @@ export function shellEnd(page) {
   const more = !TABBAR.some(([id]) => id === page);
   return `
   </div>
+  <footer class="ticker" aria-label="Markets">
+    <span class="tk-state" id="tkState"><i class="tk-dot"></i><span>Checking</span></span>
+    <div class="tk-track" id="tkTrack" tabindex="-1"></div>
+  </footer>
 </div>
 <nav class="tabbar" aria-label="App">
   ${TABBAR.map(([id, l]) => link(page, id, l)).join('')}
