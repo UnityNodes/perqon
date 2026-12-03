@@ -175,12 +175,7 @@ function renderExpiries() {
     return;
   }
   if (!st.expiries.length) {
-    const end = st.expInfo?.epochEnd;
-    el.innerHTML = `<span class="meta">${
-      end && end <= now()
-        ? `No expiries open right now. The pool's week ended ${esc(dateTimeET(end))}; new expiries open after the roll.`
-        : 'No expiries open right now. Expiries open inside the current pool week only.'
-    }</span>`;
+    el.innerHTML = '<span class="meta">No expiries open right now.</span>';
     return;
   }
   const t = now();
@@ -208,6 +203,11 @@ function renderStrikes() {
   const note = $('#strikeNote');
   if (st.chainErr) {
     el.innerHTML = `<span class="meta">${esc(st.chainErr)}</span>`;
+    note.hidden = true;
+    return;
+  }
+  if (st.expiries && !st.expiries.length) {
+    el.innerHTML = '';
     note.hidden = true;
     return;
   }
@@ -386,8 +386,7 @@ const flow = quoteFlow({
     const vault = st.kind === 'call' ? await tokenAta(pos, q.mint) : await usdcAta(pos);
     st.firm = { receive, vault, expiry: q.expiryTs };
     const fe = $('#firm');
-    fe.innerHTML = `<div><span class="k">Counterparty</span><span>Vita pool</span></div>
-      <div><span class="k">Vault</span><a class="addr" href="${accountUrl(vault)}" target="_blank" rel="noopener">${esc(short(vault))}</a></div>
+    fe.innerHTML = `<div><span class="k">Vault</span><a class="addr" href="${accountUrl(vault)}" target="_blank" rel="noopener">${esc(short(vault))}</a></div>
       <div><span class="k">Program</span><a class="addr" href="${accountUrl(PROGRAMS.vita)}" target="_blank" rel="noopener">${esc(short(PROGRAMS.vita))}</a></div>`;
     fe.hidden = false;
     renderReceive();

@@ -128,12 +128,12 @@ export const EMPTY_TEXT = {
 
 /** Renders one list into el: table, honest empty state, or the reason it failed. */
 export async function renderList(el, wallet, what, { quiet = false } = {}) {
-  if (!quiet) el.innerHTML = `<p class="meta">Loading from Phoenix</p>`;
+  if (!quiet) el.innerHTML = `<p class="meta">Loading…</p>`;
   const r = await loadList(wallet, what);
   if (r.error) el.innerHTML = `<p class="empty">Phoenix data unavailable: ${esc(r.error)}</p>`;
   else if (r.none) el.innerHTML = `<p class="empty">${esc(NO_ACCOUNT)}</p>`;
   else if (!r.rows.length) el.innerHTML = `<p class="empty">${esc(EMPTY_TEXT[what] || 'Nothing here yet.')}</p>`;
-  else el.innerHTML = `<div class="table-wrap">${rowsTable(what, r.rows)}</div><p class="field-note">Read from Phoenix through the desk. Field names are Phoenix's own.</p>`;
+  else el.innerHTML = `<div class="table-wrap">${rowsTable(what, r.rows)}</div>`;
 }
 
 /** Account status sentence for a wallet. */

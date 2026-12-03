@@ -235,7 +235,7 @@ function updateTicket() {
         : `${usdc(c.notional)} USDC at ${price(c.entry)}.`
       : m
         ? ''
-        : 'Waiting for the mark price from Phoenix.';
+        : 'Waiting for the mark price.';
   const tpslErr = c.errs.find((e) => e[0] === 'tpsl');
   $('#tpslErr').hidden = !tpslErr;
   $('#tpslErr').textContent = tpslErr ? tpslErr[1] : '';
@@ -244,7 +244,7 @@ function updateTicket() {
     [st.type === 'limit' ? 'Limit' : 'Entry, about', c.entry > 0 ? price(c.entry) : st.type === 'limit' ? 'not set' : 'waiting for the mark price'],
     ['Notional', c.notional != null ? `${usdc(c.notional)} USDC` : 'not set'],
     ['Margin', c.margin != null ? `${usdc(c.margin, 'up')} USDC at ${c.lev}×` : 'not set'],
-    ['Liquidation price', 'from Phoenix once the position is open'],
+    ['Liquidation price', 'once the position is open'],
   ];
   $('#sum').innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd></div>`).join('');
 

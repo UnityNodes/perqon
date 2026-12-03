@@ -87,14 +87,14 @@ function summary() {
     vals.push(v);
   };
   add('USDC', st.bal ? fromRaw(st.bal.usdc, 6) : null, 'USDC in your wallet');
-  add('xStocks', xstockValue(), 'Your xStocks in token units times the Jupiter price of one token unit');
+  add('xStocks', xstockValue(), 'Your xStocks at the current price');
   const live = (st.positions || []).filter(P.isLive);
   const mv = live.map((p) => sideValue(p)).filter((v) => v != null);
   add('Options', !st.positions ? null : live.length === 0 ? 0 : mv.length === live.length ? mv.reduce((a, c) => a + Number(c), 0) : null, 'Model value from the desk bot, from your side of each option');
   const v = st.member && shell.core?.pool ? memberView(st.member, shell.core.pool, st.memberEpoch) : null;
   add('Pool', v ? fromRaw(v.valueAtLastRoll + v.pendingDeposit + v.claimable, 6) : st.member === null ? 0 : null, 'Pool shares at the last roll share price, plus pending and claimable USDC');
   out.push(`<div class="stat" title="Phoenix account values are not added to the total: their response shape is not verified"><div class="k">Perps</div><div class="v meta">See the Perps tab</div></div>`);
-  add('Cash', st.cash ? fromRaw(BigInt(st.cash.usdcRaw || '0'), 6) : null, 'USDC this wallet has in Jupiter Lend, read from Jupiter through the desk');
+  add('Cash', st.cash ? fromRaw(BigInt(st.cash.usdcRaw || '0'), 6) : null, 'USDC this wallet has lent');
   const known = vals.filter((x) => x != null);
   const total = known.reduce((a, c) => a + c, 0);
   out.push(
@@ -170,7 +170,7 @@ const emptyState = (text, link) => `<div class="empty"><p>${text}</p>${link || '
 
 function optionsPane() {
   if (!W.address()) return emptyState('Connect a wallet.');
-  if (st.posErr) return emptyState("Can't read positions from Solana right now.");
+  if (st.posErr) return emptyState("Can't read positions right now.");
   if (!st.positions) return loadingRow(120);
   const live = st.positions.filter(P.isLive);
   if (!live.length) return emptyState('No positions yet.', '<a class="btn btn-primary" href="/earn">Go to Earn</a>');
@@ -239,7 +239,7 @@ function historyRows() {
 
 function historyPane() {
   if (!W.address()) return emptyState('Connect a wallet.');
-  if (st.posErr) return emptyState("Can't read positions from Solana right now.");
+  if (st.posErr) return emptyState("Can't read positions right now.");
   if (!st.positions) return loadingRow(80);
   const rows = historyRows();
   if (!rows.length) return emptyState('No activity yet.');

@@ -104,7 +104,7 @@ async function loadBal() {
     const b = await loadBalances(w);
     if (W.address() === w) st.bal = b;
   } catch {
-    st.balErr = "Can't read your USDC balance from Solana right now.";
+    st.balErr = "Can't read your USDC balance right now.";
   }
   update();
 }

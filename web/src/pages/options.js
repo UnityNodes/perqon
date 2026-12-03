@@ -104,12 +104,7 @@ function renderExpiries() {
     return;
   }
   if (!st.expiries.length) {
-    const end = st.expInfo?.epochEnd;
-    el.innerHTML = `<span class="meta">${
-      end && end <= now()
-        ? `No expiries open right now. The pool's week ended ${esc(dateTimeET(end))}; new expiries open after the roll.`
-        : 'No expiries open right now. Expiries open inside the current pool week only.'
-    }</span>`;
+    el.innerHTML = '<span class="meta">No expiries open right now.</span>';
     return;
   }
   const t = now();
@@ -130,7 +125,11 @@ function renderChain() {
   $('#ivLine').textContent = iv ? `IV ${volPct(iv)} buy${ivBid ? ` / ${volPct(ivBid)} sell` : ''}` : '';
   shell.setMetric(iv ? 'Model IV' : '', iv ? `${volPct(iv)} / ${ivBid ? volPct(ivBid) : 'no bid'}` : '');
   if (st.chainErr) {
-    t.innerHTML = `<caption class="state-note" style="padding:32px 16px;text-align:left">${esc(st.chainErr)} Positions and exercise are not affected.</caption>`;
+    t.innerHTML = `<caption class="state-note" style="padding:32px 16px;text-align:left">${esc(st.chainErr)}</caption>`;
+    return;
+  }
+  if (st.expiries && !st.expiries.length) {
+    t.innerHTML = '';
     return;
   }
   if (!st.chain) {
@@ -331,8 +330,7 @@ const flow = quoteFlow({
     const pos = (await pdas.position(q.quoteId)).address;
     const vault = st.type === 'call' ? await tokenAta(pos, q.mint) : await usdcAta(pos);
     const fe = $('#firm');
-    fe.innerHTML = `<div><span class="k">Counterparty</span><span>Vita pool</span></div>
-      <div><span class="k">Vault</span><a class="addr" href="${accountUrl(vault)}" target="_blank" rel="noopener">${esc(short(vault))}</a></div>`;
+    fe.innerHTML = `<div><span class="k">Vault</span><a class="addr" href="${accountUrl(vault)}" target="_blank" rel="noopener">${esc(short(vault))}</a></div>`;
     fe.hidden = false;
     renderTicket();
     renderPayoff();

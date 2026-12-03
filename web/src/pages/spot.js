@@ -49,7 +49,6 @@ shell.onMarket((m) => {
     chart.setSymbol(null);
     $('#chartCap').textContent = `No perp for ${m.ticker}.`;
   }
-  renderToken();
   update();
   scheduleQuote();
 });
@@ -57,23 +56,8 @@ shell.onData(() => {
   if (!st.m) return;
   const fresh = shell.marketBySymbol(st.m.symbol);
   if (fresh) st.m = fresh;
-  renderToken();
 });
 
-function renderToken() {
-  const m = st.m;
-  if (!m) return;
-  const mult = m.multiplier;
-  const lines = [
-    m.price != null ? `${m.symbol} ${price(m.price)} per token as wallets show it${m.stockPrice != null ? `, ${m.ticker} ${price(m.stockPrice)} per share` : ''}.` : `The ${m.symbol} price is not available from the desk right now.`,
-    mult != null ? `1 ${m.symbol} token unit = ${multiplier(mult)} ${m.ticker} of exposure.` : `The issuer's multiplier for ${m.symbol} is not available from the desk right now.`,
-  ];
-  const nx = m.nextMultiplier;
-  if (nx?.value != null && nx.effectiveAt > now() && nx.value !== mult) lines.push(`Next multiplier ${multiplier(nx.value)} from ${dateTimeET(nx.effectiveAt)}.`);
-  else if (mult != null) lines.push('No multiplier change is scheduled.');
-  if (m.paused) lines.push(`The issuer has paused ${m.symbol}.`);
-  $('#token').innerHTML = `${lines.map((l) => `<p>${esc(l)}</p>`).join('')}<p><a class="link" href="/earn?market=${encodeURIComponent(m.symbol)}">Sell a call on it</a></p>`;
-}
 
 /* ---------- balances ---------- */
 
@@ -87,7 +71,7 @@ async function loadBal() {
     const b = await loadBalances(w);
     if (W.address() === w) st.bal = b;
   } catch {
-    st.balErr = "Can't read your balances from Solana right now.";
+    st.balErr = "Can't read your balances right now.";
   }
   update();
 }
