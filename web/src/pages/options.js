@@ -228,7 +228,7 @@ function renderPayoff() {
     el.innerHTML = '<p class="meta">Pick an ask in the chain to see the payoff.</p>';
     return;
   }
-  const w = Math.max(260, Math.min(520, el.clientWidth || 360));
+  const w = Math.max(260, Math.min(960, el.clientWidth || 360));
   el.innerHTML = payoffSvg({ kind: st.type, side: 'buy', K: st.K, size: sz, m: mult(), premium: pay, spot: s }, { width: w, height: 230 });
 }
 

@@ -5,6 +5,7 @@
 import { createChart, CandlestickSeries } from 'lightweight-charts';
 import { api } from './api.js';
 import { loop } from './ui.js';
+import { onTheme } from './theme.js';
 
 export const TIMEFRAMES = ['1m', '5m', '15m', '1h', '4h', '1d'];
 const TF_S = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
@@ -36,7 +37,7 @@ export function mountChart(el, opts = {}) {
 
   const chart = createChart(canvas, {
     autoSize: true,
-    layout: { background: { type: 'solid', color: 'transparent' }, textColor: V('--meta'), fontFamily: 'Libre Franklin, system-ui, sans-serif', fontSize: 12, attributionLogo: true },
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: V('--meta'), fontFamily: 'Geist Mono, ui-monospace, monospace', fontSize: 12, attributionLogo: true },
     grid: { vertLines: { visible: false }, horzLines: { color: V('--rule') } },
     crosshair: { mode: 0, vertLine: { color: V('--meta'), labelBackgroundColor: V('--raised') }, horzLine: { color: V('--meta'), labelBackgroundColor: V('--raised') } },
     rightPriceScale: { borderColor: V('--rule'), scaleMargins: { top: 0.12, bottom: 0.1 } },
@@ -94,12 +95,27 @@ export function mountChart(el, opts = {}) {
 
   /* static lines */
   let lines = [];
+  let lastList = [];
   function setLines(list) {
+    lastList = list || [];
     lines.forEach((l) => { try { series.removePriceLine(l); } catch {} });
     lines = (list || [])
       .filter((l) => l && l.price > 0 && isFinite(l.price))
       .map((l) => series.createPriceLine({ price: l.price, color: l.color || V('--muted'), lineWidth: 1, lineStyle: l.style ?? 2, axisLabelVisible: true, title: l.title || '' }));
   }
+
+  /* day/night: recolour axes, grid, candles and the static lines */
+  const offTheme = onTheme(() => requestAnimationFrame(() => {
+    chart.applyOptions({
+      layout: { textColor: V('--meta') },
+      grid: { horzLines: { color: V('--rule') } },
+      crosshair: { vertLine: { color: V('--meta'), labelBackgroundColor: V('--raised') }, horzLine: { color: V('--meta'), labelBackgroundColor: V('--raised') } },
+      rightPriceScale: { borderColor: V('--rule') },
+      timeScale: { borderColor: V('--rule') },
+    });
+    series.applyOptions({ upColor: alpha(V('--pos'), 0.85), downColor: alpha(V('--neg'), 0.85), wickUpColor: V('--pos'), wickDownColor: V('--neg'), priceLineColor: V('--muted') });
+    setLines(lastList);
+  }));
 
   /* overlay for draggable handles and the band */
   const overlay = document.createElement('div');
@@ -239,6 +255,7 @@ export function mountChart(el, opts = {}) {
     refresh: () => load(false),
     get last() { return data[data.length - 1] || null; },
     destroy() {
+      offTheme();
       clearTimeout(timer);
       stopLoop?.();
       chart.remove();

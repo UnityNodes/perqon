@@ -129,11 +129,12 @@ function block() {
 
 function renderHead() {
   $$('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === st.kind)));
-  $('#earnTitle').textContent = st.kind === 'call' ? `Earn on your ${sym()}` : `Get paid to buy ${sym()} lower`;
+  $('#kcCall').textContent = `Earn on your ${sym()}`;
+  $('#kcPut').textContent = `Get paid to buy ${sym()} lower`;
   $('#earnSub').textContent =
     st.kind === 'call'
-      ? `Sell a covered call on ${sym()} you hold. The premium lands in your wallet now.`
-      : `Sell a cash-secured put with USDC. The premium lands in your wallet now.`;
+      ? `Sell a covered call on ${sym()} you hold. The premium lands in your wallet the moment the trade does.`
+      : `Sell a cash-secured put with USDC. The premium lands in your wallet the moment the trade does.`;
   document.title = `${st.kind === 'call' ? 'Covered call' : 'Cash-secured put'} on ${sym()} | Vita`;
 }
 
@@ -297,7 +298,7 @@ function renderOutcomes() {
   }
   const prem = st.firm ? st.firm.receive : receiveFor(c.leg) ?? 0;
   const o = { kind: st.kind, side: 'sell', K: c.K, size: sz, m: mult(), premium: prem, spot: s, covered: st.kind === 'call', compareHold: st.kind === 'call' };
-  const w = Math.max(280, Math.min(520, $('#payoff').clientWidth || 420));
+  const w = Math.max(280, Math.min(960, $('#payoff').clientWidth || 420));
   $('#payoff').innerHTML = payoffSvg(o, { width: w, height: 210, title: 'Result at expiry' });
   $('#legend').innerHTML = st.kind === 'call' ? `<span><i></i>This trade</span><span><i class="hold"></i>Just holding ${esc(sym())}</span>` : `<span><i></i>This trade, against holding USDC</span>`;
 }

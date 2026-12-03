@@ -173,7 +173,7 @@ export async function renderSpotTab(el, wallet) {
   }
   const status =
     enabled === false
-      ? 'Spot swaps are off on this desk: the server has no Jupiter key.'
+      ? 'Spot swaps are off on this desk right now.'
       : enabled === null
         ? "Can't reach the desk to check spot swaps right now."
         : 'Spot swaps go through Jupiter and settle straight in your wallet.';

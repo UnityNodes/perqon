@@ -1,74 +1,99 @@
-/* Vita design tokens: docs/02_ДИЗАЙН.md §2, §3, §5. Dark teal ground, one warm blush light. */
+@import "./daynight.css";
+/* Vita design tokens, in the look of the first Vita (b20-options-desk/vita-src/web/src/app.css):
+   a light lilac ground washed with peach and blue, glassy rounded cards, Geist, mono numbers,
+   one blue accent and the orange-to-blue gradient on the main action. Night theme below. */
 :root {
-  /* surfaces: height is lightness only, no shadows or borders on cards */
-  --ground: #04120d;
-  --surface: #0b1d17;
-  --raised: #13291f;
-  --rule: #1c3229;
-  --control: #1a332a;
+  --ground: #e9e9f0;
+  --surface: rgba(247, 247, 250, 0.82);
+  --solid: #f7f7fa;
+  --raised: #efeff5;
+  --raised-2: #e5e5ee;
+  --rule: #dcdce6;
+  --edge: #d7d7e3;
+  --control: #efeff5;
 
-  /* text */
-  --ink: #f6ece6;
-  --muted: #b4c1bb;
-  --meta: #8fa39a;
+  --ink: #14141c;
+  --muted: #4a4a5e;
+  --meta: #7c7c92;
 
-  /* the one light: strike, payoff, your position, the kink figure */
-  --accent: #f3c4c8;
-  --accent-ink: #022e21;
+  --accent: #3b4fd8;
+  --accent-hi: #5466e6;
+  --accent-dim: #e4e7fc;
+  --accent-ink: #ffffff;
+  --grad: linear-gradient(110deg, #ff6a2b 0%, #d4589a 36%, #7a82f2 70%, #2f44d4 100%);
 
-  /* flat folder colours, landing only */
-  --folder-earn: #f3c4c8;
-  --folder-options: #f6cfb0;
-  --folder-perps: #e8b28e;
-  --folder-pool: #d69aa6;
-  --folder-spot: #e6dbc7;
-  --folder-ink: #022e21;
-  /* secondary text on any light surface (6.5:1 on --primary, 4.9:1 on --accent) */
-  --on-light-meta: #3d5a4f;
+  --pos: #1f8f5c;
+  --pos-bg: #e1f3e9;
+  --neg: #d8432f;
+  --neg-bg: #fbe6e2;
+  --warn: #b0620a;
+  --warn-bg: #fff2df;
+  --warn-edge: #f1d2a6;
 
-  /* semantics: P&L, trade sides, statuses */
-  --pos: #7fd8a6;
-  --neg: #ff7a5c;
-  --warn: #f2b33d;
+  --primary: var(--grad);
+  --primary-ink: #ffffff;
 
-  /* primary button is the inversion */
-  --primary: #f6ece6;
-  --primary-ink: #04120d;
+  --font-ui: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-read: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* type */
-  --font-ui: 'Libre Franklin', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-read: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* landing scale */
   --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
   --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
   --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
   --step-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
   --step-display: clamp(96px, 10vw, 160px);
 
-  /* radii: 0 for anything with the kink, 6 fields and chips, 10 panels, 999 status pills */
-  --r-field: 6px;
-  --r-panel: 10px;
+  --r-field: 10px;
+  --r-panel: 16px;
   --r-pill: 999px;
 
-  /* only menus and modals cast a shadow */
-  --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 24px 60px rgba(40, 44, 110, 0.16);
+  --wash: radial-gradient(60vw 46vw at -5% -10%, rgba(255, 122, 58, 0.22), transparent 62%),
+    radial-gradient(52vw 52vw at 105% 35%, rgba(47, 68, 212, 0.16), transparent 62%),
+    radial-gradient(40vw 40vw at 40% 110%, rgba(143, 156, 245, 0.22), transparent 62%);
 
-  /* layout */
   --side: 224px;
-  --top: 64px;
-  --gutter: 29px;
-  --row: 42px;
+  --top: 60px;
+  --gutter: 24px;
+  --row: 40px;
   --ctl: 36px;
-  --btn: 40px;
+  --btn: 42px;
   --page-x: clamp(16px, 3.2vw, 48px);
 
-  /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-sine: cubic-bezier(0.37, 0, 0.63, 1);
   --dur-ui: 200ms;
 
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --ground: #0d0f20;
+  --surface: rgba(20, 23, 50, 0.72);
+  --solid: #141732;
+  --raised: #1a1e3c;
+  --raised-2: #222747;
+  --rule: #222645;
+  --edge: #2c3256;
+  --control: #1a1e3c;
+  --ink: #eeecf8;
+  --muted: #b3b2cc;
+  --meta: #7d7d9e;
+  --accent: #8f9cf5;
+  --accent-hi: #a8b2f8;
+  --accent-dim: #252b55;
+  --accent-ink: #0d0f20;
+  --pos: #55d394;
+  --pos-bg: #10291d;
+  --neg: #ff7c68;
+  --neg-bg: #2c1614;
+  --warn: #f0a650;
+  --warn-bg: #2a2116;
+  --warn-edge: #4a3a24;
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --wash: radial-gradient(60vw 46vw at -5% -10%, rgba(255, 106, 43, 0.16), transparent 62%),
+    radial-gradient(52vw 52vw at 105% 35%, rgba(47, 68, 212, 0.22), transparent 62%),
+    radial-gradient(40vw 40vw at 40% 110%, rgba(143, 156, 245, 0.14), transparent 62%);
   color-scheme: dark;
 }
 
@@ -93,9 +118,12 @@ html {
 
 body {
   margin: 0;
-  background: var(--ground);
+  min-height: 100vh;
+  background: var(--wash), var(--ground);
+  background-attachment: fixed;
   color: var(--ink);
   font: 400 14px/1.45 var(--font-ui);
+  letter-spacing: -0.005em;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
@@ -140,7 +168,7 @@ svg {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -154,7 +182,9 @@ svg {
 }
 
 .num {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 
 .mono {

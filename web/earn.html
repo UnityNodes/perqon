@@ -2,26 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>(function(){try{var t=localStorage.getItem("vita.theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Earn | Vita</title>
 <meta name="description" content="Sell a covered call on your xStocks or a cash-secured put with USDC. The premium lands in your wallet now.">
-<meta name="theme-color" content="#04120d">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#e9e9f0">
+<link rel="icon" href="/logo-128.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
 <!-- shell-start:earn -->
 <main id="main" tabindex="-1">
   <div class="page-head">
     <div>
-      <h1 class="page-title" id="earnTitle">Earn on your xStocks</h1>
-      <p class="page-sub" id="earnSub">Sell an option on what you hold. The premium lands in your wallet now.</p>
-    </div>
-    <div class="seg" role="group" aria-label="Strategy">
-      <button type="button" data-kind="call" aria-pressed="true">Covered call</button>
-      <button type="button" data-kind="put" aria-pressed="false">Cash-secured put</button>
+      <h1 class="page-title" id="earnTitle">Sell an option, get paid now</h1>
+      <p class="page-sub" id="earnSub">The premium lands in your wallet the moment the trade does.</p>
     </div>
   </div>
 
@@ -29,6 +26,10 @@
 
   <div class="earn-grid">
     <section class="ticket" aria-label="Order">
+      <div class="kind-cards" role="group" aria-label="Strategy">
+        <button type="button" class="kind-card" data-kind="call" aria-pressed="true"><b id="kcCall">Earn on your xStock</b><span>Lock tokens, sell at your price</span></button>
+        <button type="button" class="kind-card" data-kind="put" aria-pressed="false"><b id="kcPut">Get paid to buy lower</b><span>Lock USDC, buy at your price</span></button>
+      </div>
       <p id="balance" class="muted">&nbsp;</p>
 
       <div class="ticket-row">

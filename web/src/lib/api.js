@@ -327,9 +327,14 @@ export const api = {
   perpsTpsl: (kind, params) => call('/api/perps/tpsl', { body: { kind, params }, timeout: 20000 }),
   perpsSent: (wallet, signature, kind) => call('/api/perps/sent', { body: { wallet, signature, kind } }),
 
-  /* spot (Jupiter Swap V2 through the desk; 503 without a server key) */
+  /* spot (Jupiter Swap V2 through the desk; works without a key at Jupiter's keyless rate) */
   spotOrder: ({ inputMint, outputMint, amount, taker }) => call(`/api/spot/order?${q({ inputMint, outputMint, amount, taker })}`, { timeout: 20000 }),
   spotExecute: ({ signedTransaction, requestId }) => call('/api/spot/execute', { body: { signedTransaction, requestId }, timeout: 65000 }),
+
+  /* cash (Jupiter Lend Earn through the desk; the transaction comes back unsigned) */
+  cash: () => call('/api/cash', { timeout: 20000 }),
+  cashPosition: (wallet) => call(`/api/cash/${enc(wallet)}`, { timeout: 20000 }),
+  cashBuild: (kind, body) => call(`/api/cash/${enc(kind)}`, { body, timeout: 20000 }),
 
   /* leaderboard and referrals */
   leaderboard: ({ week, wallet } = {}) => call(`/api/leaderboard?${q({ week, wallet })}`),

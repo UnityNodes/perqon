@@ -1,11 +1,12 @@
 // Spot (docs/01_ВКЛАДКИ.md §10): USDC <-> xStock through Jupiter Swap V2 behind the desk
-// (GET /api/spot/order, POST /api/spot/execute; server/src/jupiter.ts). Without a Jupiter key
-// on the server both answer 503 and the form stays visible but off.
+// (GET /api/spot/order, POST /api/spot/execute; server/src/jupiter.ts). Jupiter answers without a key
+// at a lower rate; if the desk ever turns spot off it answers 503 and the form stays visible but off.
 // Units: what a person types and reads for an xStock is token units, raw / 1e8 (the unit Vita
 // counts). Wallets show raw × the issuer's multiplier, so a note explains the difference.
 // The order and execute response fields used below (inAmount, outAmount, priceImpactPct,
 // routePlan[].swapInfo.label, transaction, requestId, status, signature, error) follow
-// Jupiter's public docs and are NOT VERIFIED here: the local desk has no key to call it.
+// Jupiter's public docs. /order was checked live without a key on 2026-12-03 (route, requestId, feeBps,
+// and error with an empty transaction for a wallet without funds); /execute is NOT VERIFIED.
 import '../tokens.css';
 import '../components.css';
 import '../app.css';
@@ -24,7 +25,7 @@ import { txUrl } from '../lib/env.js';
 
 mountShell();
 
-const OFF = 'Spot swaps are off on this desk: the server has no Jupiter key.';
+const OFF = 'Spot swaps are off on this desk right now.';
 const st = { side: 'buy', m: null, enabled: null, bal: null, balErr: null, q: null, qErr: null, qFor: '', busy: false, seq: 0 };
 
 const sym = () => st.m?.symbol || 'xStock';
@@ -162,7 +163,8 @@ function update() {
     rows.push(['Jupiter fee', q.feeBps != null ? `${(q.feeBps / 100).toFixed(2)}%` : 'not reported']);
   }
   $('#quote').innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd></div>`).join('');
-  $('#route').textContent = q && q.forKey === quoteKey() && q.route ? `Route: ${q.route}` : st.qErr && !off ? st.qErr : '';
+  const fresh = q && q.forKey === quoteKey();
+  $('#route').textContent = fresh && q.why && !q.transaction ? `Jupiter: ${q.why}` : fresh && q.route ? `Route: ${q.route}` : st.qErr && !off ? st.qErr : '';
 
   // button
   const cta = $('#cta');
@@ -212,6 +214,8 @@ function readOrder(j, forKey) {
     route: labels.join(', ') || null,
     transaction: typeof j?.transaction === 'string' && j.transaction ? j.transaction : null,
     requestId: j?.requestId || null,
+    // with a taker Jupiter still quotes when it can't build the swap, and says why in error/errorMessage
+    why: typeof j?.errorMessage === 'string' && j.errorMessage ? j.errorMessage : typeof j?.error === 'string' && j.error ? j.error : null,
   };
 }
 
@@ -247,7 +251,7 @@ $('#cta').addEventListener('click', async () => {
   try {
     const q = await fetchQuote();
     if (!q) throw new Error(st.qErr || OFF);
-    if (!q.transaction || !q.requestId) throw new Error('Jupiter returned no transaction to sign. Try again.');
+    if (!q.transaction || !q.requestId) throw new Error(q.why ? `Jupiter can't build this swap: ${q.why}` : 'Jupiter returned no transaction to sign. Try again.');
     t.update({ title: `Waiting for ${W.walletName()}` });
     const signed = await W.signTransaction(b64ToBytes(q.transaction));
     t.update({ title: 'Sending' });

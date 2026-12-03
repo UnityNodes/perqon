@@ -6,8 +6,9 @@ import * as W from './wallet.js';
 import { loadCore } from './chain.js';
 import { $, $$, modal, dropdown, copy, toast } from './ui.js';
 import { price, pct, usdc, short, left, now, esc, timeET, timeKyiv, timeUTC, etTs, fromRaw, setClockOffset } from './format.js';
-import { accountUrl } from './env.js';
-import { setFaviconSession } from './favicon.js';
+import { accountUrl, API_URL, RPC_URL } from './env.js';
+import { mountSwitch } from './theme.js';
+import { setFaviconSession, initFavicon } from './favicon.js';
 
 const subs = { market: new Set(), data: new Set() };
 const MKT_KEY = 'vita.market';
@@ -134,10 +135,19 @@ function renderWallet() {
 
 /* ---------- market picker ---------- */
 
+/** Company logo of an xStock, served by the desk from Jupiter's token list (server/src/api.ts /api/icon). */
+export const iconHTML = (symbol, size = 20) =>
+  `<img class="tki" src="${API_URL}/api/icon/${encodeURIComponent(symbol)}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.remove()">`;
+
 function renderMarket() {
   const m = shell.market;
   const sym = $('#mktSym');
   if (!sym) return;
+  const ic = $('#mktIcon');
+  if (ic && ic.dataset.s !== (m?.symbol || '')) {
+    ic.dataset.s = m?.symbol || '';
+    ic.innerHTML = m ? iconHTML(m.symbol, 22) : '';
+  }
   sym.textContent = m ? m.symbol : shell.deskReachable === false ? 'Markets unavailable' : 'Market';
   const p = $('#mktPrice'), c = $('#mktChg');
   if (m) {
@@ -166,7 +176,7 @@ function openMarketPicker() {
       items = shell.markets.filter((m) => !qy || m.symbol.toLowerCase().includes(qy) || m.name.toLowerCase().includes(qy) || m.ticker.toLowerCase().includes(qy));
       active = Math.min(active, Math.max(0, items.length - 1));
       list.innerHTML = items.length
-        ? items.map((m, i) => `<button type="button" role="option" data-s="${esc(m.symbol)}" aria-selected="${i === active}"><span class="ms">${esc(m.symbol)}</span><span class="mn">${esc(m.name)}</span><span class="mp num">${price(m.tokenPrice ?? m.price)}</span><span class="mc num ${m.change >= 0 ? 'pos' : 'neg'}">${m.change == null ? '' : pct(m.change)}</span></button>`).join('')
+        ? items.map((m, i) => `<button type="button" role="option" data-s="${esc(m.symbol)}" aria-selected="${i === active}"><span class="ms">${iconHTML(m.symbol, 18)}${esc(m.symbol)}</span><span class="mn">${esc(m.name)}</span><span class="mp num">${price(m.tokenPrice ?? m.price)}</span><span class="mc num ${m.change >= 0 ? 'pos' : 'neg'}">${m.change == null ? '' : pct(m.change)}</span></button>`).join('')
         : '<p class="meta" style="padding:12px">No market matches.</p>';
       $$('[data-s]', list).forEach((b) => (b.onclick = () => { close(); shell.setMarket(b.dataset.s); btn.focus(); }));
     };
@@ -224,10 +234,10 @@ function renderSide() {
   const ds = $('#deskState'), nav = $('#sideNav');
   if (!ds) return;
   const c = shell.core;
-  if (c?.config?.deskPaused) ds.textContent = 'Desk paused by our team';
-  else if (shell.deskReachable === false) ds.textContent = 'Desk: offline';
-  else if (shell.deskReachable === true) ds.textContent = 'Desk: quoting';
-  else ds.textContent = 'Desk: checking';
+  if (c?.config?.deskPaused) ds.textContent = 'paused by our team';
+  else if (shell.deskReachable === false) ds.textContent = 'offline';
+  else if (shell.deskReachable === true) ds.innerHTML = '<span class="dot-on"></span>quoting';
+  else ds.textContent = 'checking';
   if (!c) nav.innerHTML = '&nbsp;';
   else if (!c.deployed) nav.textContent = 'Not live yet';
   else nav.textContent = `${usdc(fromRaw(c.pool?.navStart ?? 0n, 6))} USDC`;
@@ -306,6 +316,17 @@ async function refreshCore() {
 
 /** Mounts the shell runtime. Call once per app page. */
 export function mountShell() {
+  initFavicon();
+  mountSwitch($('#dnslot'));
+  const net = $('#netPill');
+  if (net) net.textContent = /127.0.0.1|localhost/.test(RPC_URL) ? 'Local validator' : 'Solana mainnet';
+  const nm = $('#navMore'), nb = $('#navMoreBtn');
+  if (nm && nb) {
+    const set = (open) => { nm.hidden = !open; nb.setAttribute('aria-expanded', String(open)); };
+    nb.onclick = (e) => { e.stopPropagation(); set(nm.hidden); };
+    document.addEventListener('click', (e) => { if (!nm.hidden && !nm.contains(e.target)) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nm.hidden) { set(false); nb.focus(); } });
+  }
   renderWallet();
   W.onWallet(() => { renderWallet(); renderBanner(); });
   W.autoConnect();
