@@ -167,6 +167,36 @@ function renderMarket() {
     c.textContent = '';
   }
   renderTicker();
+  renderMbarStats();
+}
+
+/* ---------- market bar: facts about the chosen market, on the pages that have no stats of their own ---------- */
+
+const MBAR_STATS = new Set(['options', 'spot', 'earn']);
+function renderMbarStats() {
+  const page = document.querySelector('.shell')?.dataset.page;
+  const bar = $('.mbar');
+  if (!bar || !MBAR_STATS.has(page)) return;
+  let dl = $('#mstats');
+  if (!dl) {
+    dl = document.createElement('dl');
+    dl.id = 'mstats';
+    dl.className = 'p1-stats';
+    bar.append(dl);
+  }
+  const m = shell.market, s = shell.session;
+  if (!m) {
+    dl.innerHTML = '';
+    return;
+  }
+  const opt = !m.opt?.listed ? 'Not listed' : m.opt.quoting ? 'Quoting' : 'Not quoting';
+  const items = [
+    ['Stock', m.stockPrice != null ? price(m.stockPrice) : '—'],
+    ['xStock', m.price != null ? price(m.price) : '—'],
+    ['US session', s ? (s.session === 'closed' ? 'Closed' : `${s.label}${s.closesAt ? `, until ${timeET(s.closesAt)}` : ''}`) : '—'],
+    page === 'spot' ? ['Route', 'Jupiter, no Perqon fee'] : ['Options', opt],
+  ];
+  dl.innerHTML = items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
 }
 
 /* ---------- ticker strip: every market with its price and day change, from the desk ---------- */
@@ -320,6 +350,7 @@ async function refreshSession() {
     shell.session = null;
   }
   renderSession();
+  renderMbarStats();
   renderBanner();
   emitData();
 }

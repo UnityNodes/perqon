@@ -223,10 +223,13 @@ function renderPayoff() {
   const l = leg(), s = spot(), sz = size();
   const el = $('#payoff');
   const pay = st.firm ? st.firm.pay : cost();
+  const sec = el.closest('section');
   if (!l || !s || !sz || pay == null) {
-    el.innerHTML = '<p class="meta">Pick an ask in the chain to see the payoff.</p>';
+    el.innerHTML = '';
+    sec.hidden = true;
     return;
   }
+  sec.hidden = false;
   const w = Math.max(260, Math.min(960, el.clientWidth || 360));
   el.innerHTML = payoffSvg({ kind: st.type, side: 'buy', K: st.K, size: sz, m: mult(), premium: pay, spot: s }, { width: w, height: 230 });
 }
@@ -236,7 +239,7 @@ function renderChart() {
   const sym_ = m()?.perpSymbol;
   if (!chart) chart = mountChart($('#chart'), { symbol: sym_, tfEl: $('#tf'), tf: '1h' });
   else chart.setSymbol(sym_);
-  $('#chartCap').textContent = `${m()?.ticker || ''} perp.`;
+  $('#chartCap').textContent = '';
   const lines = [];
   const V = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   if (leg()) {
@@ -252,6 +255,7 @@ function render() {
   document.title = `${sym()} options | Perqon`;
   const c = shell.core;
   $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on mainnet yet.</span></div>` : '';
+  document.querySelector('.opt-grid').classList.toggle('is-empty', !!st.expiries && !st.expiries.length);
   renderExpiries();
   renderChain();
   renderTicket();

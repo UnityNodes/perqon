@@ -788,3 +788,34 @@ main:has(> .p1-grid) > .page-head {
   width: min(1100px, calc(100% - 2 * var(--gutter)));
   margin-inline: auto;
 }
+
+/* ---------- terminals: say each thing once ---------- */
+/* the market bar already names the market, so the Options heading stays for screen readers only */
+.shell:has(.opt-grid) .page-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.chart-panel[hidden],
+.chart-panel .cap:empty {
+  display: none;
+}
+/* Options without expiries: the chart alone, no empty chain, ticket or payoff */
+.opt-grid.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.opt-grid.is-empty .opt-ticket,
+.opt-grid.is-empty .chain-wrap {
+  display: none;
+}
+/* the market bar on narrow screens keeps the market and its price; the extra facts would be cut off */
+@media (max-width: 760px) {
+  #mstats {
+    display: none;
+  }
+}

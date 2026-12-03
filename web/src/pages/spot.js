@@ -45,7 +45,7 @@ shell.onMarket((m) => {
   document.title = `Spot ${m.symbol} | Perqon`;
   if (m.perps) {
     chart.setSymbol(m.perpSymbol);
-    $('#chartCap').textContent = `${m.perpSymbol} perp.`;
+    $('#chartCap').textContent = '';
   } else {
     chart.setSymbol(null);
     $('#chartCap').textContent = `No perp for ${m.ticker}.`;
