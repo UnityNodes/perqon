@@ -16,7 +16,7 @@ import { optionChain, firmQuote, limitsView, quotableExpiries, modelValue, quote
 import { requireSession, sessionMessage, SESSION_S } from './session.ts';
 import * as phx from './phoenix.ts';
 import { spotOrder, spotExecute, swapEnabled, jupiterKeyed, tokenIcon, lendTokens, lendPosition, lendBody, lendBuild } from './jupiter.ts';
-import { leaderboard, hallOfFame, referralView, bindReferral, notePerpTx, indexerHealth, referralMessage } from './indexer.ts';
+import { leaderboard, hallOfFame, referralView, referralTerms, bindReferral, notePerpTx, indexerHealth, referralMessage } from './indexer.ts';
 import { keeperHealth, windowEnd, itm, findSnapshot } from './keeper.ts';
 import { getProgramAccounts, getMultipleAccounts, rpcStats } from './rpc.ts';
 import {
@@ -494,6 +494,7 @@ export function buildRoutes(ctx: ApiCtx) {
   /* ---------------- leaderboard and referrals ---------------- */
   route('GET', '/api/leaderboard', (r) => leaderboard(db, r.query.get('week') || undefined, r.query.get('wallet') || undefined));
   route('GET', '/api/leaderboard/hall-of-fame', () => hallOfFame(db));
+  route('GET', '/api/referral-terms', () => referralTerms());
   route('GET', '/api/referral/:wallet', (r) => referralView(db, r.params.wallet));
   route('POST', '/api/referral/bind', async (r) => {
     rateLimit(r.ip, 'referral', 10);

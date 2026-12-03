@@ -15,12 +15,13 @@
 <body>
 <!-- shell-start:invite -->
 <main id="main" tabindex="-1">
-  <div class="page-head">
-    <div>
-      <h1 class="page-title">Invite</h1>
-      <p class="page-sub"></p>
-    </div>
-  </div>
+  <section class="inv-hero" aria-labelledby="invTitle">
+    <h1 class="inv-title" id="invTitle">Invite friends</h1>
+    <div class="inv-actions" id="invActions"></div>
+    <a class="link inv-rules" href="/docs#invite">Referral rules</a>
+  </section>
+
+  <ul class="inv-terms" id="terms" aria-label="Terms"></ul>
 
   <div id="pageNote"></div>
 
@@ -28,6 +29,36 @@
     <section id="bind" aria-labelledby="bindTitle" hidden></section>
     <section id="mine" aria-live="polite"></section>
   </div>
+
+  <section class="panel inv-panel" aria-labelledby="histTitle">
+    <div class="inv-head">
+      <h2 id="histTitle" class="panel-title">Rewards history</h2>
+      <div class="inv-tools">
+        <label class="field inv-search">
+          <span class="visually-hidden">Search by address</span>
+          <input type="search" id="histQ" placeholder="Search by address" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field inv-range">
+          <span class="visually-hidden">Joined</span>
+          <select id="histRange">
+            <option value="all">All time</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm" id="histCsv" disabled>Download</button>
+      </div>
+    </div>
+    <div id="hist"></div>
+  </section>
+
+  <section class="panel inv-panel" aria-labelledby="payTitle">
+    <div class="inv-head">
+      <h2 id="payTitle" class="panel-title">Payouts</h2>
+    </div>
+    <div id="pays"></div>
+  </section>
 </main>
 <!-- shell-end:invite -->
 <script type="module" src="/src/pages/invite.js"></script>

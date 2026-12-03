@@ -25,6 +25,7 @@
         <li><a href="#units">Token units</a></li>
         <li><a href="#pool">The pool</a></li>
         <li><a href="#perps">Perps through Phoenix</a></li>
+        <li><a href="#invite">Invite</a></li>
         <li><a href="#fees">Fees</a></li>
         <li><a href="#risks">Risks</a></li>
         <li><a href="#contracts">Contracts and keys</a></li>
@@ -125,6 +126,13 @@
         <h2 id="perps-h">Perps through Phoenix</h2>
         <p>The Perps page reads Phoenix's markets, candles and your Phoenix account through the desk. Placing orders opens once the Vita builder code is registered with Phoenix; until then the order ticket stays off. Orders go to Phoenix's order book and Phoenix fills them. Your wallet signs every order, and Vita never holds your funds. Once the builder code is registered, Vita adds a 5 bps fee to each fill; on phoenix.trade you would pay Phoenix's own fee without it.</p>
         <p>On weekends Phoenix keeps perp prices inside a band around Friday's last price. The band depends on the market's maximum leverage (5% on a 20x market). Monday's open can jump past it.</p>
+      </section>
+
+      <section id="invite" aria-labelledby="invite-h">
+        <h2 id="invite-h">Invite</h2>
+        <p>Every wallet has an invite link with a short code. A friend who opens it and signs the invite message with their wallet is bound to you. The binding happens once, can't be changed, and must happen before that wallet's first perps trade through Vita. Inviting yourself is refused.</p>
+        <p>You earn 25% of the Vita fee on your friend's perps fills for 90 days from the day they join. Earnings count once you have traded 500 USDC of perps volume yourself. The Vita fee is the 5 bps Vita adds to each fill, not Phoenix's own fee, so earnings start when the builder code is registered.</p>
+        <p>Payouts are in USDC, weekly, on Monday at 12:00 PM ET. In this version the Vita team sends payouts by hand; the Payouts table on the Invite page shows each transaction. The Rewards history on that page lists every invited wallet with its volume, the fee it paid and your reward, and can be downloaded as a CSV file.</p>
       </section>
 
       <section id="fees" aria-labelledby="fees-h">

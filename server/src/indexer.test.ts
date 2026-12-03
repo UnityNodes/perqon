@@ -5,7 +5,7 @@ import * as ed from '@noble/ed25519';
 import { openDb } from './db.ts';
 import {
   applyTxEvents, recomputePosition, leaderboard, weekRange, LEADERBOARD_SQL, PRIZE_SCALE, referralCode, referralMessage, bindReferral,
-  verifyFlightTx, isClosingFill, notePerpTx, nextPayoutTs,
+  verifyFlightTx, isClosingFill, notePerpTx, nextPayoutTs, referralView, referralTerms,
 } from './indexer.ts';
 import { b58encode } from './keys.ts';
 import { f64ToBits, type VitaEvent } from './program.ts';
@@ -157,6 +157,35 @@ test('referrals: code, signed bind, self/duplicate/after-trade refused', async (
   const lateSig = await ed.signAsync(new TextEncoder().encode(referralMessage(code, late, nonce)), seedLate);
   await assert.rejects(bindReferral(db, { wallet: late, code, nonce, signature: b58encode(lateSig) }), /first visit/);
   await assert.rejects(bindReferral(db, { wallet: invitee, code: 'zzzz', nonce, signature: b58encode(sig) }), /Unknown referral code/);
+});
+
+test('referralView: one row per invited wallet; reward needs the unlock volume and only counts fees inside the window', () => {
+  const db = openDb(':memory:');
+  const [R, A, B] = [41, 42, 43].map(pk);
+  const t = 1_800_000_000;
+  const bind = db.prepare('INSERT INTO referrals (invitee, referrer, code, message, sig, bound_at) VALUES (?, ?, ?, ?, ?, ?)');
+  bind.run(A, R, 'abcd', 'm', 's', t);
+  bind.run(B, R, 'abcd', 'm', 's', t + 10);
+  seedFills(db, A, 2, ['NVDA'], { ts: t + 100, notional: 100, vita: 0.4 }); // 200 volume, 0.8 fees inside the window
+  seedFills(db, A, 1, ['NVDA'], { ts: t + 91 * 86400, notional: 100, vita: 5 }); // volume counts, fee is past the 90 days
+
+  let v = referralView(db, R);
+  assert.deepEqual(v.friends.map((f) => f.wallet), [A, B]);
+  assert.equal(v.friends[0].joinedAt, t);
+  assert.equal(v.friends[0].volume, 300);
+  assert.ok(Math.abs(v.friends[0].fees - 0.8) < 1e-9);
+  assert.equal(v.friends[1].volume, 0);
+  assert.equal(v.unlocked, false);
+  assert.equal(v.earned, 0, 'locked until the referrer has traded the unlock volume');
+  assert.equal(v.friends[0].reward, 0);
+
+  seedFills(db, R, 6, ['NVDA'], { ts: t, notional: 100 }); // 600 own volume
+  v = referralView(db, R);
+  assert.equal(v.unlocked, true);
+  assert.ok(Math.abs(v.friends[0].reward - 0.2) < 1e-9, '25% of 0.8');
+  assert.ok(Math.abs(v.earned - 0.2) < 1e-9);
+  assert.equal(v.inviteeVolume, 300);
+  assert.deepEqual(referralTerms(), { share: 0.25, days: 90, unlockVolume: 500, payout: 'weekly' });
 });
 
 /* ---------------- Flight attribution ---------------- */

@@ -343,22 +343,29 @@ export function nextPayoutTs(ms = Date.now()) {
   return null;
 }
 
+/** Referral terms: the referrer gets `share` of the Vita fee on an invitee's fills for `days` days, once they have traded `unlockVolume` USDC themselves. */
+export const REFERRAL = { share: 0.25, days: 90, unlockVolume: 500 } as const;
+
+export const referralTerms = () => ({ ...REFERRAL, payout: 'weekly' });
+
 export function referralView(db: DB, wallet: string) {
   const code = referralCode(db, wallet);
   const own = (db.prepare('SELECT COALESCE(SUM(notional), 0) AS v FROM perp_fills WHERE wallet = ?').get(wallet) as { v: number }).v;
   const invitees = db.prepare('SELECT invitee, bound_at FROM referrals WHERE referrer = ? ORDER BY bound_at').all(wallet) as { invitee: string; bound_at: number }[];
-  let volume = 0, fees = 0;
-  for (const i of invitees) {
-    volume += (db.prepare('SELECT COALESCE(SUM(notional), 0) AS v FROM perp_fills WHERE wallet = ?').get(i.invitee) as { v: number }).v;
-    fees += (db.prepare('SELECT COALESCE(SUM(vita_fee), 0) AS f FROM perp_fills WHERE wallet = ? AND ts BETWEEN ? AND ?').get(i.invitee, i.bound_at, i.bound_at + 90 * 86400) as { f: number }).f;
-  }
-  const unlocked = own >= 500;
+  const unlocked = own >= REFERRAL.unlockVolume;
+  const friends = invitees.map((i) => {
+    const volume = (db.prepare('SELECT COALESCE(SUM(notional), 0) AS v FROM perp_fills WHERE wallet = ?').get(i.invitee) as { v: number }).v;
+    const fees = (db.prepare('SELECT COALESCE(SUM(vita_fee), 0) AS f FROM perp_fills WHERE wallet = ? AND ts BETWEEN ? AND ?').get(i.invitee, i.bound_at, i.bound_at + REFERRAL.days * 86400) as { f: number }).f;
+    return { wallet: i.invitee, joinedAt: i.bound_at, volume, fees, reward: unlocked ? fees * REFERRAL.share : 0 };
+  });
+  const volume = friends.reduce((a, f) => a + f.volume, 0);
+  const earned = friends.reduce((a, f) => a + f.reward, 0);
   const paid = (db.prepare("SELECT COALESCE(SUM(amount), 0) AS a FROM payouts WHERE wallet = ? AND kind = 'referral'").get(wallet) as { a: number }).a;
   const payouts = db.prepare("SELECT amount, signature, ts FROM payouts WHERE wallet = ? AND kind = 'referral' ORDER BY ts DESC").all(wallet);
   const boundTo = db.prepare('SELECT referrer, code, bound_at FROM referrals WHERE invitee = ?').get(wallet) ?? null;
   return {
-    wallet, code, link: `/?r=${code}`, unlockVolume: 500, ownVolume: own, unlocked, share: 0.25, days: 90,
-    invitees: invitees.length, inviteeVolume: volume, earned: unlocked ? fees * 0.25 : 0, paid, payouts, nextPayout: nextPayoutTs(), invitedBy: boundTo,
+    wallet, code, link: `/?r=${code}`, unlockVolume: REFERRAL.unlockVolume, ownVolume: own, unlocked, share: REFERRAL.share, days: REFERRAL.days,
+    invitees: invitees.length, inviteeVolume: volume, earned, paid, payouts, friends, nextPayout: nextPayoutTs(), invitedBy: boundTo,
     note: 'Payouts are sent manually by the team; this server only computes amounts.',
   };
 }

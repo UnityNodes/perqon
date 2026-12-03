@@ -340,6 +340,7 @@ export const api = {
   leaderboard: ({ week, wallet } = {}) => call(`/api/leaderboard?${q({ week, wallet })}`),
   hallOfFame: async () => arr(await call('/api/leaderboard/hall-of-fame'), 'rows'),
   referral: (wallet) => call(`/api/referral/${enc(wallet)}`),
+  referralTerms: () => call('/api/referral-terms'),
   bindReferral: ({ wallet, code, nonce, signature }) => call('/api/referral/bind', { body: { wallet, code, nonce, signature } }),
 };
 
