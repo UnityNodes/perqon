@@ -242,3 +242,20 @@ export async function copy(text) {
 
 /** Skeleton block of a given size. */
 export const skel = (w = '100%', h = 14) => `<span class="skel" style="width:${w};height:${h}px"></span>`;
+
+/**
+ * Static pages say "3:00 PM ET" plus the exercise window, whose length the admin sets on chain
+ * (1800 to 7200 s). The HTML carries the live value at build time; this rewrites
+ * [data-win-len] ("30 minutes") and [data-win-end] ("3:30 PM ET") from the Config account.
+ */
+export function fillWindow(cfg) {
+  const s = Number(cfg?.exerciseWindowS);
+  if (!Number.isFinite(s) || s <= 0) return;
+  const m = Math.round(s / 60);
+  const len = m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} minutes`;
+  const end = 15 * 60 + m;
+  const h = Math.floor(end / 60), mm = end % 60;
+  const endTxt = `${h > 12 ? h - 12 : h}:${String(mm).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'} ET`;
+  $$('[data-win-len]').forEach((el) => (el.textContent = len));
+  $$('[data-win-end]').forEach((el) => (el.textContent = endTxt));
+}

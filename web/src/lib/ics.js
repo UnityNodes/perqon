@@ -1,5 +1,6 @@
-// "Add to calendar": an .ics file for the exercise window (3:00 to 4:00 PM ET on expiry day),
+// "Add to calendar": an .ics file for the exercise window (from expiry, for the on-chain window length),
 // served as a data: URL so nothing leaves the browser.
+import { timeET } from './format.js';
 const stamp = (ts) => new Date(ts * 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
 export function icsHref({ title, start, end, description = '', url = '' }) {
@@ -29,12 +30,12 @@ export function icsHref({ title, start, end, description = '', url = '' }) {
 }
 
 /** <a> markup for an exercise window calendar entry. */
-export function calendarLink({ label, expiryTs, windowS = 3600, what }) {
+export function calendarLink({ label, expiryTs, windowS = 1800, what }) {
   const href = icsHref({
     title: `Vita exercise window: ${what}`,
     start: expiryTs,
     end: expiryTs + windowS,
-    description: `Exercise ${what} on Vita between 3:00 and 4:00 PM ET or it expires.`,
+    description: `Exercise ${what} on Vita between ${timeET(expiryTs)} and ${timeET(expiryTs + windowS)} or it expires.`,
     url: typeof location !== 'undefined' ? `${location.origin}/portfolio` : '',
   });
   return `<a class="btn btn-quiet" href="${href}" download="vita-exercise-window.ics">${label || 'Add to calendar'}</a>`;

@@ -91,8 +91,8 @@
           <div class="stage"><p>The option expires at 3:00 PM ET, which is 22:00 in Kyiv. Until 2:45 PM ET you can close it early at a desk price.</p><div class="frag" data-ui="pill"><span class="pill warn"><span>Expiring today</span><span class="sub">3:00 PM ET</span></span></div></div>
         </details>
         <details name="life">
-          <summary><span class="n">4</span><span>3:00 to 4:00 PM ET exercise window</span></summary>
-          <div class="stage"><p>The holder has one hour to exercise. A covered call that ends below its strike is not exercised, and your tokens come back.</p><div class="frag" data-ui="pill"><span class="pill warn"><span>Exercise window</span><span class="sub">until 4:00 PM ET</span></span></div></div>
+          <summary><span class="n">4</span><span>Exercise window from 3:00 PM ET</span></summary>
+          <div class="stage"><p>The holder has <span data-win-len>30 minutes</span> to exercise. A covered call that ends below its strike is not exercised, and your tokens come back.</p><div class="frag" data-ui="pill"><span class="pill warn"><span>Exercise window</span><span class="sub">until <span data-win-end>3:30 PM ET</span></span></span></div></div>
         </details>
         <details name="life">
           <summary><span class="n">5</span><span>Settled</span></summary>
@@ -169,7 +169,7 @@
       <div class="faq">
         <details name="faq"><summary>Who is on the other side of my option?</summary><p>The Vita pool, a single pool of USDC on Solana. When you sell an option the pool buys it, and when you buy one the pool writes it. The team's own money sits in the pool as a first-loss tranche, so the team loses first if the desk prices badly.</p></details>
         <details name="faq"><summary>What happens if the issuer pauses the token?</summary><p>No new options open on a paused token. If the pause hits an exercise window, the window stays open until a grace period after the issuer resumes transfers, so nobody loses the right to exercise because of it.</p></details>
-        <details name="faq"><summary>Why don't options expire around the clock?</summary><p>xStocks follow US shares, and the price that matters is set while the US market is open. Options expire at 3:00 PM ET and can be exercised until the 4:00 PM ET bell, so they settle against real market prices.</p></details>
+        <details name="faq"><summary>Why don't options expire around the clock?</summary><p>xStocks follow US shares, and the price that matters is set while the US market is open. Options expire at 3:00 PM ET, while the market is open, and the exercise window follows right after, so they settle against real market prices.</p></details>
         <details name="faq"><summary>Where does the price come from?</summary><p>From the desk bot's model. It signs a firm quote that holds for 45 seconds. The program checks the signature, the time limit and the pool limits before anything moves.</p></details>
         <details name="faq"><summary>What is a pool epoch?</summary><p>One week. The pool rolls on Friday after the bell, when every option of the week has been settled. Deposits and withdrawals take effect at the roll, at the price of a share at that moment.</p></details>
         <details name="faq"><summary>How much does it cost?</summary><p>Selling an option costs 5% of the premium, which stays in the pool. Buying pays the spread in the price. Solana network fees and account rent come from your wallet's SOL, and the vault rent comes back when the position closes out.</p></details>

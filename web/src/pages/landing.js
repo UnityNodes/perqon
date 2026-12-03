@@ -8,12 +8,21 @@ import { api } from '../lib/api.js';
 import { paintSessionPill } from '../lib/shell.js';
 import { loadCore, loadOpenPositions, loadMarkets } from '../lib/chain.js';
 import { pdas, PROGRAMS } from '../lib/tx.js';
-import { $, $$, loop, reducedMotion, rollText } from '../lib/ui.js';
+import { $, $$, loop, reducedMotion, rollText, fillWindow } from '../lib/ui.js';
 import { usdc, price, strike as fmtStrike, pct, tokens, left, dateET, timeET, timeUTC, now, esc, fromRaw, short, setClockOffset } from '../lib/format.js';
 import { accountUrl, txUrl } from '../lib/env.js';
 
 const SYM = 'NVDAx';
 const SIZE = 0.05;
+
+// Referral links are /?r=CODE (server/src/indexer.ts referralView). Keep the code for /invite,
+// which shows the exact text to sign before anything is bound.
+{
+  const ref = new URLSearchParams(location.search).get('r');
+  if (ref && /^[1-9A-HJ-NP-Za-km-z]{4,12}$/.test(ref)) {
+    try { localStorage.setItem('vita.ref.v1', ref); } catch {}
+  }
+}
 
 const st = {
   session: null,
@@ -33,10 +42,21 @@ const st = {
   limits: null,
 };
 
-const fee = () => (st.core?.config?.feeBps ?? 500) / 1e4;
+// on-chain fee; until Config loads, the desk's own fee from the chain answer
+const fee = () => { const b = st.core?.config?.feeBps ?? st.chain?.feeBps; return b == null ? null : b / 1e4; };
 const mkt = (s = SYM) => (st.markets || []).find((m) => m.symbol === s) || null;
 /** What the seller keeps for `qty` tokens at the desk bid, after the fee, rounded down. */
-const keep = (bid, qty) => (bid == null ? null : Math.floor(bid * qty * (1 - fee()) * 1e4 + 1e-9) / 1e4);
+/** The landing reads the chain with a few short names: spot = share price (strikes are per share),
+ *  ts = when the desk's price was taken, full = the desk won't buy that call. Strings the server
+ *  sends are kept as they are. */
+const adapt = (c) =>
+  c && {
+    ...c,
+    spot: c.sharePrice,
+    ts: c.priceAgeS != null ? now() - c.priceAgeS : null,
+    rows: c.rows.map((r) => ({ ...r, call: r.call && { ...r.call, full: !r.call.sell.ok }, put: r.put && { ...r.put, full: !r.put.sell.ok } })),
+  };
+const keep = (bid, qty) => (bid == null || fee() == null ? null : Math.floor(bid * qty * (1 - fee()) * 1e4 + 1e-9) / 1e4);
 const otm = (K, spot) => `${((K / spot - 1) * 100).toFixed(1)}%`;
 
 /** The three nearest out-of-the-money call strikes of the hero chain. */
@@ -66,7 +86,9 @@ function renderEarn() {
   const el = $('#earnLive');
   const m = mkt();
   if (!st.chain) {
-    if (st.chainErr) {
+    if (st.chainErr === 'noexp') {
+      el.innerHTML = `<p class="down"><b>No expiry is open right now.</b> The pool is between weeks; premiums show here once the next week opens. <a class="inline" href="/earn">Open Earn</a></p>`;
+    } else if (st.chainErr) {
       el.innerHTML = `<p class="down"><b>Desk quotes unavailable.</b> Premiums show here when the desk is back. <a class="inline" href="/earn">Open Earn</a></p>`;
     }
     return;
@@ -81,7 +103,7 @@ function renderEarn() {
   const r = rows[st.sel];
   const prem = ok(r) ? keep(r.call.bid, SIZE) : null;
   const focusK = document.activeElement?.closest?.('#earnLive [data-k]')?.dataset.k;
-  const winEnd = st.exp + (st.core?.config?.exerciseWindowS ?? 3600);
+  const winEnd = st.exp + (st.core?.config?.exerciseWindowS ?? st.session?.exerciseWindowS ?? 1800);
   if (!el.querySelector('#heroRecv')) {
     // built once, so the premium figure can roll between refreshes instead of being replaced
     el.innerHTML = `
@@ -91,7 +113,7 @@ function renderEarn() {
         <div class="lines" id="hLock"></div></div>
       <div class="cta-row"><a class="btn btn-ink" id="hCta" href="/earn">Open Earn</a><span class="ind" id="hInd"></span></div>`;
   }
-  $('#hRow').innerHTML = `<div class="mk">${SYM}<span class="px num">${m?.price != null ? price(m.price) : ''}</span></div>
+  $('#hRow').innerHTML = `<div class="mk">${SYM}<span class="px num">${m?.tokenPrice != null ? price(m.tokenPrice) : ''}</span></div>
     <div class="exp"><b>${esc(dateET(st.exp))}</b><span class="num">${esc(left(st.exp - now()))}</span></div>`;
   $('#hStrikes').innerHTML = rows
     .map((x, i) => {
@@ -233,7 +255,11 @@ function renderHolding() {
   const row = list.find((x) => x.symbol === st.kSym);
   const plate = $('#plate');
   if (!row) {
-    plate.innerHTML = `<p class="src">Kamino xStocks market</p><p class="what">${esc(st.kSym)} supply APY</p><p class="apy meta">${st.kaminoErr ? 'Unavailable' : '—'}</p><p class="src">${st.kaminoErr ? "Can't reach the desk, which caches Kamino's rates." : 'Loading the rate from Kamino.'}</p>`;
+    // GET /api/facts/kamino answers 503 while the desk has no verified Kamino feed: say so, claim nothing
+    const why = st.kaminoErr === 'off' ? "Kamino's lending rates are not connected to this desk yet, so no rate is shown." : st.kaminoErr ? "Can't reach the desk, which would serve Kamino's rates." : 'Loading the rate from Kamino.';
+    plate.innerHTML = `<p class="src">Kamino xStocks market</p><p class="what">${esc(st.kSym)} supply APY</p><p class="apy meta">${st.kaminoErr ? 'No rate' : '—'}</p><p class="src">${why}</p>`;
+    $('#holdTitle').textContent = 'Your xStocks can earn a premium';
+    $('#holdLine').textContent = 'Dividends already arrive through the token multiplier. Sell a covered call and the premium lands in your wallet now.';
     return;
   }
   const apy = Number(row.supplyApy);
@@ -269,7 +295,7 @@ function vaultLine(withLink) {
     const s = m?.symbol || short(p.mint);
     const v = p.isCall ? p.tokenVault : p.usdcVault;
     const what = p.isCall ? `${tokens(fromRaw(p.sizeRaw, 8))} ${s}` : `${usdc(fromRaw(p.strikeUsdc, 6))} USDC`;
-    const end = p.expiryTs + (st.core?.config?.exerciseWindowS ?? 3600);
+    const end = p.expiryTs + (st.core?.config?.exerciseWindowS ?? st.session?.exerciseWindowS ?? 1800);
     const a = withLink ? `<a class="addr" href="${accountUrl(v)}" target="_blank" rel="noopener">${esc(short(v, 3))}</a>` : esc(short(v, 3));
     return `Vault ${a} holds ${esc(what)} until ${esc(dateET(end))}, ${esc(timeET(end))}.`;
   }
@@ -291,7 +317,7 @@ async function previewData(m) {
     if (exps.status === 'fulfilled' && exps.value.length) {
       exp = exps.value.map((e) => e.ts).filter((t) => t > now()).sort((a, b) => a - b)[0] || null;
       if (exp) {
-        chain = await api.chain({ market: m.symbol, expiry: exp, size: SIZE, kind: 'call' }).catch(() => null);
+        chain = adapt(await api.chain({ market: m.symbol, expiry: exp, size: SIZE.toFixed(2) }).catch(() => null));
         row = chain ? tenPct(chain) : null;
       }
     }
@@ -350,7 +376,7 @@ function renderMarkets() {
       const av = [m.options && 'Options', m.perps && 'Perps', m.spot && 'Spot'].filter(Boolean).map((t) => `<span>${t}</span>`).join('');
       return `<div class="mitem"><a class="mrow" href="/options?market=${encodeURIComponent(m.symbol)}" data-sym="${esc(m.symbol)}">
         <span class="sym">${esc(m.symbol)}</span><span class="nm"><span>${esc(m.name)}</span><span class="avail">${av}</span></span>
-        <span class="px num">${price(m.price)}</span><span class="ch num ${m.change == null ? '' : m.change >= 0 ? 'pos' : 'neg'}">${m.change == null ? '' : pct(m.change)}</span></a>
+        <span class="px num">${price(m.tokenPrice ?? m.price)}</span><span class="ch num ${m.change == null ? '' : m.change >= 0 ? 'pos' : 'neg'}">${m.change == null ? '' : pct(m.change)}</span></a>
         <button type="button" class="mtoggle btn btn-quiet" data-sym="${esc(m.symbol)}" aria-expanded="false" aria-controls="pv-${esc(m.symbol)}">Chart and payoff</button>
         <div class="mrow-prev" id="pv-${esc(m.symbol)}" hidden></div></div>`;
     })
@@ -406,12 +432,12 @@ function renderYield() {
   const r = tenPct();
   const giant = $('#giant');
   if (!r) {
-    giant.innerHTML = `<span class="meta" style="font-size:0.35em">${st.chainErr ? 'Desk quotes unavailable' : 'Loading the desk price'}</span>`;
+    giant.innerHTML = `<span class="meta" style="font-size:0.35em">${st.chainErr === 'noexp' ? 'No expiry is open right now' : st.chainErr ? 'Desk quotes unavailable' : 'Loading the desk price'}</span>`;
     $('#formula').textContent = '';
   } else {
     const p = keep(r.call.bid, q);
     giant.innerHTML = `<span class="num">${usdc(p, 'down')}</span><span class="unit">USDC</span>`;
-    $('#formula').textContent = `The desk's bid for the ${fmtStrike(r.strike)} call, ${otm(r.strike, st.chain.spot)} out of the money, expiring ${dateET(st.exp)}, from its price at ${timeUTC(st.chain.ts)}, times your amount, minus the ${(fee() * 100).toFixed(0)}% fee. This is indicative; Earn gets a firm price for the size you sell.`;
+    $('#formula').textContent = `The desk's bid for the ${fmtStrike(r.strike)} call, ${otm(r.strike, st.chain.spot)} out of the money, expiring ${dateET(st.exp)}, ${st.chain.ts ? `from its price at ${timeUTC(st.chain.ts)}, ` : ''}times your amount, minus the ${fee() == null ? 'desk' : (fee() * 100).toFixed(0) + '%'} fee. This is indicative; Earn gets a firm price for the size you sell.`;
   }
   const L = st.limits;
   if (!L) {
@@ -447,6 +473,9 @@ $('#whereList').addEventListener('click', (e) => {
 
 /* ---------------- 7. receipts ---------------- */
 
+// GET /api/receipts rows: { position, market, action, strike, size, expiry, premium, fee, state, tx: { fill, close, exercise, settle, collect } }
+const RC_OUT = { Settled: 'Exercised and settled', Expired: 'Expired, collateral returned', Closed: 'Closed early' };
+const RC_STEPS = [['fill', 'Fill'], ['close', 'Close'], ['exercise', 'Exercise'], ['settle', 'Settle'], ['collect', 'Collect']];
 function renderReceipts() {
   const list = st.receipts || [];
   $('#receipts').hidden = !list.length;
@@ -456,8 +485,8 @@ function renderReceipts() {
     list
       .slice(0, 6)
       .map(
-        (r) => `<article class="tile"><h3>${esc(r.title || r.market || 'Option')}</h3>${r.outcome ? `<p class="muted">${esc(r.outcome)}</p>` : ''}
-        <ol>${(r.steps || []).map((s) => `<li>${s.sig ? `<a class="link" href="${txUrl(s.sig)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)} <span class="meta">${esc(dateET(Number(s.ts)))}</span></li>`).join('')}</ol></article>`,
+        (r) => `<article class="tile"><h3>${esc(r.market)} ${fmtStrike(Number(r.strike))} ${/Call$/.test(r.action) ? 'call' : 'put'}</h3><p class="muted">${esc(RC_OUT[r.state] || r.state)}, expiry ${esc(dateET(Number(r.expiry)))}</p>
+        <ol>${RC_STEPS.filter(([k]) => r.tx?.[k]).map(([k, label]) => `<li><a class="link" href="${txUrl(r.tx[k])}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ol></article>`,
       )
       .join('') +
     `<div class="tile"><p class="meta">Built with</p><p class="names"><span>Solana</span><span>Token-2022</span><span>xStocks</span><span>Jupiter</span><span>Phoenix</span><span>Solflare</span></p></div>`;
@@ -509,7 +538,7 @@ async function renderAddrs() {
 async function loadSession() {
   try {
     st.session = await api.session();
-    if (st.session.ts) setClockOffset(st.session.ts - Math.floor(Date.now() / 1000));
+    if (st.session.now) setClockOffset(st.session.now - Math.floor(Date.now() / 1000));
   } catch {
     st.session = null;
   }
@@ -542,11 +571,12 @@ async function loadExpiries() {
 async function loadHeroChain() {
   if (!st.exp) await loadExpiries();
   if (!st.exp) {
-    st.chainErr = true;
+    // expiries loaded but empty: the pool's week ended and the roll has not opened the next one
+    st.chainErr = st.expiries ? 'noexp' : true;
     st.chain = null;
   } else {
     try {
-      st.chain = await api.chain({ market: SYM, expiry: st.exp, size: SIZE, kind: 'call' });
+      st.chain = adapt(await api.chain({ market: SYM, expiry: st.exp, size: SIZE.toFixed(2) }));
       st.chainErr = false;
     } catch {
       st.chainErr = true;
@@ -563,8 +593,8 @@ async function loadKamino() {
   try {
     st.kamino = await api.kamino();
     st.kaminoErr = false;
-  } catch {
-    st.kaminoErr = true;
+  } catch (e) {
+    st.kaminoErr = e.status === 503 ? 'off' : true;
   }
   renderHolding();
 }
@@ -577,6 +607,7 @@ async function loadReceipts() {
 async function loadChainState() {
   try {
     st.core = await loadCore();
+    fillWindow(st.core?.config);
   } catch {
     /* Solana unreachable: the sections say "reading" until it answers */
   }
@@ -590,7 +621,7 @@ async function loadChainState() {
     }
   }
   if (!st.limits) {
-    const l = await api.limits(SYM).catch(() => null);
+    const l = (await api.limits(SYM).catch(() => null))?.market;
     if (l?.minSize != null && l?.maxSize != null) st.limits = { min: l.minSize, max: l.maxSize };
   }
   renderWhere();

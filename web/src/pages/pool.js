@@ -12,7 +12,6 @@ import { poolDepositIx, poolRequestWithdrawIx, poolClaimIx, epochRecordFor, crea
 import { ensureRisk } from '../lib/risk.js';
 import { $, $$, txToast, reducedMotion } from '../lib/ui.js';
 import { usdc, usdc4, signedUsdc, tokens, pct, share, dateET, timeET, dateTimeET, now, esc, fromRaw, toRaw } from '../lib/format.js';
-import { txUrl } from '../lib/env.js';
 
 mountShell();
 shell.setMetric('', '');
@@ -23,7 +22,7 @@ const pool = () => st.core?.pool;
 const cfg = () => st.core?.config;
 const u6 = (x) => fromRaw(x ?? 0n, 6);
 const view = () => (st.member && pool() ? memberView(st.member, pool(), st.memberEpoch) : null);
-const rolling = () => !!(pool() && now() >= pool().epochEndTs) || !!st.est?.rolling;
+const rolling = () => !!(pool() && now() >= pool().epochEndTs);
 
 /* ---------------- limits ---------------- */
 
@@ -88,11 +87,10 @@ function renderStats() {
     return;
   }
   const sp = p.sharePriceE12 > 0n ? Number(p.sharePriceE12) / 1e12 : null;
-  const juniorTx = st.est?.juniorTx;
   el.innerHTML = [
     stat('NAV per share', sp == null ? '—' : usdc4(sp), sp == null ? '' : 'USDC'),
     stat('Pool NAV', usdc(u6(p.navStart)), 'USDC', 'at the last roll'),
-    stat('Team first-loss', usdc(u6(p.juniorNav)), 'USDC', juniorTx ? `<a class="link" href="${txUrl(juniorTx)}" target="_blank" rel="noopener">Deposit transaction</a>` : 'junior tranche'),
+    stat('Team first-loss', usdc(u6(p.juniorNav)), 'USDC', 'junior tranche'),
     stat('Open positions', String(p.openPositions), '', `${p.totalPositions} in total`),
   ].join('');
   $('#firstLoss').innerHTML = `Losses hit the team's ${esc(usdc(u6(p.juniorNav)))} USDC first. <a class="link" href="/docs#pool">Read the pool rules</a>.`;
@@ -151,16 +149,29 @@ function renderSoFar() {
     return;
   }
   const inn = u6(p.premiumInEpoch), paid = u6(p.premiumPaidEpoch), fees = u6(p.feesInEpoch);
-  const open = st.est?.estimate?.openValue;
+  // the desk's estimate (GET /api/pool thisEpoch.estimate): everything the pool owns, marked to
+  // Jupiter prices and the desk model, minus NAV at the last roll. Only for the epoch it describes.
+  const e = st.est && st.est.epoch === p.epoch ? st.est.thisEpoch?.estimate : null;
   const U = ' <span class="meta">USDC</span>';
+  const n = (x) => (x == null || !isFinite(Number(x)) ? null : Number(x));
   const rows = [
     ['Premiums received', signedUsdc(inn) + U],
     ['Premiums paid', signedUsdc(-paid) + U],
     ['Vita fees swept in', signedUsdc(fees) + U],
-    ['Open option value (model)', open == null ? (st.estErr ? 'Desk offline' : '—') : signedUsdc(Number(open)) + U],
-    ['Result so far', open == null ? `${signedUsdc(inn - paid + fees)}${U} <span class="meta">before open options</span>` : signedUsdc(inn - paid + fees + Number(open)) + U],
   ];
-  el.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('');
+  if (e) {
+    rows.push(
+      ['Open options at model value', signedUsdc(n(e.openOptionValueModel) ?? 0) + U],
+      ['xStock inventory at market', usdc(n(e.inventoryValue) ?? 0) + U],
+      ['Collateral the pool locked', usdc(n(e.collateralInVaults) ?? 0) + U],
+      ['Exercised, still to settle', usdc(n(e.exercisedToReceive) ?? 0) + U],
+      ['Result so far (estimate)', signedUsdc(n(e.resultSoFar) ?? 0) + U],
+    );
+  } else {
+    rows.push(['Result so far', `${signedUsdc(inn - paid + fees)}${U} <span class="meta">${st.estErr ? 'premiums and fees only: the desk estimate is unavailable' : 'premiums and fees only'}</span>`]);
+  }
+  el.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('') +
+    (e ? `<p class="meta">Estimate until the roll: NAV now ${esc(usdc(n(e.navNow) ?? 0))} USDC against ${esc(usdc(u6(p.navStart)))} USDC at the last roll. Prices from Jupiter, open options at the desk model mark.${n(e.positionsWithoutPrice) ? ` ${n(e.positionsWithoutPrice)} positions have no price yet and are left out.` : ''}</p>` : '');
 }
 
 function meter(label, used, cap, unit, fmt = usdc) {
@@ -273,7 +284,7 @@ async function loadAll() {
   const p = pool();
   if (!p) return;
   const jobs = [
-    loadEpochs(Math.max(0, p.epoch - 12), p.epoch - 1).then((x) => (st.epochs = x)),
+    loadEpochs(Math.max(0, p.epoch - 52), p.epoch - 1).then((x) => (st.epochs = x)),
     loadAllMarkets().then(async (list) => {
       st.markets = list;
       const accs = await getAccounts(list.map((mk) => mk.poolVault));

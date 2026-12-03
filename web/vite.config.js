@@ -52,6 +52,6 @@ export default defineConfig(({ mode }) => {
       },
     },
     // without VITE_API_URL the dev server forwards /api to a desk server on this machine
-    server: env.VITE_API_URL ? {} : { proxy: { '/api': 'http://127.0.0.1:8787' } },
+    server: env.VITE_API_URL ? {} : { proxy: { '/api': 'http://127.0.0.1:8790' } },
   };
 });

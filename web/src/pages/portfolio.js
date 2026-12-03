@@ -6,6 +6,8 @@ import '../components.css';
 import '../app.css';
 import { mountShell, shell } from '../lib/shell.js';
 import { api } from '../lib/api.js';
+import { renderPerpsTab, renderSpotTab } from '../lib/perps.js';
+import '../p1.css';
 import * as W from '../lib/wallet.js';
 import { loadCore, loadPositions, loadBalances, loadMember, loadEpochs } from '../lib/chain.js';
 import { memberView } from '../lib/accounts.js';
@@ -59,10 +61,17 @@ function xstockValue() {
   for (const [mint, t] of st.bal.tokens) {
     const m = shell.marketByMint(mint);
     if (!m || t.raw === 0n) continue;
-    if (m.price == null) return null;
-    x += fromRaw(t.raw, 8) * m.price;
+    if (m.tokenPrice == null) return null;
+    x += fromRaw(t.raw, 8) * m.tokenPrice; // token units x price of 1.0 token unit
   }
   return x;
+}
+
+/** The desk's model value of a live option from the user's side: + when the user holds it, − when the user wrote it. */
+function sideValue(p) {
+  const e = st.enrich.get(p.address);
+  if (!e || e.modelValue == null) return null;
+  return p.userHolds ? e.modelValue : -e.modelValue;
 }
 
 function summary() {
@@ -78,13 +87,13 @@ function summary() {
     vals.push(v);
   };
   add('USDC', st.bal ? fromRaw(st.bal.usdc, 6) : null, 'USDC in your wallet, read from Solana');
-  add('xStocks', xstockValue(), 'Your xStocks times the Jupiter price per token');
+  add('xStocks', xstockValue(), 'Your xStocks in token units times the Jupiter price of one token unit');
   const live = (st.positions || []).filter(P.isLive);
-  const mv = live.map((p) => st.enrich.get(p.address)?.modelValue).filter((v) => v != null);
+  const mv = live.map((p) => sideValue(p)).filter((v) => v != null);
   add('Options', !st.positions ? null : live.length === 0 ? 0 : mv.length === live.length ? mv.reduce((a, c) => a + Number(c), 0) : null, 'Model value from the desk bot, from your side of each option');
   const v = st.member && shell.core?.pool ? memberView(st.member, shell.core.pool, st.memberEpoch) : null;
   add('Pool', v ? fromRaw(v.valueAtLastRoll + v.pendingDeposit + v.claimable, 6) : st.member === null ? 0 : null, 'Pool shares at the last roll share price, plus pending and claimable USDC');
-  out.push(`<div class="stat" title="Perps on Phoenix are not built yet"><div class="k">Perps equity</div><div class="v meta">Not built yet</div></div>`);
+  out.push(`<div class="stat" title="Phoenix account values are not added to the total: their response shape is not verified"><div class="k">Perps</div><div class="v meta">See the Perps tab</div></div>`);
   out.push(`<div class="stat" title="Jupiter Lend deposits are not built yet"><div class="k">Cash</div><div class="v meta">Not built yet</div></div>`);
   const known = vals.filter((x) => x != null);
   const total = known.reduce((a, c) => a + c, 0);
@@ -101,7 +110,7 @@ function cardText(p) {
   const s = symOf(p);
   const name = P.title(p, mk(p)).slice(s.length + 1); // "$165 Call"
   const sz = `${tokens(P.sizeTokens(p))} ${s}`;
-  const itm = P.itmPct(p, mk(p)?.price);
+  const itm = st.enrich.get(p.address)?.itmPct ?? P.itmPct(p, mk(p)?.tokenPrice);
   const itmTxt = itm == null ? '' : itm >= 0 ? ` In the money by ${itm.toFixed(1)}%.` : ` Out of the money by ${Math.abs(itm).toFixed(1)}%.`;
   const we = P.windowEnd(p, cfg());
   const win = cfg()?.exerciseWindowS ?? 3600;
@@ -168,7 +177,7 @@ function optionsPane() {
   const rows = live.map((p) => {
     const prem = p.userHolds ? -fromRaw(p.premium, 6) : fromRaw(p.premium - p.fee, 6);
     const vault = p.isCall ? p.tokenVault : p.usdcVault;
-    const mv = st.enrich.get(p.address)?.modelValue;
+    const mv = sideValue(p);
     const cd = p.state === 0 && now() < p.expiryTs ? `<span class="meta">${esc(left(p.expiryTs - now()))}</span>` : '';
     return `<tr data-row="${p.address}">
       <td class="id">${esc(P.title(p, mk(p)))}, ${P.verb(p)}</td>
@@ -191,13 +200,16 @@ function spotPane() {
   const body = rows
     .map((r) => {
       const raw = fromRaw(r.raw, 8);
-      return `<tr><td class="id">${esc(r.m.symbol)}</td><td class="r num">${tokens(raw * (r.m.multiplier || 1))}</td><td class="r num">${multiplier(r.m.multiplier)}</td>
-      <td class="r num">${r.m.price == null ? '<span class="meta">—</span>' : `${usdc(raw * r.m.price)} USDC`}</td>
+      const mult = r.m.multiplier;
+      return `<tr><td class="id">${esc(r.m.symbol)}</td><td class="r num">${tokens(raw)}</td>
+      <td class="r num">${mult == null ? '<span class="meta">Multiplier not read</span>' : `${tokens(raw * mult)} <span class="meta">×${mult.toFixed(4)}</span>`}</td>
+      <td class="r num">${r.m.tokenPrice == null ? '<span class="meta">No price</span>' : `${usdc(raw * r.m.tokenPrice)} USDC`}</td>
       <td><div class="actions-cell"><a class="btn btn-secondary btn-sm" href="/earn?market=${encodeURIComponent(r.m.symbol)}&amp;kind=call">Sell a call</a></div></td></tr>`;
     })
     .join('');
-  return `<table class="t"><thead><tr><th scope="col">Token</th><th scope="col" class="r">Amount</th><th scope="col" class="r">Multiplier</th><th scope="col" class="r">Value</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${body}</tbody></table>
-    <p class="field-note">Amount is what your wallet shows, including the dividend multiplier. Average entry needs trades made through Vita Spot, which is not built yet.</p>`;
+  return `<table class="t"><thead><tr><th scope="col">Token</th><th scope="col" class="r">Token units</th><th scope="col" class="r">Wallet shows</th><th scope="col" class="r">Value</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${body}</tbody></table>
+    <p class="field-note">Vita counts token units. Wallets multiply them by the issuer's dividend multiplier, so they show a slightly larger amount for the same tokens.</p>
+    <div id="spotStatus" class="spot-status"></div>`;
 }
 
 function poolPane() {
@@ -215,16 +227,13 @@ function historyRows() {
   const out = [];
   for (const p of st.positions || []) {
     const name = P.title(p, mk(p));
-    const ev = st.enrich.get(p.address)?.events;
-    if (Array.isArray(ev) && ev.length) {
-      for (const e of ev) out.push({ ts: Number(e.ts), what: String(e.label || e.kind || ''), name, usd: e.usdc != null ? Number(e.usdc) : null, sig: e.sig, addr: p.address });
-      continue;
-    }
+    // signatures come from the desk's indexer (GET /api/positions tx); times from the position account
+    const tx = st.enrich.get(p.address)?.tx || {};
     const kind = p.isCall ? 'call' : 'put';
-    out.push({ ts: p.openedTs, what: p.userHolds ? `Bought a ${kind}` : `Sold a ${kind}`, name, usd: p.userHolds ? -fromRaw(p.premium, 6) : fromRaw(p.premium - p.fee, 6), addr: p.address });
-    if (p.exercisedTs > 0) out.push({ ts: p.exercisedTs, what: 'Exercised', name, usd: null, addr: p.address });
-    const end = { 2: 'Settled', 3: 'Expired, collateral returned', 4: 'Closed early' }[p.state];
-    if (p.closedTs > 0 && end) out.push({ ts: p.closedTs, what: end, name, usd: null, addr: p.address });
+    out.push({ ts: p.openedTs, what: p.userHolds ? `Bought a ${kind}` : `Sold a ${kind}`, name, usd: p.userHolds ? -fromRaw(p.premium, 6) : fromRaw(p.premium - p.fee, 6), sig: tx.fill, addr: p.address });
+    if (p.exercisedTs > 0) out.push({ ts: p.exercisedTs, what: 'Exercised', name, usd: null, sig: tx.exercise, addr: p.address });
+    const end = { 2: ['Settled', tx.settle], 3: ['Expired, collateral returned', tx.collect], 4: ['Closed early', tx.close] }[p.state];
+    if (p.closedTs > 0 && end) out.push({ ts: p.closedTs, what: end[0], name, usd: null, sig: end[1], addr: p.address });
   }
   return out.filter((r) => r.ts > 0).sort((a, b) => b.ts - a.ts);
 }
@@ -246,17 +255,34 @@ function historyPane() {
     ${st.enrich.size ? '' : '<p class="field-note">Times come from the position accounts. Transaction links appear when the desk server answers.</p>'}`;
 }
 
+let spotHtml = '';
 function renderPane() {
   const pane = $('#pane');
   pane.setAttribute('aria-labelledby', `tab-${st.tab}`);
   const notBuilt = (what, href) => emptyState(`${what} are not built yet.`, `<a class="btn btn-secondary" href="${href}">See what is planned</a>`);
+  if (st.tab === 'perps') {
+    // Phoenix account through the desk (lib/perps.js); renders its own loading and empty states
+    if (!W.address()) pane.innerHTML = emptyState('Connect a wallet to see your perps on Phoenix.');
+    else if (pane.dataset.perpsFor !== W.address()) {
+      pane.dataset.perpsFor = W.address();
+      pane.innerHTML = loadingRow(80);
+      renderPerpsTab(pane, W.address()).catch(() => (pane.innerHTML = emptyState("Can't read Phoenix through the desk right now.")));
+    }
+    return;
+  }
+  delete pane.dataset.perpsFor;
   pane.innerHTML =
     st.tab === 'options' ? optionsPane()
     : st.tab === 'spot' ? spotPane()
     : st.tab === 'pool' ? poolPane()
     : st.tab === 'history' ? historyPane()
-    : st.tab === 'perps' ? notBuilt('Perps', '/perps')
     : notBuilt('Cash deposits', '/cash');
+  const ss = $('#spotStatus');
+  if (ss && W.address()) {
+    // the spot status is one GET /api/health per page view, not one per refresh
+    if (spotHtml) ss.innerHTML = spotHtml;
+    else renderSpotTab(ss, W.address()).then(() => (spotHtml = ss.innerHTML), () => {});
+  }
 }
 
 function render() {
@@ -291,7 +317,7 @@ async function load() {
     st.memberEpoch = (await loadEpochs(st.member.pendingEpoch, st.member.pendingEpoch).catch(() => []))[0] || null;
   }
   st.enrich = new Map();
-  if (enr.status === 'fulfilled') for (const e of enr.value) if (e?.address) st.enrich.set(e.address, e);
+  if (enr.status === 'fulfilled') for (const e of enr.value) if (e?.position) st.enrich.set(e.position, e);
   render();
 }
 
@@ -341,16 +367,17 @@ async function runAction(kind, p, btn) {
 
 function startClose(p, btn) {
   const holds = p.userHolds;
-  const feeBps = () => cfg()?.feeBps ?? 500;
+  const feeBps = () => cfg()?.feeBps ?? null;
   const flow = quoteFlow({
     button: btn,
     kind: 'close',
     ticker: () => symOf(p),
     idle: () => ({ text: 'Close' }),
-    request: () => ({ market: mk(p)?.symbol, action: ACTION.Close, side: 'close', position: p.address, size: P.sizeTokens(p), sizeRaw: String(p.sizeRaw), expiry: p.expiryTs }),
+    // the desk reads strike, size and expiry from the position account itself (server/src/quotes.ts closeQuote)
+    request: () => ({ market: mk(p)?.symbol, action: 'close', position: p.address }),
     expect: () => ({ action: ACTION.Close, mint: p.mint, sizeRaw: p.sizeRaw, position: p.address }),
     // the user who bought gets the premium minus the fee; the user who sold pays it back
-    label: (q) => (holds ? `Close for ${usdc(fromRaw(q.premium - quoteFee(q.premium, feeBps()), 6), 'down')} USDC` : `Close, pay ${usdc(fromRaw(q.premium, 6), 'up')} USDC`),
+    label: (q) => (holds ? (feeBps() == null ? 'Close' : `Close for ${usdc(fromRaw(q.premium - quoteFee(q.premium, feeBps()), 6), 'down')} USDC`) : `Close, pay ${usdc(fromRaw(q.premium, 6), 'up')} USDC`),
     what: () => `Close ${P.title(p, mk(p))}`,
     onDone: () => {
       flows.delete(btn);

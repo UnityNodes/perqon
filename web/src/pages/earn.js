@@ -10,7 +10,7 @@ import { quoteFlow } from '../lib/quote.js';
 import { payoffSvg } from '../lib/payoff.js';
 import { calendarLink } from '../lib/ics.js';
 import { $, $$, rollText } from '../lib/ui.js';
-import { usdc, price, strike as fmtStrike, tokens, pct, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv } from '../lib/format.js';
+import { usdc, price, strike as fmtStrike, tokens, pct, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, volPct, multNote } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas, PROGRAMS, quoteFee } from '../lib/tx.js';
 import { accountUrl } from '../lib/env.js';
 
@@ -25,7 +25,8 @@ const st = {
   market: null,
   expiries: null,
   chain: null,
-  chainErr: false,
+  chainErr: null, // text of the reason when the chain could not be loaded
+  expInfo: null,
   limits: null,
   marketAcc: null,
   bal: null,
@@ -35,36 +36,42 @@ const st = {
 const m = () => st.market;
 const sym = () => m()?.symbol || 'xStock';
 const tick = () => m()?.ticker || 'the stock';
-const feeBps = () => shell.core?.config?.feeBps ?? 500;
+// fee bps: the on-chain Config first, then what the desk reports; null until one of them loads
+const feeBps = () => shell.core?.config?.feeBps ?? st.chain?.feeBps ?? st.limits?.pool.feeBps ?? null;
 const mult = () => st.chain?.multiplier || m()?.multiplier || 1;
-const spot = () => st.chain?.spot ?? m()?.stockPrice ?? (m()?.price ? m().price / mult() : null);
-const tokenPrice = () => m()?.price ?? (spot() ? spot() * mult() : null);
+// spot per share (strikes are per share); tokenPrice per 1.0 token unit (= share price x multiplier)
+const spot = () => st.chain?.sharePrice ?? m()?.price ?? null;
+const tokenPrice = () => st.chain?.tokenPrice ?? m()?.tokenPrice ?? null;
 const sizeRaw = () => toRaw(st.sizeText, 8);
 const size = () => (sizeRaw() == null ? null : Number(sizeRaw()) / 1e8);
-const winS = () => shell.core?.config?.exerciseWindowS ?? 3600;
+const winS = () => shell.core?.config?.exerciseWindowS ?? shell.session?.exerciseWindowS ?? null;
 
 function strikes() {
   const c = st.chain;
   if (!c || !c.rows.length || !spot()) return [];
   const legOf = (r) => (st.kind === 'call' ? r.call : r.put);
-  const rows = c.rows.filter((r) => legOf(r) && legOf(r).bid != null);
+  const rows = c.rows.filter((r) => legOf(r));
   const s = spot();
   const pick = st.kind === 'call' ? rows.filter((r) => r.strike > s).slice(0, 5) : rows.filter((r) => r.strike < s).slice(-5).reverse();
   return pick.map((r) => ({ K: r.strike, leg: legOf(r) }));
 }
 const cur = () => strikes().find((x) => x.K === st.K) || null;
 
-/** Indicative USDC the seller keeps: bid x size minus the fee, rounded down. */
+/** Indicative USDC the seller keeps. The desk's own figure when the chain was priced at this
+ *  size; while a new size loads, bid x size minus the fee, rounded down. */
 const receiveFor = (leg) => {
   const sz = size();
   if (!leg || sz == null) return null;
+  if (st.chain?.size === sz && leg.receive != null) return leg.receive;
+  if (leg.bid == null || feeBps() == null) return null;
   return Math.floor(leg.bid * sz * (1 - feeBps() / 1e4) * 1e4 + 1e-9) / 1e4;
 };
 
 const sizeLimits = () => {
   const a = st.marketAcc;
   if (a) return { min: Number(a.minSizeRaw) / 1e8, max: Number(a.maxSizeRaw) / 1e8, src: 'chain' };
-  if (st.limits?.minSize != null) return { min: st.limits.minSize, max: st.limits.maxSize, src: 'api' };
+  const lm = st.limits?.market;
+  if (lm?.minSize != null) return { min: lm.minSize, max: lm.maxSize, src: 'api' };
   return null;
 };
 
@@ -76,6 +83,7 @@ const putLock = (K) => (size() == null ? null : K * mult() * size());
 function sizeError() {
   const raw = sizeRaw();
   if (raw == null || raw <= 0n) return 'Enter a size like 0.05.';
+  if (raw % 1_000_000n !== 0n) return 'Size goes in steps of 0.01.';
   const lim = sizeLimits();
   const sz = Number(raw) / 1e8;
   if (lim && sz < lim.min - 1e-12) return `The desk's minimum is ${tokens(lim.min)} ${sym()}.`;
@@ -93,10 +101,11 @@ function sizeError() {
 }
 
 function dailyLimitError() {
-  const l = st.limits;
-  const r = receiveFor(cur()?.leg);
-  if (!l || l.premiumLimit24h == null || l.premium24h == null || r == null) return null;
-  if (l.premium24h + r > l.premiumLimit24h + 1e-9) return `You've reached today's limit of ${usdc(l.premiumLimit24h)} USDC in premiums. Resets at 00:00 UTC.`;
+  const w = st.limits?.wallet;
+  const prem = cur()?.leg && st.chain?.size === size() ? cur().leg.bidPremium : null;
+  if (!w || w.premium24hLeft == null || prem == null) return null;
+  if (prem > w.premium24hLeft + 1e-9)
+    return `The pool pays one wallet at most ${usdc(w.premium24hLimit)} USDC of premium over 24 hours. You have ${usdc(w.premium24hLeft, 'down')} USDC left.`;
   return null;
 }
 
@@ -105,10 +114,12 @@ function block() {
   if (c && !c.deployed) return 'Not live on mainnet yet';
   if (c?.config?.deskPaused) return 'Desk paused';
   if (!m()) return 'Quotes unavailable';
+  if (!m().options) return `No options on ${sym()}`;
   if (m().paused) return `${sym()} paused by the issuer`;
+  if (m().opt.enabledOnChain === false) return `${sym()} options are off on chain`;
   if (st.chainErr || !st.chain) return 'Quotes unavailable';
   if (!cur()) return 'Pick a strike';
-  if (cur().leg.full) return 'This strike is full';
+  if (!cur().leg.sell.ok) return cur().leg.sell.reason || 'The desk is not buying this strike';
   if (sizeError()) return 'Check the size';
   if (dailyLimitError()) return 'Daily limit reached';
   return null;
@@ -151,7 +162,8 @@ function renderBalance() {
       const href = m()?.mint ? `https://jup.ag/swap/USDC-${m().mint}` : 'https://jup.ag';
       el.innerHTML = `You don't hold ${esc(sym())}. <a class="link" href="${href}" target="_blank" rel="noopener">Buy on Jupiter</a>`;
     } else {
-      el.textContent = `You hold ${tokens(fromRaw(raw, 8) * mult())} ${sym()}`;
+      const note = multNote(raw, mult(), sym());
+      el.innerHTML = `You hold ${esc(tokens(fromRaw(raw, 8)))} ${esc(sym())}${note ? `<span class="meta mult-note">${esc(note)}</span>` : ''}`;
     }
   } else {
     el.textContent = `You have ${usdc(fromRaw(st.bal.usdc, 6), 'down')} USDC`;
@@ -165,7 +177,12 @@ function renderExpiries() {
     return;
   }
   if (!st.expiries.length) {
-    el.innerHTML = '<span class="meta">No expiries open right now.</span>';
+    const end = st.expInfo?.epochEnd;
+    el.innerHTML = `<span class="meta">${
+      end && end <= now()
+        ? `No expiries open right now. The pool's week ended ${esc(dateTimeET(end))}; new expiries open after the roll.`
+        : 'No expiries open right now. Expiries open inside the current pool week only.'
+    }</span>`;
     return;
   }
   const t = now();
@@ -192,7 +209,7 @@ function renderStrikes() {
   const el = $('#strikes');
   const note = $('#strikeNote');
   if (st.chainErr) {
-    el.innerHTML = '<span class="meta">Desk quotes are unavailable right now.</span>';
+    el.innerHTML = `<span class="meta">${esc(st.chainErr)}</span>`;
     note.hidden = true;
     return;
   }
@@ -205,20 +222,24 @@ function renderStrikes() {
     el.innerHTML = '<span class="meta">No strikes quoted for this expiry.</span>';
     return;
   }
-  if (!list.some((x) => x.K === st.K)) st.K = (list.find((x) => !x.leg.full) || list[0]).K;
+  if (!list.some((x) => x.K === st.K)) st.K = (list.find((x) => x.leg.sell.ok) || list[0]).K;
   const s = spot();
   el.innerHTML = list
     .map((x) => {
       const d = (x.K / s - 1) * 100;
       const r = receiveFor(x.leg);
-      return `<button type="button" class="chip" data-k="${x.K}" aria-pressed="${x.K === st.K}" ${x.leg.full ? `disabled title="The pool's limit for this strike is full."` : ''}>
+      const off = !x.leg.sell.ok;
+      const why = x.leg.sell.reason || 'The desk is not buying this strike.';
+      return `<button type="button" class="chip${off ? ' chip-off' : ''}" data-k="${x.K}" aria-pressed="${x.K === st.K}" ${off ? `disabled title="${esc(why)}"` : ''}>
         <span class="top"><span>${fmtStrike(x.K)}</span><span class="sub">${pct(d)}</span></span>
-        <span class="prem num">${x.leg.full ? 'Full' : r == null ? '—' : usdc(r, 'down')}</span></button>`;
+        <span class="prem${off ? ' why' : ' num'}">${off ? esc(why) : r == null ? 'No price' : usdc(r, 'down')}</span></button>`;
     })
     .join('');
   const parts = [];
   if (st.chain.pricedOffClose) parts.push("Weekend: priced off Friday's close.");
-  parts.push(`Premium for ${size() == null ? 'this size' : tokens(size()) + ' ' + sym()}, after the ${feeBps() / 100}% fee.`);
+  if (st.chain.widenedForStaleness) parts.push('The price feed is late, so the spread is wider.');
+  parts.push(`Premium for ${size() == null ? 'this size' : tokens(size()) + ' ' + sym()}${feeBps() == null ? '' : `, after the ${feeBps() / 100}% fee`}.`);
+  if (st.chain.ivBid != null) parts.push(`The pool buys at ${volPct(st.chain.ivBid)} volatility.`);
   note.textContent = parts.join(' ');
   note.hidden = false;
 }
@@ -229,13 +250,14 @@ function renderReceive() {
   const r = st.firm ? st.firm.receive : receiveFor(c?.leg);
   rollText($('#recv'), r == null ? '—' : usdc(r, 'down'));
   $('#recvLbl').textContent = st.firm ? 'You receive (firm price)' : 'You receive';
-  $('#feeLine').textContent = `Fee ${feeBps() / 100}% of the premium is included.`;
+  const vol = st.chain?.ivBid != null ? ` Priced with Black-Scholes at ${volPct(st.chain.ivBid)} volatility, the vol the pool buys at.` : '';
+  $('#feeLine').textContent = (feeBps() == null ? 'Fee: the program config has not loaded yet.' : `Fee ${feeBps() / 100}% of the premium is included.`) + vol;
   if (!c || !e || size() == null) {
     $('#lockLine').textContent = '';
     $('#yieldLine').textContent = '';
     return;
   }
-  const until = dateTimeET(e + winS());
+  const until = winS() != null ? dateTimeET(e + winS()) : `the exercise window after ${dateTimeET(e)}`;
   const lockTxt = st.kind === 'call' ? `${tokens(size())} ${sym()}` : `${usdc(putLock(c.K), 'up')} USDC`;
   $('#lockLine').textContent = `Locked: ${lockTxt} in its own vault until ${until}.`;
   const lockedValue = st.kind === 'call' ? (tokenPrice() || 0) * size() : putLock(c.K);
@@ -301,8 +323,9 @@ async function loadMarket() {
   st.chain = null;
   st.chainErr = false;
   render();
-  const [ex, lim, accs] = await Promise.allSettled([api.expiries(mk.symbol), api.limits(mk.symbol, W.address()), loadMarkets([mk.mint])]);
-  st.expiries = ex.status === 'fulfilled' ? ex.value : null;
+  const [ex, lim, accs] = await Promise.allSettled([api.expiryInfo(mk.symbol), api.limits(mk.symbol, W.address()), loadMarkets([mk.mint])]);
+  st.expInfo = ex.status === 'fulfilled' ? ex.value : null;
+  st.expiries = st.expInfo ? st.expInfo.expiries : null;
   st.limits = lim.status === 'fulfilled' ? lim.value : null;
   st.marketAcc = accs.status === 'fulfilled' ? accs.value.get(mk.mint) : null;
   if (st.expiries && !st.expiries.some((e) => e.ts === st.exp)) st.exp = st.expiries[0]?.ts ?? null;
@@ -312,16 +335,18 @@ async function loadMarket() {
 async function loadChain() {
   const mk = m();
   if (!mk || !st.exp) {
-    st.chainErr = !st.expiries;
+    st.chain = null;
+    st.chainErr = st.expiries ? null : shell.deskReachable === false ? 'Desk quotes are unavailable right now.' : null;
     render();
     return;
   }
+  const sz = size();
   try {
-    st.chain = await api.chain({ market: mk.symbol, expiry: st.exp, size: size() ?? undefined, kind: st.kind });
-    st.chainErr = false;
-  } catch {
+    st.chain = await api.chain({ market: mk.symbol, expiry: st.exp, size: sz != null && sz > 0 && !sizeError()?.startsWith('Size goes') ? sz.toFixed(2) : undefined });
+    st.chainErr = null;
+  } catch (e) {
     st.chain = null;
-    st.chainErr = true;
+    st.chainErr = e.unreachable ? 'Desk quotes are unavailable right now.' : e.message;
   }
   render();
 }
@@ -343,6 +368,9 @@ async function loadBal() {
 
 /* ---------------- firm quote ---------------- */
 
+/** What the seller keeps from a signed quote: premium minus the program's fee (on-chain fee bps), else the desk's figure. */
+const firmReceive = (q, resp) => (feeBps() != null ? fromRaw(q.premium - quoteFee(q.premium, feeBps()), 6) : Number(resp?.receive));
+
 const flow = quoteFlow({
   button: $('#cta'),
   kind: 'fill',
@@ -354,13 +382,13 @@ const flow = quoteFlow({
   request: () => {
     const b = block();
     if (b) throw new Error(b);
-    return { market: sym(), action: st.kind === 'call' ? ACTION.UserSellsCall : ACTION.UserSellsPut, strike: st.K, expiry: st.exp, size: size(), sizeRaw: String(sizeRaw()) };
+    return { market: sym(), action: st.kind === 'call' ? 'sell_call' : 'sell_put', strike: st.K, expiry: st.exp, size: size().toFixed(2) };
   },
   expect: () => ({ action: st.kind === 'call' ? ACTION.UserSellsCall : ACTION.UserSellsPut, mint: m().mint, sizeRaw: sizeRaw() }),
-  label: (q) => `Sell for ${usdc(fromRaw(q.premium - quoteFee(q.premium, feeBps()), 6), 'down')} USDC`,
+  label: (q, resp) => `Sell for ${usdc(firmReceive(q, resp), 'down')} USDC`,
   what: () => `Sell ${tokens(size())} ${sym()} ${fmtStrike(st.K)} ${st.kind === 'call' ? 'Call' : 'Put'}`,
-  async onQuote(q) {
-    const receive = fromRaw(q.premium - quoteFee(q.premium, feeBps()), 6);
+  async onQuote(q, resp) {
+    const receive = firmReceive(q, resp);
     const pos = (await pdas.position(q.quoteId)).address;
     const vault = st.kind === 'call' ? await tokenAta(pos, q.mint) : await usdcAta(pos);
     st.firm = { receive, vault, expiry: q.expiryTs };
@@ -377,15 +405,15 @@ const flow = quoteFlow({
     $('#firm').hidden = true;
     renderReceive();
   },
-  async onDone(sig, q) {
-    const receive = fromRaw(q.premium - quoteFee(q.premium, feeBps()), 6);
+  async onDone(sig, q, resp) {
+    const receive = firmReceive(q, resp);
     const pos = (await pdas.position(q.quoteId)).address;
     const vault = st.kind === 'call' ? await tokenAta(pos, q.mint) : await usdcAta(pos);
     const held = st.kind === 'call' ? `${tokens(fromRaw(q.sizeRaw, 8))} ${sym()}` : `${usdc(fromRaw((q.strikePerToken * q.sizeRaw) / 100_000_000n, 6))} USDC`;
     const d = $('#done');
     d.innerHTML = `<h2>Sold. ${usdc(receive, 'down')} USDC is in your wallet.</h2>
-      <p>Vault <a class="addr" href="${accountUrl(vault)}" target="_blank" rel="noopener">${esc(short(vault, 3))}</a> holds ${esc(held)} until ${esc(dateTimeET(q.expiryTs + winS()))}.</p>
-      <div class="row"><a class="btn btn-secondary" href="/portfolio">View in Portfolio</a>${calendarLink({ expiryTs: q.expiryTs, windowS: winS(), what: `${sym()} ${fmtStrike(st.K)} ${st.kind === 'call' ? 'Call' : 'Put'}` })}</div>`;
+      <p>Vault <a class="addr" href="${accountUrl(vault)}" target="_blank" rel="noopener">${esc(short(vault, 3))}</a> holds ${esc(held)} until ${esc(winS() != null ? dateTimeET(q.expiryTs + winS()) : `the exercise window after ${dateTimeET(q.expiryTs)}`)}.</p>
+      <div class="row"><a class="btn btn-secondary" href="/portfolio">View in Portfolio</a>${calendarLink({ expiryTs: q.expiryTs, windowS: winS() ?? 1800, what: `${sym()} ${fmtStrike(st.K)} ${st.kind === 'call' ? 'Call' : 'Put'}` })}</div>`;
     d.hidden = false;
     d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     setTimeout(loadBal, 1500);

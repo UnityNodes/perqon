@@ -6,7 +6,7 @@ import '../docs.css';
 import { mountShell, shell } from '../lib/shell.js';
 import { loadCore } from '../lib/chain.js';
 import { PROGRAMS, USDC_MINT, usdcAta } from '../lib/tx.js';
-import { $, $$ } from '../lib/ui.js';
+import { $, $$, fillWindow } from '../lib/ui.js';
 import { esc, short } from '../lib/format.js';
 import { accountUrl } from '../lib/env.js';
 
@@ -22,6 +22,7 @@ async function contracts() {
   el.innerHTML = fixed.join('') + row('Program accounts', '<span class="skel" style="width:180px;height:14px"></span>');
   try {
     const c = await loadCore();
+    fillWindow(c.config);
     const vault = c.pool?.usdcVault || (await usdcAta(c.poolAddress));
     const rows = [...fixed, row('Config', link(c.configAddress)), row('Pool', link(c.poolAddress)), row('Pool USDC vault', link(vault))];
     if (c.config) rows.push(row('Quoter key', link(c.config.quoter)), row('Operator key', link(c.config.operator)), row('Admin key', link(c.config.admin)));

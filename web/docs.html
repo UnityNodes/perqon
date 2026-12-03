@@ -21,6 +21,7 @@
         <li><a href="#how">How an option works here</a></li>
         <li><a href="#vaults">Vaults and settlement</a></li>
         <li><a href="#token2022">Token-2022 safeguards</a></li>
+        <li><a href="#units">Token units</a></li>
         <li><a href="#pool">The pool</a></li>
         <li><a href="#perps">Perps through Phoenix</a></li>
         <li><a href="#fees">Fees</a></li>
@@ -46,9 +47,9 @@
         <ol class="doc-steps">
           <li>Until 2:45 PM ET you can close the position early at a new desk quote.</li>
           <li>At 3:00 PM ET (22:00 Kyiv) the option expires.</li>
-          <li>From 3:00 to 4:00 PM ET the holder can exercise. Nothing exercises for you: an option you bought and don't exercise in this hour expires worthless.</li>
+          <li>From 3:00 PM ET the holder can exercise, for <span data-win-len>30 minutes</span>, until <span data-win-end>3:30 PM ET</span>. Nothing exercises for you: an option you bought and don't exercise in this window expires worthless.</li>
           <li>For options the pool holds, the desk bot exercises when the option is at least 0.5% in the money.</li>
-          <li>After 4:00 PM ET the positions are settled or collected, and the pool can roll.</li>
+          <li>After the window the positions are settled or collected, and the pool can roll.</li>
         </ol>
         <p>Exercise moves real tokens. A call holder pays the strike in USDC and receives the xStock. A put holder delivers the xStock and receives the strike in USDC.</p>
         <h3>Strikes and the dividend multiplier</h3>
@@ -64,13 +65,13 @@
           <tbody>
             <tr><th scope="row">Fill</th><td>You, with a desk quote</td><td>The writer's collateral goes into the vault. The buyer pays the premium to the writer. When you are the writer, the pool pays the premium minus the 5% fee.</td></tr>
             <tr><th scope="row">Close</th><td>You, with a desk quote, until 2:45 PM ET</td><td>The pool buys or sells the option back at the quote, and the collateral returns to the writer.</td></tr>
-            <tr><th scope="row">Exercise</th><td>The holder, 3:00 to 4:00 PM ET</td><td>The holder puts the other leg into the vault: strike USDC for a call, xStock for a put.</td></tr>
+            <tr><th scope="row">Exercise</th><td>The holder, from 3:00 PM ET until <span data-win-end>3:30 PM ET</span></td><td>The holder puts the other leg into the vault: strike USDC for a call, xStock for a put.</td></tr>
             <tr><th scope="row">Settle</th><td>Anyone, after an exercise</td><td>The legs swap: the holder gets the collateral, the writer gets what the holder paid in.</td></tr>
             <tr><th scope="row">Collect</th><td>Anyone, after the window</td><td>An option nobody exercised: the collateral returns to the writer.</td></tr>
           </tbody>
         </table>
         <p>A vault pays out the smaller of what it recorded and what it really holds. If the issuer moved tokens out of a vault, the program pays what is there and logs the shortfall, so the position still closes.</p>
-        <p>You pay the rent for a position's accounts when you open it. The vault rent comes back to your wallet when the position is settled or collected. The desk's keeper calls Settle and Collect after 4:00 PM ET, but any wallet can.</p>
+        <p>You pay the rent for a position's accounts when you open it. The vault rent comes back to your wallet when the position is settled or collected. The desk's keeper calls Settle and Collect after the exercise window, but any wallet can.</p>
       </section>
 
       <section id="token2022" aria-labelledby="t22-h">
@@ -82,17 +83,24 @@
           <dt>Permanent delegate</dt>
           <dd>The issuer can move tokens out of any account, including Vita vaults. The program can't prevent this. It pays out what is really in a vault and does not make up the difference.</dd>
           <dt>Multiplier</dt>
-          <dd>Wallets show the token amount times the multiplier. The program records the multiplier when a position opens; the desk prices with it.</dd>
+          <dd>The issuer pays dividends by raising a multiplier instead of sending new tokens. Wallets show the token amount times the multiplier. The program records the multiplier when a position opens; the desk prices with it. See <a href="#units">token units</a>.</dd>
           <dt>Transfer hook</dt>
           <dd>If the issuer ever attaches a transfer hook program to a token, the program refuses new trades on it.</dd>
         </dl>
+      </section>
+
+      <section id="units" aria-labelledby="units-h">
+        <h2 id="units-h">Token units</h2>
+        <p>Vita counts xStocks in token units: the amount stored on chain divided by 10<sup>8</sup>. Your wallet shows the same tokens times the issuer's dividend multiplier, so it shows a little more. For example, 0.4121 token units with a multiplier of 1.0028 show as 0.4133 in a wallet.</p>
+        <p>Everything you type or read on Vita is in token units: your balance, Max, option sizes, what a vault locks and what settlement delivers. When the multiplier is not 1, the page shows the wallet's figure in a note under your balance.</p>
+        <p>Prices follow the same rule. Strikes are per share, as on any stock option. One token unit is worth the share price times the multiplier, so a $150 strike on a token with a multiplier of 1.0028 settles at 150.42 USDC per token unit. That is the strike per token the program stores.</p>
       </section>
 
       <section id="pool" aria-labelledby="pool-h">
         <h2 id="pool-h">The pool</h2>
         <p>One USDC pool takes the other side of every option. When you sell, the pool buys and pays the premium. When you buy, the pool writes the option and locks collateral in its vault. Anyone can deposit, within the limits below.</p>
         <h3>Epochs</h3>
-        <p>An epoch is one week. The pool rolls on Friday after 4:00 PM ET, once every option of the epoch has been settled or collected. The desk quotes only expiries inside the current epoch, so at the roll no option is open and the pool's value does not depend on the model.</p>
+        <p>An epoch is one week. The pool rolls on Friday after the exercise window, once every option of the epoch has been settled or collected. The desk quotes only expiries inside the current epoch, so at the roll no option is open and the pool's value does not depend on the model.</p>
         <ul class="kink-list">
           <li>Deposits are accepted any time. The USDC waits in a pending vault, takes no risk, and becomes shares at the roll.</li>
           <li>Withdrawals can be requested any time. The shares are redeemed at the roll, and the USDC becomes yours to claim.</li>
@@ -114,8 +122,8 @@
 
       <section id="perps" aria-labelledby="perps-h">
         <h2 id="perps-h">Perps through Phoenix</h2>
-        <p>Perps are not on this site yet. When they are, orders will go to Phoenix's order book and Phoenix will fill them. Your wallet signs every order, and Vita never holds your funds. Vita will add a 5 bps builder fee to each fill through Phoenix's builder code; on phoenix.trade you would pay Phoenix's own fee without it.</p>
-        <p>On weekends Phoenix lets perps move only within 5% of Friday's close until Sunday 8:00 PM ET, so Monday's open can jump.</p>
+        <p>The Perps page reads Phoenix's markets, candles and your Phoenix account through the desk. Placing orders opens once the Vita builder code is registered with Phoenix; until then the order ticket stays off. Orders go to Phoenix's order book and Phoenix fills them. Your wallet signs every order, and Vita never holds your funds. Once the builder code is registered, Vita adds a 5 bps fee to each fill; on phoenix.trade you would pay Phoenix's own fee without it.</p>
+        <p>On weekends Phoenix keeps perp prices inside a band around Friday's last price. The band depends on the market's maximum leverage (5% on a 20x market). Monday's open can jump past it.</p>
       </section>
 
       <section id="fees" aria-labelledby="fees-h">
@@ -125,7 +133,7 @@
           <tbody>
             <tr><th scope="row">Selling an option</th><td class="num">5% of the premium</td><td>Stays in the pool</td></tr>
             <tr><th scope="row">Buying an option</th><td>The spread in the price</td><td>The pool</td></tr>
-            <tr><th scope="row">Perps</th><td class="num">5 bps per fill</td><td>Vita's Phoenix builder account (not built yet)</td></tr>
+            <tr><th scope="row">Perps</th><td class="num">5 bps per fill</td><td>Vita's Phoenix builder account, once it is registered</td></tr>
             <tr><th scope="row">Spot</th><td class="num">0</td><td>No Vita fee</td></tr>
             <tr><th scope="row">Cash</th><td class="num">0</td><td>No Vita fee</td></tr>
           </tbody>
@@ -162,7 +170,7 @@
           <dt>Holder and writer</dt><dd>The holder bought the option and may exercise it. The writer sold it and locked the collateral.</dd>
           <dt>Covered call</dt><dd>A call you sell while your xStock is locked as collateral.</dd>
           <dt>Cash-secured put</dt><dd>A put you sell while USDC for the full strike is locked as collateral.</dd>
-          <dt>Exercise window</dt><dd>3:00 to 4:00 PM ET on the expiry day, the hour in which the holder can exercise.</dd>
+          <dt>Exercise window</dt><dd>The time after a 3:00 PM ET expiry in which the holder can exercise: <span data-win-len>30 minutes</span> on the live program, set by the admin between 30 minutes and 2 hours.</dd>
           <dt>Bell</dt><dd>The US market close at 4:00 PM ET.</dd>
           <dt>Vault</dt><dd>A token account owned by one position that holds its collateral.</dd>
           <dt>Firm quote</dt><dd>A price signed by the desk that the program accepts for 45 seconds.</dd>

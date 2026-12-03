@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Perps | Vita</title>
-<meta name="description" content="Perps on stocks through Phoenix with the Vita builder code.">
+<meta name="description" content="Long or short US stocks with leverage on Phoenix. You sign every order; Phoenix holds the margin.">
 <meta name="theme-color" content="#04120d">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,16 +14,99 @@
 <body>
 <!-- shell-start:perps -->
 <main id="main" tabindex="-1">
-  <section class="notyet">
-    <h1>Perps are not built yet</h1>
-    <p>This page will place long and short orders on Phoenix's order book. Phoenix fills them; Vita adds a 5 bps builder fee and never holds your funds.</p>
-    <p>It is the next part of the site we build. Options, Earn and the Pool have their pages already.</p>
-    <div class="row-links">
-      <a class="btn btn-primary" href="/options">Go to Options</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title" id="pTitle">Perps</h1>
+      <p class="page-sub">Long or short a stock with leverage. Phoenix runs the order book and holds your margin; you sign every order.</p>
     </div>
+    <div class="seg" id="mkts" role="group" aria-label="Market"></div>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <dl class="p1-stats" id="stats" aria-live="polite"></dl>
+
+  <div class="p1-grid">
+    <section class="chart-panel" aria-labelledby="chTitle">
+      <div class="head">
+        <h2 id="chTitle" class="panel-title">Price on Phoenix</h2>
+        <div class="tf"><div class="seg" id="tf" role="group" aria-label="Timeframe"></div></div>
+      </div>
+      <div id="chart"></div>
+      <p class="cap" id="chartCap">Perp trade prices from Phoenix. Drag the TP and SL lines to set them.</p>
+    </section>
+
+    <aside class="ticket" id="ticket" aria-label="Order ticket">
+      <div class="seg p1-seg" role="group" aria-label="Side" id="sideSeg">
+        <button type="button" data-side="long" aria-pressed="true">Long</button>
+        <button type="button" data-side="short" aria-pressed="false">Short</button>
+      </div>
+      <div class="seg p1-seg" role="group" aria-label="Order type" id="typeSeg">
+        <button type="button" data-type="market" aria-pressed="true">Market</button>
+        <button type="button" data-type="limit" aria-pressed="false">Limit</button>
+      </div>
+
+      <div>
+        <label class="lbl" for="size">Size</label>
+        <div class="field" id="sizeField">
+          <input id="size" type="text" inputmode="decimal" autocomplete="off" value="100" aria-describedby="sizeNote sizeErr">
+          <button type="button" class="p1-unit" id="unitBtn" aria-label="Switch size unit">USDC</button>
+        </div>
+        <p class="field-note" id="sizeNote"></p>
+        <p class="field-error" id="sizeErr" hidden></p>
+      </div>
+
+      <div id="limitRow" hidden>
+        <label class="lbl" for="limitPx">Limit price</label>
+        <div class="field">
+          <input id="limitPx" type="text" inputmode="decimal" autocomplete="off">
+          <span class="unit">USD</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="lbl" for="lev">Leverage</label>
+        <div class="p1-lev">
+          <input id="lev" type="range" min="1" max="20" step="1" value="5" aria-describedby="levNote">
+          <output class="num" id="levOut" for="lev">5×</output>
+        </div>
+        <p class="field-note" id="levNote"></p>
+      </div>
+
+      <div class="p1-tpsl">
+        <div>
+          <label class="lbl" for="tp">Take profit</label>
+          <div class="field"><input id="tp" type="text" inputmode="decimal" autocomplete="off" placeholder="Optional"><span class="unit">USD</span></div>
+        </div>
+        <div>
+          <label class="lbl" for="sl">Stop loss</label>
+          <div class="field"><input id="sl" type="text" inputmode="decimal" autocomplete="off" placeholder="Optional"><span class="unit">USD</span></div>
+        </div>
+      </div>
+      <p class="field-error" id="tpslErr" hidden></p>
+
+      <dl class="kv" id="sum"></dl>
+      <p class="field-note" id="feeLine"></p>
+      <button type="button" class="btn btn-primary btn-block" id="cta" disabled>Loading</button>
+      <p class="p1-off" id="offLine" hidden></p>
+    </aside>
+  </div>
+
+  <section class="p1-you" aria-labelledby="youTitle">
+    <h2 id="youTitle" class="section-title">Your perps</h2>
+    <p id="acct" class="meta"></p>
+    <div id="register" hidden></div>
+    <div class="tabs" role="tablist" aria-label="Your perps" id="ptabs">
+      <button type="button" class="tab" role="tab" id="pt-positions" aria-controls="ppane" aria-selected="true" data-tab="positions">Positions</button>
+      <button type="button" class="tab" role="tab" id="pt-orders" aria-controls="ppane" aria-selected="false" data-tab="orders" tabindex="-1">Orders</button>
+      <button type="button" class="tab" role="tab" id="pt-trades" aria-controls="ppane" aria-selected="false" data-tab="trades" tabindex="-1">Trades</button>
+      <button type="button" class="tab" role="tab" id="pt-funding" aria-controls="ppane" aria-selected="false" data-tab="funding" tabindex="-1">Funding</button>
+      <button type="button" class="tab" role="tab" id="pt-collateral" aria-controls="ppane" aria-selected="false" data-tab="collateral" tabindex="-1">Collateral</button>
+    </div>
+    <div id="ppane" role="tabpanel" aria-labelledby="pt-positions"></div>
   </section>
 </main>
 <!-- shell-end:perps -->
-<script type="module" src="/src/pages/stub.js"></script>
+<script type="module" src="/src/pages/perps.js"></script>
 </body>
 </html>

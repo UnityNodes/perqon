@@ -184,3 +184,16 @@ export function etTs(ts, hour, minute = 0) {
   }
   return guess + 5 * 3600;
 }
+
+/** Volatility 0.9 -> "90%". */
+export const volPct = (x) => (bad(x) ? EMPTY : `${Math.round(x * 100)}%`);
+
+/**
+ * Vita counts xStocks in token units (raw / 1e8). Wallets multiply by the issuer's dividend
+ * multiplier, so the two differ once the multiplier is not 1. Returns the muted note, or ''.
+ */
+export function multNote(raw, mult, symbol) {
+  if (raw == null || bad(mult) || Math.abs(mult - 1) < 1e-9) return '';
+  const shown = fromRaw(raw, 8) * mult;
+  return `Your wallet shows ${tokens(shown)} ${symbol}. It applies the issuer's dividend multiplier (×${mult.toFixed(4)}); Vita counts token units.`;
+}

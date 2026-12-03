@@ -34,12 +34,17 @@ export const PROGRAMS = {
   instructionsSysvar: 'Sysvar1nstructions1111111111111111111111111',
   system: '11111111111111111111111111111111',
   computeBudget: 'ComputeBudget111111111111111111111111111111',
+  bpfLoader: 'BPFLoaderUpgradeab1e11111111111111111111111',
 };
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 export const USDC_DECIMALS = 6;
 export const XSTOCK_DECIMALS = 8;
 
 export const IX = {
+  InitConfig: 0,
+  SetConfig: 1,
+  SetMarket: 2,
+  SetDeskPaused: 3,
   Fill: 4,
   Close: 5,
   Exercise: 6,
@@ -50,6 +55,9 @@ export const IX = {
   PoolDeposit: 11,
   PoolRequestWithdraw: 12,
   PoolClaim: 13,
+  JuniorDeposit: 14,
+  JuniorWithdrawRequest: 15,
+  JuniorClaim: 16,
 };
 export const ACTION = { UserSellsCall: 0, UserSellsPut: 1, UserBuysCall: 2, UserBuysPut: 3, Close: 4 };
 export const QUOTE_SIZE = 190;
@@ -85,6 +93,8 @@ export const pdas = {
   position: (quoteId) => pda(['pos', Uint8Array.from(quoteId)]),
   member: (owner) => pda(['member', pk(owner)]),
   epoch: (n) => pda(['epoch', u32le(n)]),
+  /** ProgramData of the upgradeable program: seeds [program_id] under the BPF upgradeable loader. */
+  programData: () => pda([pk(PROGRAMS.vita)], PROGRAMS.bpfLoader),
 };
 
 /** Associated token account. xStocks live under Token-2022, USDC under SPL Token. */
@@ -418,6 +428,140 @@ export async function poolClaimIx({ owner, epochRecord }) {
   );
 }
 
+/* ------------------------------------------------------------------ admin instructions */
+
+/** Little-endian argument writer, same layout as server/src/program.ts Args. */
+class Args {
+  constructor(tag) {
+    this.parts = [Uint8Array.of(tag)];
+  }
+  num(n, f) {
+    const b = new Uint8Array(n);
+    f(new DataView(b.buffer));
+    this.parts.push(b);
+    return this;
+  }
+  u8(v) { return this.num(1, (d) => d.setUint8(0, Number(v))); }
+  u16(v) { return this.num(2, (d) => d.setUint16(0, Number(v), true)); }
+  u64(v) { return this.num(8, (d) => d.setBigUint64(0, toBig(v), true)); }
+  i64(v) { return this.num(8, (d) => d.setBigInt64(0, toBig(v), true)); }
+  pubkey(a) { this.parts.push(Uint8Array.from(pk(a))); return this; }
+  done() {
+    const out = new Uint8Array(this.parts.reduce((a, b) => a + b.length, 0));
+    let o = 0;
+    for (const b of this.parts) { out.set(b, o); o += b.length; }
+    return out;
+  }
+}
+
+/** Bounds the program enforces (program/src/admin.rs set_config, init_config, set_market). */
+export const ADMIN_BOUNDS = {
+  feeBps: [0, 1000],
+  lockedBps: [0, 10000],
+  premiumBudgetBps: [0, 10000],
+  strikeCapBps: [0, 10000],
+  seniorRatio: [1, 20],
+  exerciseWindowS: [1800, 7200],
+  minTenorS: [300, 86400],
+  closeCutoffS: [0, 86400],
+  pauseGraceS: [3600, 604800],
+};
+
+/** InitConfig (0): 9 accounts, the 9th is the ProgramData account whose upgrade authority must sign as admin. */
+export async function initConfigIx({ admin, quoter, operator, feeBps, epochEndTs }) {
+  const [config, pool, programData] = await Promise.all([pdas.config(), pdas.pool(), pdas.programData()]);
+  const poolUsdc = await usdcAta(pool.address);
+  return vitaIx(
+    [
+      meta(admin, R.WRITABLE_SIGNER),
+      meta(config.address, R.WRITABLE),
+      meta(pool.address, R.WRITABLE),
+      meta(USDC_MINT, R.READONLY),
+      meta(poolUsdc, R.WRITABLE),
+      meta(PROGRAMS.token, R.READONLY),
+      meta(PROGRAMS.ata, R.READONLY),
+      meta(PROGRAMS.system, R.READONLY),
+      meta(programData.address, R.READONLY),
+    ],
+    new Args(IX.InitConfig).pubkey(quoter).pubkey(operator).u16(feeBps).i64(epochEndTs).done(),
+  );
+}
+
+/** Field order of SetConfig (1) arguments. */
+export const SET_CONFIG_FIELDS = [
+  ['newAdmin', 'pubkey'], ['quoter', 'pubkey'], ['operator', 'pubkey'],
+  ['feeBps', 'u16'], ['lockedBps', 'u16'], ['premiumBudgetBps', 'u16'], ['strikeCapBps', 'u16'], ['seniorRatio', 'u16'],
+  ['strikeCapMin', 'u64'], ['seniorCapTotal', 'u64'], ['seniorCapWallet', 'u64'], ['rebalanceCap', 'u64'],
+  ['exerciseWindowS', 'i64'], ['minTenorS', 'i64'], ['closeCutoffS', 'i64'], ['pauseGraceS', 'i64'],
+];
+
+/** SetConfig (1): admin [s], config [w]; every field is written, so pass the current value of fields you keep. */
+export async function setConfigIx({ admin, ...a }) {
+  const config = await pdas.config();
+  const w = new Args(IX.SetConfig);
+  for (const [k, t] of SET_CONFIG_FIELDS) {
+    if (a[k] == null) throw new Error(`SetConfig needs ${k}`);
+    w[t](a[k]);
+  }
+  return vitaIx([meta(admin, R.READONLY_SIGNER), meta(config.address, R.WRITABLE)], w.done());
+}
+
+/** SetMarket (2): creates the Market and the pool's token vault on first use; sizes in raw units (8 dp). */
+export async function setMarketIx({ admin, mint, enabled, minSizeRaw, maxSizeRaw }) {
+  const [config, market, pool] = await Promise.all([pdas.config(), pdas.market(mint), pdas.pool()]);
+  const poolTok = await tokenAta(pool.address, mint);
+  return vitaIx(
+    [
+      meta(admin, R.WRITABLE_SIGNER),
+      meta(config.address, R.WRITABLE),
+      meta(market.address, R.WRITABLE),
+      meta(mint, R.READONLY),
+      meta(pool.address, R.READONLY),
+      meta(poolTok, R.WRITABLE),
+      meta(PROGRAMS.token2022, R.READONLY),
+      meta(PROGRAMS.ata, R.READONLY),
+      meta(PROGRAMS.system, R.READONLY),
+    ],
+    new Args(IX.SetMarket).u8(enabled ? 1 : 0).u64(minSizeRaw).u64(maxSizeRaw).done(),
+  );
+}
+
+/** SetDeskPaused (3): admin [s], config [w]; one u8. */
+export async function setDeskPausedIx({ admin, paused }) {
+  const config = await pdas.config();
+  return vitaIx([meta(admin, R.READONLY_SIGNER), meta(config.address, R.WRITABLE)], new Args(IX.SetDeskPaused).u8(paused ? 1 : 0).done());
+}
+
+async function juniorAccounts(admin) {
+  const [config, pool] = await Promise.all([pdas.config(), pdas.pool()]);
+  const [adminUsdc, poolUsdc] = await Promise.all([usdcAta(admin), usdcAta(pool.address)]);
+  return [
+    meta(admin, R.READONLY_SIGNER),
+    meta(config.address, R.READONLY),
+    meta(pool.address, R.WRITABLE),
+    meta(adminUsdc, R.WRITABLE),
+    meta(poolUsdc, R.WRITABLE),
+    meta(USDC_MINT, R.READONLY),
+    meta(PROGRAMS.token, R.READONLY),
+  ];
+}
+/** JuniorDeposit (14): USDC raw units (6 dp), more than zero. */
+export async function juniorDepositIx({ admin, amount }) {
+  return vitaIx(await juniorAccounts(admin), dataU64(IX.JuniorDeposit, amount));
+}
+/** JuniorWithdrawRequest (15): sets the junior withdraw request (USDC raw), paid at the next roll. */
+export async function juniorWithdrawRequestIx({ admin, amount }) {
+  const [config, pool] = await Promise.all([pdas.config(), pdas.pool()]);
+  return vitaIx(
+    [meta(admin, R.READONLY_SIGNER), meta(config.address, R.READONLY), meta(pool.address, R.WRITABLE)],
+    dataU64(IX.JuniorWithdrawRequest, amount),
+  );
+}
+/** JuniorClaim (16): pays the junior tranche's own claimable USDC to the admin. */
+export async function juniorClaimIx({ admin }) {
+  return vitaIx(await juniorAccounts(admin), dataNoArgs(IX.JuniorClaim));
+}
+
 /* ------------------------------------------------------------------ helper instructions */
 
 /** Associated Token Account program, CreateIdempotent (data [1]): a no-op when the account exists. */
@@ -482,8 +626,8 @@ export const PROGRAM_ERRORS = {
   6006: ['CapReached', "The pool's limit for this strike is full."],
   6007: ['PoolBudgetReached', 'The pool has paid its premium budget for this epoch.'],
   6008: ['NoInventory', 'Calls on {TICKER} are sold out for this epoch.'],
-  6009: ['OutsideWindow', 'The exercise window is 3:00–4:00 PM ET.'],
-  6010: ['TooCloseToExpiry', 'New positions close 15 minutes before expiry.'],
+  6009: ['OutsideWindow', 'This can only happen inside the exercise window, which opens at expiry.'],
+  6010: ['TooCloseToExpiry', 'Too close to expiry for this. New positions and closes stop shortly before it.'],
   6011: ['RollNotReady', 'Some positions are not settled yet.'],
   6012: ['Unauthorized', "This wallet can't do that."],
   6013: ['BadAccount', 'Wrong account passed. Refresh and try again.'],
@@ -514,7 +658,18 @@ export class TxError extends Error {
 const fillTicker = (s, ticker) => s.replace(/\{TICKER\}/g, ticker || 'This token');
 
 /** UI text for a program error code, or null when the code is not Vita's. */
-export function programErrorText(code, ticker) {
+// The fixed texts above assume the default config; once the page knows the on-chain config
+// (exercise window 1800 s, min tenor 300 s, close cutoff 60 s on the live program) it passes
+// it here so 6009 and 6010 state the real times.
+let errCfg = null;
+export const setErrorConfig = (cfg) => {
+  errCfg = cfg || null;
+};
+const mins = (s) => `${Math.round(Number(s) / 60)} minute${Math.round(Number(s) / 60) === 1 ? '' : 's'}`;
+export function programErrorText(code, ticker, cfg = errCfg) {
+  if (cfg && code === 6009 && cfg.exerciseWindowS != null) return `Outside the exercise window: it opens at expiry (3:00 PM ET) and lasts ${mins(cfg.exerciseWindowS)}.`;
+  if (cfg && code === 6010 && cfg.minTenorS != null && cfg.closeCutoffS != null)
+    return `Too close to expiry. New positions need at least ${mins(cfg.minTenorS)} left, and closing stops ${mins(cfg.closeCutoffS)} before expiry.`;
   const e = PROGRAM_ERRORS[code];
   return e ? fillTicker(e[1], ticker) : null;
 }

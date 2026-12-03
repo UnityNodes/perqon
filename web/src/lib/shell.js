@@ -141,7 +141,7 @@ function renderMarket() {
   sym.textContent = m ? m.symbol : shell.deskReachable === false ? 'Markets unavailable' : 'Market';
   const p = $('#mktPrice'), c = $('#mktChg');
   if (m) {
-    p.textContent = price(m.price);
+    p.textContent = price(m.tokenPrice ?? m.price);
     c.textContent = m.change == null ? '' : pct(m.change);
     c.className = 'mkt-chg num ' + (m.change == null ? '' : m.change >= 0 ? 'pos' : 'neg');
   } else {
@@ -166,7 +166,7 @@ function openMarketPicker() {
       items = shell.markets.filter((m) => !qy || m.symbol.toLowerCase().includes(qy) || m.name.toLowerCase().includes(qy) || m.ticker.toLowerCase().includes(qy));
       active = Math.min(active, Math.max(0, items.length - 1));
       list.innerHTML = items.length
-        ? items.map((m, i) => `<button type="button" role="option" data-s="${esc(m.symbol)}" aria-selected="${i === active}"><span class="ms">${esc(m.symbol)}</span><span class="mn">${esc(m.name)}</span><span class="mp num">${price(m.price)}</span><span class="mc num ${m.change >= 0 ? 'pos' : 'neg'}">${m.change == null ? '' : pct(m.change)}</span></button>`).join('')
+        ? items.map((m, i) => `<button type="button" role="option" data-s="${esc(m.symbol)}" aria-selected="${i === active}"><span class="ms">${esc(m.symbol)}</span><span class="mn">${esc(m.name)}</span><span class="mp num">${price(m.tokenPrice ?? m.price)}</span><span class="mc num ${m.change >= 0 ? 'pos' : 'neg'}">${m.change == null ? '' : pct(m.change)}</span></button>`).join('')
         : '<p class="meta" style="padding:12px">No market matches.</p>';
       $$('[data-s]', list).forEach((b) => (b.onclick = () => { close(); shell.setMarket(b.dataset.s); btn.focus(); }));
     };
@@ -183,29 +183,29 @@ function openMarketPicker() {
 
 /* ---------- session pill ---------- */
 
-const SESSION_TEXT = {
-  open: ['Open', null],
-  pre: ['Pre-market', null],
-  after: ['After hours', null],
-  overnight: ['Overnight', null],
-  weekend: ['Weekend', 'perps ±5%'],
-  holiday: ['Holiday', null],
-  closed: ['Closed', null],
-};
-
-/** Fills a session pill element from /api/session (also used by the landing header). */
+/** Fills a session pill element from /api/session (also used by the landing header).
+ *  The server has three sessions: open, extended (4:00 to 9:30 AM and 4:00 to 8:00 PM ET), closed. */
 export function paintSessionPill(el, s) {
   if (!el) return;
   if (!s) {
     el.hidden = true;
     return;
   }
-  const [label, sub0] = SESSION_TEXT[s.state] || [s.state, null];
-  let sub = sub0;
-  if (s.state === 'open' && s.bellTs) sub = `bell in ${left(s.bellTs - now())}`;
-  el.innerHTML = `<span class="dot${s.state === 'open' ? ' on' : ''}"></span><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}`;
-  const exp = etTs(now(), 15, 0);
-  el.title = `Expiry ${timeET(exp)} (${timeKyiv(exp)}). Exercise window to ${timeET(exp + 3600)}.`;
+  const t = now();
+  let label = s.label || 'Market closed';
+  let sub = null;
+  if (s.session === 'open' && s.closesAt) sub = `bell in ${left(s.closesAt - t)}`;
+  if (s.session === 'closed') {
+    if (s.day?.weekend) label = 'Weekend';
+    else if (s.day?.holiday) label = 'Holiday';
+    if (s.opensAt && s.opensAt > t) sub = `opens in ${left(s.opensAt - t)}`;
+  }
+  el.innerHTML = `<span class="dot${s.session === 'open' ? ' on' : ''}"></span><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}`;
+  const exp = s.day?.trading && s.day.expiryTs ? s.day.expiryTs : null;
+  const win = s.exerciseWindowS;
+  el.title = exp
+    ? `Today's expiry ${timeET(exp)} (${timeKyiv(exp)}).${win ? ` Exercise window to ${timeET(exp + win)}.` : ''}`
+    : 'No expiry today: US markets are closed.';
   el.hidden = false;
 }
 
@@ -215,7 +215,7 @@ function renderSession() {
   const s = shell.session;
   paintSessionPill(el, s);
   if (!s) return;
-  setFaviconSession(s.state === 'open' ? 'open' : ['pre', 'after', 'overnight'].includes(s.state) ? 'extended' : 'closed');
+  setFaviconSession(s.session);
 }
 
 /* ---------- side foot ---------- */
@@ -240,11 +240,13 @@ function bannerState() {
   if (W.connected() && W.wrongNetwork()) return { warn: true, text: 'Switch your wallet to Solana mainnet.' };
   if (c?.config?.deskPaused) return { warn: true, text: 'Desk paused by our team. Exercise, close and collect still work.' };
   if (m?.paused) return { warn: true, text: `${m.symbol} transfers are paused by the issuer. New positions are off. Exercise windows extend until transfers resume.` };
-  if (m?.multiplierUpdateTs && t > m.multiplierUpdateTs - 7200 && t < m.multiplierUpdateTs + 900)
-    return { text: `${m.symbol} dividend update at ${timeUTC(m.multiplierUpdateTs)}. Quotes resume at ${timeUTC(m.multiplierUpdateTs + 900)}.` };
+  if (m?.blackout) return { text: `${m.symbol} dividend multiplier is changing. Quotes resume${m.blackoutResumesAt ? ` at ${timeUTC(m.blackoutResumesAt)}` : ' shortly'}.` };
+  const nm = m?.nextMultiplier;
+  if (nm?.effectiveAt && nm.value !== m.multiplier && t > nm.effectiveAt - 7200 && t < nm.effectiveAt)
+    return { text: `${m.symbol} dividend multiplier changes at ${timeUTC(nm.effectiveAt)}. Quotes pause for 15 minutes around it.` };
   if (shell.deskReachable === false) return { text: 'Desk quotes are unavailable right now. Positions and exercise are not affected.' };
-  if (s?.state === 'weekend') return { text: "Weekend. US markets are closed. Option quotes are priced off Friday's close with a wider spread. Perps move only ±5%." };
-  if (s?.holiday) return { text: 'US market holiday. No expiry today.' };
+  if (s?.day?.weekend) return { text: "Weekend. US markets are closed. Option quotes are priced off Friday's close with a wider spread." };
+  if (s?.day?.holiday) return { text: 'US market holiday. No expiry today.' };
   return null;
 }
 
@@ -266,7 +268,7 @@ function renderBanner() {
 async function refreshSession() {
   try {
     shell.session = await api.session();
-    if (shell.session.ts) setClockOffset(shell.session.ts - Math.floor(Date.now() / 1000));
+    if (shell.session.now) setClockOffset(shell.session.now - Math.floor(Date.now() / 1000));
   } catch {
     shell.session = null;
   }

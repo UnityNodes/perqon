@@ -11,7 +11,7 @@ import { payoffSvg, breakeven } from '../lib/payoff.js';
 import { mountChart } from '../lib/chart.js';
 import { calendarLink } from '../lib/ics.js';
 import { $, $$ } from '../lib/ui.js';
-import { usdc, price, strike as fmtStrike, tokens, left, dateET, timeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, MINUS } from '../lib/format.js';
+import { usdc, price, strike as fmtStrike, tokens, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, volPct, MINUS } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas } from '../lib/tx.js';
 import { accountUrl } from '../lib/env.js';
 
@@ -23,7 +23,9 @@ const st = {
   expiries: null,
   exp: Number(qs.get('expiry')) || null,
   chain: null,
-  chainErr: false,
+  chainErr: null, // reason text when the chain could not be loaded
+  expInfo: null,
+  limits: null,
   K: qs.get('strike') ? Number(qs.get('strike')) : null,
   type: qs.get('type') === 'put' ? 'put' : 'call',
   sizeText: qs.get('size') || '0.05',
@@ -36,32 +38,38 @@ const m = () => st.market;
 const sym = () => m()?.symbol || 'xStock';
 const tick = () => m()?.ticker || 'the stock';
 const mult = () => st.chain?.multiplier || m()?.multiplier || 1;
-const spot = () => st.chain?.spot ?? m()?.stockPrice ?? (m()?.price ? m().price / mult() : null);
+const spot = () => st.chain?.sharePrice ?? m()?.price ?? null; // per share, like strikes
 const sizeRaw = () => toRaw(st.sizeText, 8);
 const size = () => (sizeRaw() == null ? null : Number(sizeRaw()) / 1e8);
 const cfg = () => shell.core?.config;
-const winS = () => cfg()?.exerciseWindowS ?? 3600;
-const cutoffS = () => cfg()?.closeCutoffS ?? 900;
+// from the on-chain Config, else the desk's session answer; null until one of them loads
+const winS = () => cfg()?.exerciseWindowS ?? shell.session?.exerciseWindowS ?? null;
+const cutoffS = () => cfg()?.closeCutoffS ?? null;
 const row = () => st.chain?.rows.find((r) => r.strike === st.K) || null;
 const leg = () => (row() ? row()[st.type] : null);
 const action = () => (st.type === 'call' ? ACTION.UserBuysCall : ACTION.UserBuysPut);
 
-/** What the buyer pays: ask x size, rounded up to the cent fraction shown. */
+/** What the buyer pays: the desk's ask premium at this size; while a new size loads, ask x size rounded up. */
 function cost() {
   const l = leg(), sz = size();
-  if (!l || l.ask == null || sz == null) return null;
+  if (!l || sz == null) return null;
+  if (st.chain?.size === sz && l.askPremium != null) return l.askPremium;
+  if (l.ask == null) return null;
   return Math.ceil(l.ask * sz * 1e4 - 1e-9) / 1e4;
 }
 const notional = () => (st.K && size() != null ? st.K * mult() * size() : null);
 
 function sizeLimits() {
   const a = st.marketAcc;
-  return a ? { min: Number(a.minSizeRaw) / 1e8, max: Number(a.maxSizeRaw) / 1e8 } : null;
+  if (a) return { min: Number(a.minSizeRaw) / 1e8, max: Number(a.maxSizeRaw) / 1e8 };
+  const lm = st.limits?.market;
+  return lm?.minSize != null ? { min: lm.minSize, max: lm.maxSize } : null;
 }
 
 function sizeError() {
   const raw = sizeRaw();
   if (raw == null || raw <= 0n) return 'Enter a size like 0.05.';
+  if (raw % 1_000_000n !== 0n) return 'Size goes in steps of 0.01.';
   const lim = sizeLimits();
   const sz = Number(raw) / 1e8;
   if (lim && sz < lim.min - 1e-12) return `The desk's minimum is ${tokens(lim.min)} ${sym()}.`;
@@ -76,11 +84,13 @@ function block() {
   if (c && !c.deployed) return 'Not live on mainnet yet';
   if (c?.config?.deskPaused) return 'Desk paused';
   if (!m()) return 'Quotes unavailable';
+  if (!m().options) return `No options on ${sym()}`;
   if (m().paused) return `${sym()} paused by the issuer`;
+  if (m().opt.enabledOnChain === false) return `${sym()} options are off on chain`;
   if (st.chainErr || !st.chain) return 'Quotes unavailable';
   if (!leg() || leg().ask == null) return 'Pick an ask in the chain';
-  if (leg().full) return st.type === 'call' ? `Calls on ${sym()} are sold out` : 'This strike is full';
-  if (st.exp && now() >= st.exp - cutoffS()) return 'Too close to expiry';
+  if (!leg().buy.ok) return leg().buy.reason || 'The desk is not selling this strike';
+  if (st.exp && cutoffS() != null && now() >= st.exp - cutoffS()) return 'Too close to expiry';
   if (sizeError()) return 'Check the size';
   return null;
 }
@@ -94,7 +104,12 @@ function renderExpiries() {
     return;
   }
   if (!st.expiries.length) {
-    el.innerHTML = '<span class="meta">No expiries open right now.</span>';
+    const end = st.expInfo?.epochEnd;
+    el.innerHTML = `<span class="meta">${
+      end && end <= now()
+        ? `No expiries open right now. The pool's week ended ${esc(dateTimeET(end))}; new expiries open after the roll.`
+        : 'No expiries open right now. Expiries open inside the current pool week only.'
+    }</span>`;
     return;
   }
   const t = now();
@@ -110,11 +125,12 @@ const delta = (x) => (x == null || !isFinite(x) ? '—' : (x < 0 ? MINUS : '') +
 
 function renderChain() {
   const t = $('#chain');
-  const iv = st.chain?.iv;
-  $('#ivLine').textContent = iv ? `Model IV ${Math.round(iv * 100)}%, same for all strikes` : '';
-  shell.setMetric(iv ? 'Model IV' : '', iv ? `${Math.round(iv * 100)}%` : '');
+  const iv = st.chain?.iv, ivBid = st.chain?.ivBid;
+  // two-sided: the pool sells to you at `iv` and buys from you at `ivBid`
+  $('#ivLine').textContent = iv ? `Model IV: you buy at ${volPct(iv)}${ivBid ? `, you sell at ${volPct(ivBid)}` : ''}. Same for all strikes.` : '';
+  shell.setMetric(iv ? 'Model IV' : '', iv ? `${volPct(iv)} / ${ivBid ? volPct(ivBid) : 'no bid'}` : '');
   if (st.chainErr) {
-    t.innerHTML = '<caption class="state-note" style="padding:32px 16px;text-align:left">Desk quotes are unavailable right now. Positions and exercise are not affected.</caption>';
+    t.innerHTML = `<caption class="state-note" style="padding:32px 16px;text-align:left">${esc(st.chainErr)} Positions and exercise are not affected.</caption>`;
     return;
   }
   if (!st.chain) {
@@ -127,13 +143,17 @@ function renderChain() {
     return;
   }
   const evUrl = (K, kind) => `/earn?market=${encodeURIComponent(sym())}&kind=${kind}&expiry=${st.exp}&strike=${K}&size=${encodeURIComponent(st.sizeText)}`;
+  // a side the desk won't trade keeps its price visible, struck through, with the desk's reason;
+  // picking it puts that reason on the ticket button
   const bidCell = (K, l, kind, itm) =>
-    l && l.bid != null
-      ? `<td class="px ${itm ? 'itm' : ''}"><a class="bidlink" href="${evUrl(K, kind)}" aria-label="Sell the ${fmtStrike(K)} ${kind} in Earn at ${cellNum(l.bid)} USDC">${cellNum(l.bid)}</a></td>`
-      : `<td class="${itm ? 'itm' : ''}">—</td>`;
+    !l || l.bid == null
+      ? `<td class="${itm ? 'itm' : ''}">—</td>`
+      : l.sell.ok
+        ? `<td class="px ${itm ? 'itm' : ''}"><a class="bidlink" href="${evUrl(K, kind)}" aria-label="Sell the ${fmtStrike(K)} ${kind} in Earn at ${cellNum(l.bid)} USDC">${cellNum(l.bid)}</a></td>`
+        : `<td class="px off ${itm ? 'itm' : ''}" title="${esc(l.sell.reason || 'The desk is not buying this strike.')}"><s>${cellNum(l.bid)}</s></td>`;
   const askCell = (K, l, kind, itm) =>
     l && l.ask != null
-      ? `<td class="px ${itm ? 'itm' : ''}"><button type="button" data-k="${K}" data-type="${kind}" aria-pressed="${st.K === K && st.type === kind}" ${l.full ? 'disabled title="Sold out for this epoch"' : ''} aria-label="Buy the ${fmtStrike(K)} ${kind} at ${cellNum(l.ask)} USDC">${l.full ? 'Full' : cellNum(l.ask)}</button></td>`
+      ? `<td class="px ${itm ? 'itm' : ''}${l.buy.ok ? '' : ' off'}"><button type="button" data-k="${K}" data-type="${kind}" aria-pressed="${st.K === K && st.type === kind}" ${l.buy.ok ? '' : `title="${esc(l.buy.reason || 'The desk is not selling this strike.')}"`} aria-label="Buy the ${fmtStrike(K)} ${kind} at ${cellNum(l.ask)} USDC${l.buy.ok ? '' : `. Not available: ${esc(l.buy.reason || 'the desk is not selling this strike')}`}">${l.buy.ok ? cellNum(l.ask) : `<s>${cellNum(l.ask)}</s>`}</button></td>`
       : `<td class="${itm ? 'itm' : ''}">—</td>`;
   let body = '';
   c.rows.forEach((r, i) => {
@@ -182,7 +202,12 @@ function renderTicket() {
     <div><dt>Max loss</dt><dd class="num">${pay == null ? '—' : usdc(pay, 'up') + ' USDC'}</dd></div>
     <div><dt>Model mark</dt><dd class="num">${l.mark == null ? '—' : cellNum(l.mark) + ' per token'}</dd></div>`;
   const day = dateET(e);
-  $('#ruleLine').textContent = `No automatic exercise. Exercise ${timeET(e).replace(' ET', '')}–${timeET(e + winS())} on ${day} or it expires worthless. Or close before ${timeET(e - cutoffS())}.`;
+  if (winS() == null) {
+    $('#ruleLine').textContent = 'No automatic exercise. The exercise window and close cutoff load from the program config.';
+    $('#needLine').textContent = '';
+    return;
+  }
+  $('#ruleLine').textContent = `No automatic exercise. Exercise from ${timeET(e).replace(' ET', '')} to ${timeET(e + winS())} on ${day} or it expires worthless.${cutoffS() != null ? ` Or close before ${timeET(e - cutoffS())}.` : ''}`;
   const n = notional();
   let need = '';
   if (st.type === 'call' && n != null) {
@@ -242,11 +267,13 @@ async function loadMarket() {
   if (!mk) return;
   st.expiries = null;
   st.chain = null;
-  st.chainErr = false;
+  st.chainErr = null;
   render();
   renderChart();
-  const [ex, accs] = await Promise.allSettled([api.expiries(mk.symbol), loadMarkets([mk.mint])]);
-  st.expiries = ex.status === 'fulfilled' ? ex.value : null;
+  const [ex, accs, lim] = await Promise.allSettled([api.expiryInfo(mk.symbol), loadMarkets([mk.mint]), api.limits(mk.symbol, W.address())]);
+  st.expInfo = ex.status === 'fulfilled' ? ex.value : null;
+  st.expiries = st.expInfo ? st.expInfo.expiries : null;
+  st.limits = lim.status === 'fulfilled' ? lim.value : null;
   st.marketAcc = accs.status === 'fulfilled' ? accs.value.get(mk.mint) : null;
   if (st.expiries && !st.expiries.some((e) => e.ts === st.exp)) st.exp = st.expiries[0]?.ts ?? null;
   await loadChain();
@@ -255,16 +282,18 @@ async function loadMarket() {
 async function loadChain() {
   const mk = m();
   if (!mk || !st.exp) {
-    st.chainErr = !st.expiries;
+    st.chain = null;
+    st.chainErr = st.expiries ? null : shell.deskReachable === false ? 'Desk quotes are unavailable right now.' : null;
     render();
     return;
   }
+  const sz = size();
   try {
-    st.chain = await api.chain({ market: mk.symbol, expiry: st.exp, size: size() ?? undefined });
-    st.chainErr = false;
-  } catch {
+    st.chain = await api.chain({ market: mk.symbol, expiry: st.exp, size: sz != null && sz > 0 && sizeRaw() % 1_000_000n === 0n ? sz.toFixed(2) : undefined });
+    st.chainErr = null;
+  } catch (e) {
     st.chain = null;
-    st.chainErr = true;
+    st.chainErr = e.unreachable ? 'Desk quotes are unavailable right now.' : e.message;
   }
   render();
   renderChart();
@@ -292,7 +321,7 @@ const flow = quoteFlow({
   request: () => {
     const b = block();
     if (b) throw new Error(b);
-    return { market: sym(), action: action(), strike: st.K, expiry: st.exp, size: size(), sizeRaw: String(sizeRaw()) };
+    return { market: sym(), action: st.type === 'call' ? 'buy_call' : 'buy_put', strike: st.K, expiry: st.exp, size: size().toFixed(2) };
   },
   expect: () => ({ action: action(), mint: m().mint, sizeRaw: sizeRaw() }),
   label: (q) => `Buy for ${usdc(fromRaw(q.premium, 6), 'up')} USDC`,
@@ -317,8 +346,8 @@ const flow = quoteFlow({
   async onDone(sig, q) {
     const d = $('#done');
     d.innerHTML = `<h2>Bought. You hold the ${esc(sym())} ${fmtStrike(st.K)} ${st.type === 'call' ? 'Call' : 'Put'}.</h2>
-      <p>Exercise between ${esc(timeET(q.expiryTs))} and ${esc(timeET(q.expiryTs + winS()))} on ${esc(dateET(q.expiryTs))}. Nothing exercises on its own.</p>
-      <div class="row"><a class="btn btn-secondary" href="/portfolio">View in Portfolio</a>${calendarLink({ expiryTs: q.expiryTs, windowS: winS(), what: `${sym()} ${fmtStrike(st.K)} ${st.type === 'call' ? 'Call' : 'Put'}` })}</div>`;
+      <p>${winS() != null ? `Exercise between ${esc(timeET(q.expiryTs))} and ${esc(timeET(q.expiryTs + winS()))} on ${esc(dateET(q.expiryTs))}.` : `Exercise opens at ${esc(timeET(q.expiryTs))} on ${esc(dateET(q.expiryTs))}.`} Nothing exercises on its own.</p>
+      <div class="row"><a class="btn btn-secondary" href="/portfolio">View in Portfolio</a>${calendarLink({ expiryTs: q.expiryTs, windowS: winS() ?? 1800, what: `${sym()} ${fmtStrike(st.K)} ${st.type === 'call' ? 'Call' : 'Put'}` })}</div>`;
     d.hidden = false;
     setTimeout(() => { loadBal(); loadChain(); }, 1500);
   },

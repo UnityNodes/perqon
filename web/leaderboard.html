@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Leaderboard | Vita</title>
-<meta name="description" content="Weekly perps season ranked by return on notional.">
+<meta name="description" content="Weekly perps leaderboard: return on notional after fees, for trades placed through Vita on Phoenix.">
 <meta name="theme-color" content="#04120d">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,16 +14,23 @@
 <body>
 <!-- shell-start:leaderboard -->
 <main id="main" tabindex="-1">
-  <section class="notyet">
-    <h1>The leaderboard is not built yet</h1>
-    <p>The weekly season will rank perps traders by return on notional after fees, from trades placed through Vita. Options do not count toward prizes.</p>
-    <p>It opens together with Perps.</p>
-    <div class="row-links">
-      <a class="btn btn-primary" href="/portfolio">Go to Portfolio</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Leaderboard</h1>
+      <p class="page-sub">Perps traded through Vita, ranked each week by return on notional after fees. Options are not part of it: the pool is their other side.</p>
     </div>
-  </section>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <div class="tabs" role="tablist" aria-label="Board" id="btabs">
+    <button type="button" class="tab" role="tab" id="bt-current" aria-controls="bpane" aria-selected="true" data-tab="current">This week</button>
+    <button type="button" class="tab" role="tab" id="bt-last" aria-controls="bpane" aria-selected="false" data-tab="last" tabindex="-1">Last week, final</button>
+    <button type="button" class="tab" role="tab" id="bt-hall" aria-controls="bpane" aria-selected="false" data-tab="hall" tabindex="-1">Hall of fame</button>
+  </div>
+  <div id="bpane" role="tabpanel" aria-labelledby="bt-current" aria-live="polite"></div>
 </main>
 <!-- shell-end:leaderboard -->
-<script type="module" src="/src/pages/stub.js"></script>
+<script type="module" src="/src/pages/leaderboard.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Reads of the Vita program's accounts and of token balances, straight from Solana RPC.
 import * as rpc from './rpc.js';
-import { pdas, PROGRAMS, USDC_MINT, usdcAta } from './tx.js';
+import { pdas, PROGRAMS, USDC_MINT, usdcAta, setErrorConfig } from './tx.js';
 import { decodeConfig, decodePool, decodeMarket, decodePosition, decodeMember, decodeEpoch, SIZE } from './accounts.js';
 import { getBase58Decoder } from '@solana/kit';
 
@@ -32,6 +32,7 @@ export function loadCore({ fresh = false } = {}) {
     const [prog, cfg, pool] = await rpc.getAccounts([PROGRAMS.vita, cfgPda.address, poolPda.address]);
     const config = cfg ? decodeConfig(cfg.data) : null;
     const p = pool ? decodePool(pool.data) : null;
+    if (config) setErrorConfig({ exerciseWindowS: Number(config.exerciseWindowS), minTenorS: Number(config.minTenorS), closeCutoffS: Number(config.closeCutoffS) });
     return {
       programExists: !!prog,
       deployed: !!(prog && config),

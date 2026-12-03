@@ -955,3 +955,98 @@ table.chain tr.spot span {
 .risk-list li {
   max-width: 64ch;
 }
+
+/* ---------- phase 2: chips the desk won't trade, unit notes, sign-in text ---------- */
+.chip.chip-off .prem.why {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  max-width: 18ch;
+  white-space: normal;
+}
+.mult-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+.sign-text {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  background: var(--control);
+  border-radius: var(--r-field);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+td.off,
+td.off button {
+  color: var(--meta);
+}
+td.off s {
+  text-decoration-thickness: 1px;
+}
+.spot-status {
+  margin-top: 24px;
+}
+
+/* ---------- desk admin ---------- */
+.admin-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin-bottom: 16px;
+}
+.admin-form {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  margin-bottom: 16px;
+}
+.admin-form h3 {
+  margin: 0;
+}
+.admin-field .field-note {
+  margin-top: 4px;
+}
+.admin-cfg {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.admin-num {
+  width: 8ch;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-field);
+  background: var(--control);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.admin-accounts {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.admin-accounts .mono,
+.admin-data {
+  overflow-wrap: anywhere;
+}
+.admin-data {
+  font-size: 12px;
+}
+.admin-review {
+  max-height: 86vh;
+  overflow: auto;
+}
+.admin-review h3 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}

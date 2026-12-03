@@ -5,7 +5,9 @@
 // checked against what the screen shows before the wallet is asked to sign.
 import { api } from './api.js';
 import * as W from './wallet.js';
-import { decodeQuote, checkQuote, bytesFrom, quoteTradeInstructions, sendInstructions, QUOTE_SIZE } from './tx.js';
+import { decodeQuote, checkQuote, bytesFrom, quoteTradeInstructions, sendInstructions, ed25519Data, pdas, QUOTE_SIZE } from './tx.js';
+import { getAddressEncoder, address } from '@solana/kit';
+import { quoteAuth } from './signin.js';
 import { loadCore } from './chain.js';
 import { ensureRisk } from './risk.js';
 import { txToast } from './ui.js';
@@ -15,9 +17,16 @@ import { shell } from './shell.js';
 
 const LOCK_S = 4; // the last seconds are not enough to sign and land
 
+/** POST /api/quote takes the action as a string (server/src/quotes.ts actionOf). */
+export const ACTION_NAME = ['sell_call', 'sell_put', 'buy_call', 'buy_put', 'close'];
+const actionName = (a) => (typeof a === 'number' ? ACTION_NAME[a] : a);
+const addrBytes = (a) => Uint8Array.from(getAddressEncoder().encode(address(a)));
+const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 /**
  * button: the primary button element
- * request(): body for POST /api/quote, or throws Error(text) when the form is not valid
+ * request(): body for POST /api/quote ({ market, action, strike, expiry, size in token units, position? }),
+ *   or throws Error(text) when the form is not valid. `action` may be the number or the server's string.
  * expect(): { action, mint, sizeRaw, position? } that the returned quote must match
  * label(decoded, resp): text of the live button, e.g. "Sell for 0.1354 USDC"
  * idle(): { text, disabled } for the idle button (Review, a blocking reason, ...)
@@ -87,12 +96,34 @@ export function quoteFlow(o) {
     st.phase = 'fetching';
     set('Getting a firm price', true);
     const body = o.request();
-    const resp = await api.quote({ ...body, wallet: W.address() });
+    const wallet = W.address();
+    const ask = async (fresh) => api.quote({ ...body, action: actionName(body.action), wallet, auth: await quoteAuth(wallet, { fresh }) });
+    let resp;
+    try {
+      resp = await ask(false);
+    } catch (e) {
+      // 401: the stored sign-in was refused (expired or another program id); sign once more
+      if (e.status !== 401) throw e;
+      resp = await ask(true);
+    }
     const bytes = bytesFrom(resp.quote, QUOTE_SIZE);
-    const q = checkQuote(decodeQuote(bytes), { wallet: W.address(), ...o.expect() });
+    const q = checkQuote(decodeQuote(bytes), { wallet, ...o.expect() });
     if (q.validUntil <= now() + LOCK_S) throw new Error('The desk sent a price that already expired. Try again.');
+    const sig = bytesFrom(resp.signature, 64);
+    // the quoter key must be the one in the on-chain Config, or the program rejects the fill
+    const core = shell.core || (await loadCore());
+    const quoter = core?.config?.quoter;
+    if (!quoter) throw new Error("Can't read the desk key from the program. Try again.");
+    if (resp.quoterPubkey && resp.quoterPubkey !== quoter) throw new Error("The desk signed with a key that isn't the program's quoter. Not sending.");
+    // the server also sends the Ed25519 instruction data; it must equal what this page builds
+    if (resp.ed25519IxData && !sameBytes(bytesFrom(resp.ed25519IxData), ed25519Data(addrBytes(quoter), sig, bytes))) {
+      throw new Error("The desk's signature data doesn't match the quote. Not sending.");
+    }
+    if (o.kind !== 'close' && resp.position && resp.position !== (await pdas.position(q.quoteId)).address) {
+      throw new Error("The desk named a different position account. Not sending.");
+    }
     st.q = q;
-    st.resp = { ...resp, bytes, sig: bytesFrom(resp.signature, 64) };
+    st.resp = { ...resp, bytes, sig, quoter };
     o.onQuote?.(q, st.resp);
     clearInterval(st.timer);
     tick();
@@ -108,9 +139,7 @@ export function quoteFlow(o) {
     set(`Waiting for ${esc(W.walletName())}`, true);
     const t = txToast(W.walletName(), o.what ? o.what(q, resp) : '');
     try {
-      const core = shell.core || (await loadCore());
-      const quoter = core?.config?.quoter || resp.quoter;
-      if (!quoter) throw new Error("Can't read the desk key from the program. Try again.");
+      const quoter = resp.quoter;
       const user = W.address();
       const { instructions, vitaIndex } = await quoteTradeInstructions({ user, quoteBytes: resp.bytes, signature: resp.sig, quoter, kind: o.kind || 'fill' });
       const sig = await sendInstructions({
@@ -149,6 +178,7 @@ export function quoteFlow(o) {
       await fetchQuote();
     } catch (e) {
       clear();
+      if (e.declined || e.cancelled) return;
       const t = txToast(W.walletName(), '');
       t.fail({ message: e.message || "Can't reach the desk right now." });
     }

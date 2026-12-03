@@ -10,8 +10,10 @@ import { rpc, getAccounts, b64ToBytes } from '../lib/rpc.js';
 import { PROGRAMS, usdcAta } from '../lib/tx.js';
 import { $ } from '../lib/ui.js';
 import { usdc, usdc4, signedUsdc, tokens, pct, short, dateET, timeET, dateTimeET, ago, now, esc, fromRaw } from '../lib/format.js';
-import { accountUrl, txUrl } from '../lib/env.js';
+import { accountUrl, txUrl, API_URL } from '../lib/env.js';
 import { getAddressDecoder } from '@solana/kit';
+import * as W from '../lib/wallet.js';
+import { renderAdmin } from './desk-admin.js';
 
 mountShell();
 shell.setMetric('', '');
@@ -75,6 +77,7 @@ function renderProgram() {
 
 /* ---------------- keys ---------------- */
 
+// `server` is the key the desk server runs with (GET /api/desk keys); it must match the chain
 const KEYS = [
   {
     name: 'Quoter',
@@ -99,10 +102,19 @@ const KEYS = [
   },
 ];
 
+function keyMatch(field) {
+  const k = st.desk?.keys?.[field];
+  if (!k || field === 'admin') return '';
+  if (!k.server) return '<p class="meta">The desk server reports no key for this role.</p>';
+  if (k.matches === true) return '<p class="meta">The desk server runs with this key.</p>';
+  if (k.matches === false) return `<p class="cant">The desk server runs with ${link(k.server)}, which is not the key on chain.</p>`;
+  return '';
+}
+
 function renderKeys() {
   const c = st.core?.config;
   const cards = KEYS.map(
-    (k) => `<div class="panel"><h3>${k.name}</h3><div>${c ? link(c[k.field]) : '<span class="meta">Not on chain yet</span>'}</div>
+    (k) => `<div class="panel"><h3>${k.name}</h3><div>${c ? link(c[k.field]) : '<span class="meta">Not on chain yet</span>'}</div>${c ? keyMatch(k.field) : ''}
       <p class="can">${esc(k.role)}</p><p class="can"><b>Can</b> ${esc(k.can)}</p><p class="cant"><b>Cannot</b> ${esc(k.cant)}</p></div>`,
   );
   const u = st.upgrade;
@@ -124,18 +136,24 @@ function renderDesk() {
     $('#ivTable').innerHTML = '';
     return;
   }
-  const last = Number(d.lastQuoteTs);
-  const up = d.uptime24h != null ? Number(d.uptime24h) : null;
+  const s = d.status || {};
+  const last = Number(s.lastQuoteAt);
+  const up = s.uptime24hPct != null ? Number(s.uptime24hPct) : null;
+  const STATE = { quoting: 'Quoting', paused: 'Paused by the admin', 'not quoting': "Not quoting: the server's quoter key is not the one on chain", unavailable: "Unavailable: the server can't read the program" };
   el.innerHTML = [
-    row('Quoting', d.quoting ? 'Yes' : 'No'),
+    row('Desk bot', esc(STATE[s.desk] || s.desk || 'Unknown') + (s.reason ? ` <span class="meta">${esc(s.reason)}</span>` : '')),
     row('Last quote', last > 0 ? `${esc(ago(now() - last))} <span class="meta">${esc(dateTimeET(last))}</span>` : 'None yet'),
-    row('Bot uptime, last 24 hours', up == null ? '<span class="meta">—</span>' : `${(up <= 1 ? up * 100 : up).toFixed(1)}%`),
-    row('Model version', d.modelVersion ? esc(d.modelVersion) : '<span class="meta">—</span>'),
+    row('Quotes in the last 24 hours', s.quotes24h != null ? String(s.quotes24h) : '<span class="meta">Not reported</span>'),
+    row('Bot uptime, last 24 hours', up == null ? '<span class="meta">Not reported</span>' : `${up.toFixed(1)}%`),
+    row('Pricing model', s.model ? esc(s.model) : '<span class="meta">Not reported</span>'),
   ].join('');
-  const iv = d.iv && typeof d.iv === 'object' ? Object.entries(d.iv) : [];
+  const iv = s.iv && typeof s.iv === 'object' ? Object.entries(s.iv) : [];
+  const vp = (x) => (x == null || !isFinite(Number(x)) ? '<span class="meta">none</span>' : `${(Number(x) * 100).toFixed(1)}%`);
   $('#ivTable').innerHTML = iv.length
-    ? `<table class="t" style="margin-top:16px"><thead><tr><th scope="col">Market</th><th scope="col" class="r">Implied volatility the desk uses</th></tr></thead><tbody>${iv
-        .map(([s, v]) => `<tr><td class="id">${esc(s)}</td><td class="r num">${Number(v) <= 5 ? (Number(v) * 100).toFixed(1) : Number(v).toFixed(1)}%</td></tr>`)
+    ? `<table class="t" style="margin-top:16px"><thead><tr><th scope="col">Market</th><th scope="col" class="r">Pool sells at</th><th scope="col" class="r">Pool buys at</th><th scope="col" class="r">Floor</th><th scope="col">Computed</th><th scope="col">Source</th></tr></thead><tbody>${iv
+        .map(([sym, v]) => `<tr><td class="id">${esc(sym)}</td><td class="r num">${vp(v.iv)}</td><td class="r num">${vp(v.ivBid)}</td><td class="r num">${vp(v.floor)}</td>
+          <td>${v.computedAt ? `${esc(ago(now() - Number(v.computedAt)))}` : '<span class="meta">not yet</span>'}</td>
+          <td class="meta">${esc(v.missing || v.lastError || v.source || '')}</td></tr>`)
         .join('')}</tbody></table>`
     : '';
 }
@@ -221,7 +239,8 @@ function renderEpochs() {
       const r = e.navStart > 0n ? Number(e.navEnd) / Number(e.navStart) - 1 : null;
       const x = extra.get(e.epoch) || {};
       const h = hex(e.pricesHash);
-      const hashCell = /^0+$/.test(h) ? '<span class="meta">—</span>' : x.pricesUrl ? `<a class="link mono" href="${esc(x.pricesUrl)}" target="_blank" rel="noopener" title="${h}">${h.slice(0, 8)}…${h.slice(-4)}</a>` : `<span class="mono" title="${h}">${h.slice(0, 8)}…${h.slice(-4)}</span>`;
+      // the snapshot is the exact Jupiter response the roll used; sha256 of its bytes = prices_hash on chain
+      const hashCell = /^0+$/.test(h) ? '<span class="meta">—</span>' : x.snapshot ? `<a class="link mono" href="${esc(API_URL + x.snapshot)}" target="_blank" rel="noopener" title="SHA-256 ${h}">${h.slice(0, 8)}…${h.slice(-4)}</a>` : `<span class="mono" title="SHA-256 ${h}. The desk has no snapshot file for it.">${h.slice(0, 8)}…${h.slice(-4)}</span>`;
       return `<tr><td class="id num">${e.epoch}</td><td>${esc(dateET(e.startTs))} to ${esc(dateET(e.endTs))}</td>
         <td class="r num">${usdc(u6(e.navStart))}</td><td class="r num">${usdc(u6(e.navEnd))}</td>
         <td class="r num">${r == null ? '<span class="meta">—</span>' : `${pct(r * 100, 2)} <span class="meta">${signedUsdc(Number(e.result) / 1e6)}</span>`}</td>
@@ -247,13 +266,20 @@ function renderReceipts() {
     el.innerHTML = empty('No full option cycle has finished on mainnet yet.');
     return;
   }
+  // GET /api/receipts: finished positions with the signature of each step the indexer saw
+  const ACT = { UserSellsCall: 'user sold a call', UserSellsPut: 'user sold a put', UserBuysCall: 'user bought a call', UserBuysPut: 'user bought a put' };
+  const OUT = { Settled: 'Exercised and settled', Expired: 'Expired, collateral returned', Closed: 'Closed before expiry' };
+  const STEPS = [['fill', 'Fill'], ['close', 'Close'], ['exercise', 'Exercise'], ['settle', 'Settle'], ['collect', 'Collect']];
   el.innerHTML = `<div class="keys">${st.receipts
-    .map(
-      (r) => `<article class="panel"><h3>${esc(r.title || r.market || 'Option')}</h3>${r.outcome ? `<p class="can">${esc(r.outcome)}</p>` : ''}
-      <ol class="kink-list">${(r.steps || [])
-        .map((s) => `<li><span class="id">${esc(s.label)}</span> <span class="meta">${esc(dateTimeET(Number(s.ts)))}</span><br>${txLink(s.sig)}</li>`)
-        .join('')}</ol></article>`,
-    )
+    .slice(0, 12)
+    .map((r) => {
+      const steps = STEPS.filter(([k]) => r.tx?.[k]);
+      return `<article class="panel"><h3>${esc(r.market)} ${esc(fmtStrikeNum(r.strike))}, ${esc(ACT[r.action] || r.action)}</h3>
+        <p class="can">${esc(OUT[r.state] || r.state)}. ${esc(tokens(Number(r.size)))} tokens, premium ${esc(usdc(Number(r.premium)))} USDC${Number(r.fee) > 0 ? `, fee ${esc(usdc(Number(r.fee)))} USDC` : ''}. Expiry ${esc(dateTimeET(Number(r.expiry)))}.</p>
+        ${r.shortVault ? '<p class="cant">The vault held less than recorded when it paid out; the program paid what was there.</p>' : ''}
+        <ol class="kink-list">${steps.map(([k, label]) => `<li><span class="id">${label}</span><br>${txLink(r.tx[k])}</li>`).join('') || '<li class="meta">The indexer has no signatures for this position.</li>'}</ol>
+        <p>${link(r.position, 'Position account')}</p></article>`;
+    })
     .join('')}</div>`;
 }
 
@@ -267,17 +293,48 @@ function renderFlows() {
     el.innerHTML = '<span class="skel" style="display:block;height:60px"></span>';
     return;
   }
-  const f = Array.isArray(st.desk.flows) ? st.desk.flows : [];
+  // FeeSweep events (amount in USDC raw units, kind 0 = Vita fees, 1 = builder fees) and payouts the team sent
+  const mf = st.desk.moneyFlows || {};
+  const SWEEP = { 0: 'Fees swept into the pool', 1: 'Builder fees swept into the pool' };
+  const f = [
+    ...(mf.feeSweeps || []).map((x) => ({ ts: Number(x.ts), what: SWEEP[Number(x.kind)] || 'Fee sweep', amount: Number(x.amount) / 1e6, sig: x.signature })),
+    ...(mf.payouts || []).map((x) => ({ ts: Number(x.ts), what: `${x.kind === 'referral' ? 'Referral payout' : x.kind === 'prize' ? 'Leaderboard prize' : 'Payout'} to ${short(x.wallet)}${x.note ? `, ${x.note}` : ''}`, amount: Number(x.amount), sig: x.signature })),
+  ].sort((a, b) => b.ts - a.ts);
   if (!f.length) {
-    el.innerHTML = empty('No money flows yet. Builder fees start with Perps, which this site does not have yet.');
+    el.innerHTML = empty('No money flows yet. Fee sweeps and payouts appear here with their transactions.');
     return;
   }
   el.innerHTML = `<table class="t"><thead><tr><th scope="col">Time</th><th scope="col">What</th><th scope="col" class="r">Amount</th><th scope="col">Transaction</th></tr></thead><tbody>${f
-    .slice()
-    .sort((a, b) => Number(b.ts) - Number(a.ts))
-    .map((x) => `<tr><td class="num">${esc(dateET(Number(x.ts)))}, ${esc(timeET(Number(x.ts)))}</td><td class="id">${esc(x.label || x.kind || '')}</td><td class="r num">${usdc(Number(x.amount))} USDC</td><td>${txLink(x.sig)}</td></tr>`)
+    .map((x) => `<tr><td class="num">${esc(dateET(x.ts))}, ${esc(timeET(x.ts))}</td><td class="id">${esc(x.what)}</td><td class="r num">${isFinite(x.amount) ? `${usdc(x.amount)} USDC` : '<span class="meta">not reported</span>'}</td><td>${txLink(x.sig)}</td></tr>`)
     .join('')}</tbody></table>`;
 }
+
+function renderKeeper() {
+  const el = $('#keeper');
+  if (!el) return;
+  const k = st.desk?.keeper;
+  if (!k) {
+    el.innerHTML = st.deskErr ? empty("Can't reach the desk right now.") : '<span class="skel" style="display:block;height:60px"></span>';
+    return;
+  }
+  const head = [
+    row('Keeper', k.enabled ? 'Running' : 'Off'),
+    row('Last run', k.lastTickAt ? esc(ago(now() - Math.floor(Number(k.lastTickAt) / (Number(k.lastTickAt) > 1e12 ? 1000 : 1)))) : '<span class="meta">not yet</span>'),
+    k.rollStatus ? row('Roll', esc(k.rollStatus)) : '',
+    k.lastError ? row('Last error', `<span class="cant">${esc(k.lastError)}</span>`) : '',
+  ].join('');
+  const log = Array.isArray(k.log) ? k.log : [];
+  el.innerHTML = `<div class="panel"><dl class="kv">${head}</dl></div>${
+    log.length
+      ? `<table class="t" style="margin-top:16px"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Account</th><th scope="col">Result</th></tr></thead><tbody>${log
+          .map((x) => `<tr><td class="num">${esc(dateET(Number(x.ts)))}, ${esc(timeET(Number(x.ts)))}</td><td class="id">${esc(x.action)}</td><td>${x.target ? link(x.target) : ''}</td><td>${x.error ? `<span class="cant">${esc(x.error)}</span>` : txLink(x.signature)}</td></tr>`)
+          .join('')}</tbody></table>`
+      : '<p class="meta">No keeper actions logged yet.</p>'
+  }`;
+}
+
+const adminCtx = () => ({ core: st.core, upgrade: st.upgrade, markets: st.markets, desk: st.desk, shellMarkets: shell.markets, reload: () => setTimeout(() => { loadChain(); loadDesk(); }, 1200) });
+const fmtStrikeNum = (x) => (isFinite(Number(x)) ? `$${Number(x).toFixed(2).replace(/\.00$/, '')}` : '');
 
 function render() {
   renderProgram();
@@ -287,6 +344,8 @@ function render() {
   renderEpochs();
   renderReceipts();
   renderFlows();
+  renderKeeper();
+  renderAdmin(adminCtx());
 }
 
 /* ---------------- data ---------------- */
@@ -326,6 +385,8 @@ async function loadDesk() {
   render();
 }
 
+W.onWallet(() => renderAdmin(adminCtx()));
+shell.onData(() => renderAdmin(adminCtx()));
 render();
 loadChain();
 loadDesk();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spot | Vita</title>
-<meta name="description" content="Buy and sell xStocks through Jupiter.">
+<meta name="description" content="Swap USDC for an xStock or back through Jupiter. The tokens settle in your wallet.">
 <meta name="theme-color" content="#04120d">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,16 +14,53 @@
 <body>
 <!-- shell-start:spot -->
 <main id="main" tabindex="-1">
-  <section class="notyet">
-    <h1>Spot is not built yet</h1>
-    <p>This page will buy and sell xStocks through Jupiter with no Vita fee. Until it is here, you can swap on jup.ag directly.</p>
-    <p>When you hold an xStock, you can sell a covered call on it in Earn.</p>
-    <div class="row-links">
-      <a class="btn btn-primary" href="/earn">Go to Earn</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title" id="sTitle">Spot</h1>
+      <p class="page-sub">Swap USDC for an xStock or back through Jupiter. The tokens settle in your wallet; Vita adds no fee.</p>
     </div>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <div class="p1-grid">
+    <section class="chart-panel" aria-labelledby="chTitle">
+      <div class="head">
+        <h2 id="chTitle" class="panel-title">Price</h2>
+        <div class="tf"><div class="seg" id="tf" role="group" aria-label="Timeframe"></div></div>
+      </div>
+      <div id="chart"></div>
+      <p class="cap" id="chartCap">Chart: the stock's perp on Phoenix. The xStock price is in the token block below.</p>
+    </section>
+
+    <aside class="ticket" aria-label="Swap ticket">
+      <div class="seg p1-seg" role="group" aria-label="Side" id="sideSeg">
+        <button type="button" data-side="buy" aria-pressed="true">Buy</button>
+        <button type="button" data-side="sell" aria-pressed="false">Sell</button>
+      </div>
+      <div>
+        <label class="lbl" for="amt" id="amtLbl">Pay</label>
+        <div class="field" id="amtField">
+          <input id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="bal amtErr">
+          <span class="unit" id="amtUnit">USDC</span>
+        </div>
+        <p class="field-note" id="bal"></p>
+        <p class="field-note" id="multNote" hidden></p>
+        <p class="field-error" id="amtErr" hidden></p>
+      </div>
+      <dl class="kv" id="quote"></dl>
+      <p class="p1-route" id="route"></p>
+      <button type="button" class="btn btn-primary btn-block" id="cta" disabled>Buy</button>
+      <p class="p1-off" id="offLine" hidden></p>
+    </aside>
+  </div>
+
+  <section class="p1-you" aria-labelledby="tokTitle">
+    <h2 id="tokTitle" class="section-title">The token</h2>
+    <div class="p1-token" id="token"></div>
   </section>
 </main>
 <!-- shell-end:spot -->
-<script type="module" src="/src/pages/stub.js"></script>
+<script type="module" src="/src/pages/spot.js"></script>
 </body>
 </html>

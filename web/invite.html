@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Invite | Vita</title>
-<meta name="description" content="Referral link and builder fee share.">
+<meta name="description" content="Your Vita invite link: a share of the Vita builder fee on the perps fills of people you invite.">
 <meta name="theme-color" content="#04120d">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,16 +14,21 @@
 <body>
 <!-- shell-start:invite -->
 <main id="main" tabindex="-1">
-  <section class="notyet">
-    <h1>Invites are not built yet</h1>
-    <p>Your link will earn 25% of Vita's 5 bps builder fee on your invitees' perps fills for 90 days, paid weekly in USDC.</p>
-    <p>It opens together with Perps.</p>
-    <div class="row-links">
-      <a class="btn btn-primary" href="/portfolio">Go to Portfolio</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Invite</h1>
+      <p class="page-sub">Share your link. You get a cut of the Vita builder fee on your invitees' perps fills. There is no sign-up bonus.</p>
     </div>
-  </section>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <div class="p1-sections">
+    <section id="bind" aria-labelledby="bindTitle" hidden></section>
+    <section id="mine" aria-live="polite"></section>
+  </div>
 </main>
 <!-- shell-end:invite -->
-<script type="module" src="/src/pages/stub.js"></script>
+<script type="module" src="/src/pages/invite.js"></script>
 </body>
 </html>
