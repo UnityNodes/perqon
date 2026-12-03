@@ -72,7 +72,6 @@ function openConnect() {
               ? `<div class="wallet-list">${list.map((w, i) => `<button type="button" data-i="${i}">${w.icon ? `<img src="${esc(w.icon)}" alt="" width="28" height="28">` : ''}<span>${esc(w.name)}</span><span class="sub">Detected</span></button>`).join('')}</div>`
               : `<p class="muted" style="margin-bottom:16px">No Solana wallet found in this browser.</p>
                  <div class="wallet-list">${W.GET_WALLETS.map((g) => `<a href="${g.url}" target="_blank" rel="noopener">Get ${esc(g.name)}<span class="sub">Opens ${esc(new URL(g.url).host)}</span></a>`).join('')}</div>`}
-            <p class="meta" style="margin-top:16px;font-size:13px">Solana mainnet only. You sign every transaction in your wallet.</p>
             <p class="field-error" id="connErr" hidden></p>
             <div class="actions"><button type="button" class="btn btn-quiet" data-x>Close</button></div>`;
           box.querySelector('[data-x]').onclick = () => close();
@@ -318,8 +317,6 @@ async function refreshCore() {
 export function mountShell() {
   initFavicon();
   mountSwitch($('#dnslot'));
-  const net = $('#netPill');
-  if (net) net.textContent = /127.0.0.1|localhost/.test(RPC_URL) ? 'Local validator' : 'Solana mainnet';
   const nm = $('#navMore'), nb = $('#navMoreBtn');
   if (nm && nb) {
     const set = (open) => { nm.hidden = !open; nb.setAttribute('aria-expanded', String(open)); };

@@ -18,7 +18,7 @@
   <div class="page-head">
     <div>
       <h1 class="page-title">Desk</h1>
-      <p class="page-sub">What Vita runs on, read from Solana and from the desk bot. Every address opens on Solscan.</p>
+      <p class="page-sub">Read live from Solana and the desk.</p>
     </div>
   </div>
 
@@ -27,33 +27,33 @@
   <div class="desk-sections">
     <section aria-labelledby="progTitle">
       <h2 id="progTitle" class="section-title">Program</h2>
-      <p class="lead">One program holds every option vault and the pool. These are its accounts on mainnet.</p>
+      <p class="lead">Its accounts on mainnet.</p>
       <div class="panel"><dl class="kv" id="program"></dl></div>
     </section>
 
     <section aria-labelledby="keysTitle">
       <h2 id="keysTitle" class="section-title">Keys</h2>
-      <p class="lead">Three keys can act on the program. Their addresses are read from the Config account.</p>
+      <p class="lead">Three keys can act on the program.</p>
       <div class="keys" id="keys"></div>
     </section>
 
     <section aria-labelledby="stateTitle">
       <h2 id="stateTitle" class="section-title">Desk state</h2>
-      <p class="lead">The desk bot prices and signs every quote. This is what it reports about itself.</p>
+      <p class="lead">What the desk bot reports about itself.</p>
       <div class="panel"><dl class="kv" id="deskStatePanel"></dl></div>
       <div class="table-wrap" id="ivTable"></div>
     </section>
 
     <section aria-labelledby="limTitle">
       <h2 id="limTitle" class="section-title">Limits</h2>
-      <p class="lead">The program checks these on every trade. Only the admin can change them, and each change is logged on chain.</p>
+      <p class="lead">Checked by the program on every trade.</p>
       <div class="panel"><dl class="kv" id="limits"></dl></div>
       <div class="table-wrap" id="marketLimits"></div>
     </section>
 
     <section aria-labelledby="epTitle">
       <h2 id="epTitle" class="section-title">Epochs</h2>
-      <p class="lead">The pool rolls once a week after the bell. Each roll writes an epoch record with the NAV and a hash of the prices it used.</p>
+      <p class="lead">One roll a week, each written to an epoch record.</p>
       <div class="table-wrap" id="epochs"></div>
     </section>
 
@@ -71,7 +71,7 @@
 
     <section aria-labelledby="keeperTitle">
       <h2 id="keeperTitle" class="section-title">Keeper</h2>
-      <p class="lead">The operator's bot rolls the pool, exercises options the pool holds, and settles and collects positions. These are its recent actions.</p>
+      <p class="lead">Recent actions by the operator's bot.</p>
       <div id="keeper"></div>
     </section>
 

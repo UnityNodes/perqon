@@ -36,7 +36,6 @@ export function shellStart(page) {
     </nav>
     <span class="top-sp"></span>
     <span id="dnslot" class="dnslot"></span>
-    <span id="netPill" class="pill net-pill">Solana</span>
     <div class="top-wallet">
       <button id="walletBtn" class="btn btn-secondary btn-sm wallet-btn" type="button">Connect wallet</button>
     </div>
@@ -51,11 +50,6 @@ export function shellStart(page) {
       <span id="mktPrice" class="mkt-price num"></span>
       <span id="mktChg" class="mkt-chg num"></span>
     </div>
-    <span id="sessionPill" class="pill session-pill" hidden></span>
-    <span id="ctxMetric" class="ctx-metric"></span>
-    <span class="top-sp"></span>
-    <div class="mbar-kv"><span class="k">Desk</span><span id="deskState" class="v">checking</span></div>
-    <div class="mbar-kv"><span class="k">Pool NAV</span><span id="sideNav" class="v num">&nbsp;</span></div>
   </div>
   <div class="content">
     <div id="banner" class="banner" role="status" hidden></div>`;

@@ -66,7 +66,6 @@ onTheme((t) => { CB.dark = t === 'dark'; });
 
 initFavicon();
 mountSwitch($('#dnslot'));
-$('#netPill').textContent = LOCAL ? 'Local validator' : 'Solana mainnet';
 if (!LOCAL) $('#progLink').href = accountUrl(PROGRAM_ID);
 $('#eIcon').src = iconUrl(SYM);
 $('#eIcon').addEventListener('load', () => { $('#eIcon').hidden = false; }, { once: true });
@@ -506,7 +505,7 @@ async function loadReceipts() {
   try { list = await api.receipts(); } catch { return; }
   if (!list.length) return;
   $('#lifeWhere').textContent = LOCAL
-    ? 'These ran on a local Solana validator with mainnet clones, so the steps have no Solscan links yet.'
+    ? 'These ran on a test validator. No Solscan links yet.'
     : 'Each step opens its transaction on Solscan.';
   $('#lifeRows').innerHTML = list
     .slice(0, 3)
@@ -595,8 +594,8 @@ async function boot() {
   const [, markets, info, health] = await Promise.allSettled([loadSession(), api.markets(), api.expiryInfo(SYM), api.health()]);
   st.markets = markets.status === 'fulfilled' ? markets.value : null;
   st.health = health.status === 'fulfilled' ? health.value : null;
-  if (!st.health && !st.markets) note('The desk is not answering right now, so this page shows no prices.');
-  else if (LOCAL) note('This copy runs on a local Solana validator with mainnet clones. Prices are live from Jupiter and Phoenix.');
+  if (!st.health && !st.markets) note('The desk is not answering right now.');
+  else if (LOCAL) note('Prices are live from Jupiter and Phoenix.');
   renderMarkets();
   renderMore();
   loadReceipts();

@@ -100,7 +100,7 @@ function block() {
 function renderExpiries() {
   const el = $('#expiries');
   if (!st.expiries) {
-    el.innerHTML = shell.deskReachable === false ? '<span class="meta">Expiries load from the desk, which is unreachable right now.</span>' : '<span class="skel" style="width:240px;height:36px"></span>';
+    el.innerHTML = shell.deskReachable === false ? '<span class="meta">Can\'t reach the desk right now.</span>' : '<span class="skel" style="width:240px;height:36px"></span>';
     return;
   }
   if (!st.expiries.length) {
@@ -252,7 +252,7 @@ function render() {
   $('#optTitle').textContent = `Options on ${sym()}`;
   document.title = `${sym()} options | Vita`;
   const c = shell.core;
-  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>The Vita program isn't live on mainnet yet. Prices below come from the desk; trading opens when the program is deployed.</span></div>` : '';
+  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on mainnet yet.</span></div>` : '';
   renderExpiries();
   renderChain();
   renderTicket();

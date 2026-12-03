@@ -46,7 +46,7 @@ function renderMine() {
   const el = $('#mine');
   const w = W.address();
   if (!w) {
-    el.innerHTML = `<div class="panel p1-reg"><h2 class="panel-title">Your link</h2><div class="empty"><p>Connect a wallet to get your invite link.</p><button type="button" class="btn btn-secondary" id="conn">Connect a wallet</button></div></div>`;
+    el.innerHTML = `<div class="panel p1-reg"><h2 class="panel-title">Your link</h2><div class="empty"><button type="button" class="btn btn-secondary" id="conn">Connect a wallet</button></div></div>`;
     $('#conn').onclick = () => shell.connect();
     return;
   }
@@ -66,7 +66,7 @@ function renderMine() {
   const payouts = Array.isArray(r.payouts) ? r.payouts : [];
   const share = Math.round((Number(r.share) || 0) * 100);
   const builderNote =
-    st.builderOn === false ? '<p class="meta">Perps fills through Vita start once the Vita builder code is registered with Phoenix. Until then there is nothing to share.</p>' : '';
+    st.builderOn === false ? '<p class="meta">The Vita builder code isn\'t registered with Phoenix yet.</p>' : '';
   el.innerHTML = `
     <div class="panel p1-reg">
       <h2 class="panel-title">Your link</h2>
@@ -74,16 +74,16 @@ function renderMine() {
         <span class="big num">${esc(link)}</span>
         <button type="button" class="btn btn-secondary btn-sm" id="copyLink">Copy</button>
       </div>
-      <p class="meta">Code ${esc(r.code)}. It is made from your wallet address and never changes.</p>
+      <p class="meta">Code ${esc(r.code)}.</p>
     </div>
 
     <div class="p1-progress">
-      <p>${r.unlocked ? 'Active: your share is counted.' : `Your share starts counting after ${esc(usdc(need))} USDC of your own perps volume through Vita.`}</p>
+      <p>${r.unlocked ? 'Active: your share is counted.' : `Your share starts counting after ${esc(usdc(need))} USDC of your own perps volume.`}</p>
       <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${own}" aria-label="Your perps volume toward the threshold"><span style="transform:scaleX(${fill})"></span></div>
       <p class="meta num">${esc(usdc(own))} of ${esc(usdc(need))} USDC</p>
     </div>
 
-    <p>You get ${share}% of the Vita builder fee on your invitees' perps fills for ${Number(r.days) || 0} days after each one joins. Paid weekly in USDC.</p>
+    <p>You get ${share}% of the builder fee on invitees' perps fills for ${Number(r.days) || 0} days. Paid weekly in USDC.</p>
     ${builderNote}
 
     <div class="summary">
@@ -132,7 +132,7 @@ function renderBind() {
   }
   el.hidden = false;
   if (!w) {
-    el.innerHTML = `<div class="panel p1-reg"><h2 id="bindTitle" class="panel-title">Invite from ${esc(code)}</h2><p>Connect a wallet to accept it. Your wallet signs a short message; no transaction, no fee.</p></div>`;
+    el.innerHTML = `<div class="panel p1-reg"><h2 id="bindTitle" class="panel-title">Invite from ${esc(code)}</h2><p>Connect a wallet to accept it.</p></div>`;
     return;
   }
   if (!r) {
@@ -148,7 +148,7 @@ function renderBind() {
   const msg = referralMessage(code, w, st.nonce);
   el.innerHTML = `<div class="panel p1-reg">
       <h2 id="bindTitle" class="panel-title">Accept the invite from ${esc(code)}</h2>
-      <p>Your wallet signs this text. No transaction, no fee. A wallet can be bound once, before its first perps trade through Vita, and the binding can't be changed.</p>
+      <p>A wallet can be bound once, and it can't be changed.</p>
       <p class="p1-msg">${esc(msg)}</p>
       <div class="row-links">
         <button type="button" class="btn btn-primary" id="acceptRef"${st.busy ? ' disabled' : ''}>Sign and accept</button>
@@ -175,7 +175,7 @@ async function accept(code, wallet, msg) {
     const out = await W.signMessage(bytes);
     const signed = out?.signedMessage;
     if (signed && (signed.length !== bytes.length || signed.some((b, i) => b !== bytes[i]))) {
-      throw new Error("The wallet changed the text before signing, so the desk can't check it.");
+      throw new Error('The wallet changed the text before signing.');
     }
     await api.bindReferral({ wallet, code, nonce: st.nonce, signature: bytesToB64(out.signature) });
     try { localStorage.removeItem(REF_KEY); } catch {}

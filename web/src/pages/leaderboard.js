@@ -28,7 +28,7 @@ const who = (w) => `<a class="link addr" href="${esc(accountUrl(w))}" target="_b
 
 function youLine(j, tab) {
   const w = W.address();
-  if (!w) return `<p class="p1-you-row meta">Connect a wallet to see your progress toward a rank.</p>`;
+  if (!w) return `<p class="p1-you-row meta">Connect a wallet.</p>`;
   const y = j.you;
   if (!y) return '';
   const text = y.ranked
@@ -42,11 +42,10 @@ function weekView(j, tab) {
   const me = W.address();
   const head = `<div class="p1-board-head">
       <h2>${esc(weekLabel(j))}</h2>
-      <p class="num">Prize pool ${esc(usdc(Number(j.prizePool) || 0))} USDC <span class="meta">(20% of the week's Vita perps fees)</span></p>
-    </div>
-    <p class="p1-rules">${esc(j.rules || '')} The top 10 split the pool 40, 20, 10, 6, 5, 5, 4, 4, 3 and 3%.</p>`;
+      <p class="num">Prize pool ${esc(usdc(Number(j.prizePool) || 0))} USDC</p>
+    </div>`;
   if (!rows.length) {
-    const empty = tab === 'last' ? 'No ranked traders last week.' : 'No ranked traders yet this week. The first trader with 10 qualifying trades shows up here.';
+    const empty = tab === 'last' ? 'No ranked traders last week.' : 'No ranked traders yet.';
     return `${head}<p class="empty">${esc(empty)}</p>${youLine(j, tab)}`;
   }
   const body = rows
@@ -55,21 +54,18 @@ function weekView(j, tab) {
         <td class="num">${r.rank}</td>
         <td>${who(r.wallet)}</td>
         <td class="num ${r.ret >= 0 ? 'pos' : 'neg'}">${esc(pct(Number(r.ret) * 100, 2))}</td>
-        <td class="num">${esc(signedUsdc(Number(r.pnl)))} USDC</td>
-        <td class="num">${r.trades}</td>
-        <td class="num">${r.markets}</td>
         <td class="num">${esc(usdc(Number(r.volume)))}</td>
         <td class="num">${r.prizeEst > 0 ? esc(usdc(Number(r.prizeEst), 'down')) : 'none'}</td>
       </tr>`,
     )
     .join('');
   return `${head}<div class="table-wrap"><table class="t">
-      <thead><tr><th scope="col">#</th><th scope="col">Trader</th><th scope="col">Return on notional</th><th scope="col">PnL after fees</th><th scope="col">Trades</th><th scope="col">Markets</th><th scope="col">Volume, USDC</th><th scope="col">Prize, est. USDC</th></tr></thead>
+      <thead><tr><th scope="col">#</th><th scope="col">Trader</th><th scope="col">Return</th><th scope="col">Volume</th><th scope="col">Prize</th></tr></thead>
       <tbody>${body}</tbody></table></div>${youLine(j, tab)}`;
 }
 
 function hallView(rows) {
-  const head = `<div class="p1-board-head"><h2>Hall of fame</h2></div><p class="p1-rules">All-time perps volume through Vita. No prizes here.</p>`;
+  const head = `<div class="p1-board-head"><h2>Hall of fame</h2></div>`;
   if (!rows.length) return `${head}<p class="empty">No perps volume through Vita yet.</p>`;
   const body = rows
     .map((r, i) => `<tr><td class="num">${i + 1}</td><td>${who(r.wallet)}</td><td class="num">${esc(usdc(Number(r.volume)))}</td><td class="num">${r.trades}</td></tr>`)

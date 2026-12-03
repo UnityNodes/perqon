@@ -77,7 +77,7 @@ function sideValue(p) {
 function summary() {
   const el = $('#summary');
   if (!W.address()) {
-    el.innerHTML = '<p class="muted">Connect a wallet to see your positions.</p>';
+    el.innerHTML = '<p class="muted">Connect a wallet.</p>';
     return;
   }
   const vals = [];
@@ -125,7 +125,7 @@ function cardText(p) {
     const rest = we === Infinity ? 'the window stays open while the issuer pause lasts' : `${left(we - t)} left`;
     return p.userHolds
       ? `Exercise window is open for your ${name} on ${s}: ${rest}.${itmTxt} Exercise to ${P.exerciseTerms(p, mk(p))}, or it expires worthless.`
-      : `The ${name} you sold on ${s} is in its exercise window: ${rest}.${itmTxt} The desk exercises it if it is at least 0.5% in the money.`;
+      : `The ${name} you sold on ${s} is in its exercise window: ${rest}.${itmTxt}`;
   }
   return p.userHolds
     ? `Your ${name} on ${s} (${sz}) expires today.${itmTxt} Close by ${closeBy}, or exercise from ${timeET(p.expiryTs)} to ${timeET(p.expiryTs + win)}: ${P.exerciseTerms(p, mk(p))}.`
@@ -169,11 +169,11 @@ const loadingRow = (h) => `<span class="skel" style="display:block;height:${h}px
 const emptyState = (text, link) => `<div class="empty"><p>${text}</p>${link || ''}</div>`;
 
 function optionsPane() {
-  if (!W.address()) return emptyState('Connect a wallet to see your options.');
+  if (!W.address()) return emptyState('Connect a wallet.');
   if (st.posErr) return emptyState("Can't read positions from Solana right now.");
   if (!st.positions) return loadingRow(120);
   const live = st.positions.filter(P.isLive);
-  if (!live.length) return emptyState('No positions yet. Sell your first covered call.', '<a class="btn btn-primary" href="/earn">Go to Earn</a>');
+  if (!live.length) return emptyState('No positions yet.', '<a class="btn btn-primary" href="/earn">Go to Earn</a>');
   const rows = live.map((p) => {
     const prem = p.userHolds ? -fromRaw(p.premium, 6) : fromRaw(p.premium - p.fee, 6);
     const vault = p.isCall ? p.tokenVault : p.usdcVault;
@@ -193,7 +193,7 @@ function optionsPane() {
 }
 
 function spotPane() {
-  if (!W.address()) return emptyState('Connect a wallet to see your xStocks.');
+  if (!W.address()) return emptyState('Connect a wallet.');
   if (!st.bal) return loadingRow(80);
   const rows = [...st.bal.tokens].map(([mint, t]) => ({ raw: t.raw, m: shell.marketByMint(mint) })).filter((r) => r.m && r.raw > 0n);
   if (!rows.length) return emptyState("You don't hold any xStocks that Vita lists.", '<a class="btn btn-secondary" href="/spot">Spot</a>');
@@ -208,12 +208,11 @@ function spotPane() {
     })
     .join('');
   return `<table class="t"><thead><tr><th scope="col">Token</th><th scope="col" class="r">Token units</th><th scope="col" class="r">Wallet shows</th><th scope="col" class="r">Value</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${body}</tbody></table>
-    <p class="field-note">Vita counts token units. Wallets multiply them by the issuer's dividend multiplier, so they show a slightly larger amount for the same tokens.</p>
     <div id="spotStatus" class="spot-status"></div>`;
 }
 
 function poolPane() {
-  if (!W.address()) return emptyState('Connect a wallet to see your pool share.');
+  if (!W.address()) return emptyState('Connect a wallet.');
   if (st.member === undefined) return loadingRow(60);
   const v = st.member && shell.core?.pool ? memberView(st.member, shell.core.pool, st.memberEpoch) : null;
   if (!v) return emptyState('No pool deposit yet.', '<a class="btn btn-secondary" href="/pool">Go to the pool</a>');
@@ -239,7 +238,7 @@ function historyRows() {
 }
 
 function historyPane() {
-  if (!W.address()) return emptyState('Connect a wallet to see your history.');
+  if (!W.address()) return emptyState('Connect a wallet.');
   if (st.posErr) return emptyState("Can't read positions from Solana right now.");
   if (!st.positions) return loadingRow(80);
   const rows = historyRows();
@@ -251,12 +250,11 @@ function historyPane() {
       <td>${r.sig ? `<a class="link" href="${txUrl(r.sig)}" target="_blank" rel="noopener">View on Solscan</a>` : `<a class="link" href="${accountUrl(r.addr)}" target="_blank" rel="noopener">Position on Solscan</a>`}</td></tr>`,
     )
     .join('');
-  return `<table class="t"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Option</th><th scope="col" class="r">USDC</th><th scope="col">Transaction</th></tr></thead><tbody>${body}</tbody></table>
-    ${st.enrich.size ? '' : '<p class="field-note">Times come from the position accounts. Transaction links appear when the desk server answers.</p>'}`;
+  return `<table class="t"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Option</th><th scope="col" class="r">USDC</th><th scope="col">Transaction</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
 function cashPane() {
-  if (!W.address()) return emptyState('Connect a wallet to see your Cash.');
+  if (!W.address()) return emptyState('Connect a wallet.');
   if (st.cash === undefined) return loadingRow(44);
   if (st.cash === null) return emptyState("Can't read Jupiter Lend through the desk right now.");
   const raw = BigInt(st.cash.usdcRaw || '0');
@@ -272,7 +270,7 @@ function renderPane() {
   pane.setAttribute('aria-labelledby', `tab-${st.tab}`);
   if (st.tab === 'perps') {
     // Phoenix account through the desk (lib/perps.js); renders its own loading and empty states
-    if (!W.address()) pane.innerHTML = emptyState('Connect a wallet to see your perps on Phoenix.');
+    if (!W.address()) pane.innerHTML = emptyState('Connect a wallet.');
     else if (pane.dataset.perpsFor !== W.address()) {
       pane.dataset.perpsFor = W.address();
       pane.innerHTML = loadingRow(80);
@@ -297,7 +295,7 @@ function renderPane() {
 
 function render() {
   const c = shell.core;
-  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>The Vita program isn't live on mainnet yet, so there are no positions to show.</span></div>` : '';
+  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on mainnet yet.</span></div>` : '';
   summary();
   if (holding()) return;
   renderNeeds();

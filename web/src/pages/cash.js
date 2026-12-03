@@ -36,7 +36,7 @@ function renderRate() {
     return;
   }
   $('#apy').textContent = rate(r.apy);
-  $('#apySub').textContent = 'Variable rate a year. It moves with borrowing demand.';
+  $('#apySub').textContent = 'Variable rate a year.';
   const free = Number(r.withdrawableUsdc) / 1e6;
   $('#rateKv').innerHTML = [
     ['Lending rate', rate(r.supplyApy)],
@@ -46,7 +46,7 @@ function renderRate() {
   ]
     .map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`)
     .join('');
-  $('#rateSrc').textContent = `From Jupiter Lend, ${dateTimeET(r.asOf)}. Your USDC is lent to Jupiter's borrowers; the rate is not fixed.`;
+  $('#rateSrc').textContent = `From Jupiter Lend, ${dateTimeET(r.asOf)}.`;
 }
 
 async function loadRate() {
@@ -66,7 +66,7 @@ const posUsdc = () => (st.pos ? BigInt(st.pos.usdcRaw || '0') : null);
 function renderPos() {
   const el = $('#pos');
   const w = W.address();
-  if (!w) return (el.innerHTML = '<div class="empty"><p>Connect a wallet to see your deposit.</p></div>');
+  if (!w) return (el.innerHTML = '<div class="empty"><p>Connect a wallet.</p></div>');
   if (st.posErr) return (el.innerHTML = `<div class="empty"><p>${esc(st.posErr)}</p></div>`);
   if (!st.pos) return (el.innerHTML = '<span class="skel" style="display:block;height:44px;margin:16px 12px"></span>');
   const v = posUsdc();
@@ -148,7 +148,7 @@ function update() {
     cta.disabled = true;
     cta.textContent = verb;
     off.hidden = false;
-    off.textContent = 'Cash runs on Solana mainnet. This site is pointed at a local validator, which has no Jupiter Lend.';
+    off.textContent = 'Cash needs Solana mainnet.';
     return;
   }
   cta.disabled = st.busy || !a.raw;

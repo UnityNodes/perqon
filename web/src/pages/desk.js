@@ -51,9 +51,9 @@ function renderProgram() {
   const el = $('#program');
   const note = $('#pageNote');
   if (st.coreErr && !c) {
-    note.innerHTML = `<div class="banner"><span>Can't reach Solana right now. This page reads the program's accounts from the chain.</span></div>`;
+    note.innerHTML = `<div class="banner"><span>Can't reach Solana right now.</span></div>`;
   } else if (c && !c.deployed) {
-    note.innerHTML = `<div class="banner"><span>The Vita program isn't live on mainnet yet. The addresses below are where its accounts will be.</span></div>`;
+    note.innerHTML = `<div class="banner"><span>Not live on mainnet yet.</span></div>`;
   } else note.innerHTML = '';
   const rows = [row('Program ID', link(PROGRAMS.vita, PROGRAMS.vita))];
   if (!c) {
@@ -255,7 +255,7 @@ function renderEpochs() {
 function renderReceipts() {
   const el = $('#receipts');
   if (st.receiptsErr) {
-    el.innerHTML = empty("Can't reach the desk right now. Receipts come from its indexer.");
+    el.innerHTML = empty("Can't reach the desk right now.");
     return;
   }
   if (!st.receipts) {
@@ -301,7 +301,7 @@ function renderFlows() {
     ...(mf.payouts || []).map((x) => ({ ts: Number(x.ts), what: `${x.kind === 'referral' ? 'Referral payout' : x.kind === 'prize' ? 'Leaderboard prize' : 'Payout'} to ${short(x.wallet)}${x.note ? `, ${x.note}` : ''}`, amount: Number(x.amount), sig: x.signature })),
   ].sort((a, b) => b.ts - a.ts);
   if (!f.length) {
-    el.innerHTML = empty('No money flows yet. Fee sweeps and payouts appear here with their transactions.');
+    el.innerHTML = empty('No money flows yet.');
     return;
   }
   el.innerHTML = `<table class="t"><thead><tr><th scope="col">Time</th><th scope="col">What</th><th scope="col" class="r">Amount</th><th scope="col">Transaction</th></tr></thead><tbody>${f

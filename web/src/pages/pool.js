@@ -47,7 +47,7 @@ function amountError() {
     const r = rooms();
     if (st.bal && raw > st.bal.usdc) return `You have ${usdc(u6(st.bal.usdc), 'down')} USDC.`;
     if (r && r.poolRoom === 0n) return 'Pool is full for this epoch. Room opens at the next roll.';
-    if (r && raw > r.walletRoom) return `Your limit is ${usdc(u6(r.walletCap))} USDC while the program is unaudited.`;
+    if (r && raw > r.walletRoom) return `Your limit is ${usdc(u6(r.walletCap))} USDC.`;
     if (r && raw > r.poolRoom) return `The pool has room for ${usdc(u6(r.poolRoom), 'down')} USDC more this epoch.`;
   } else {
     const v = view();
@@ -63,9 +63,9 @@ function renderHead() {
   const p = pool();
   const note = $('#pageNote');
   if (st.rpcErr && !st.core) {
-    note.innerHTML = `<div class="banner"><span>Can't reach Solana right now. The pool's numbers load from the chain.</span></div>`;
+    note.innerHTML = `<div class="banner"><span>Can't reach Solana right now.</span></div>`;
   } else if (st.core && !st.core.deployed) {
-    note.innerHTML = `<div class="banner"><span>The Vita program isn't live on mainnet yet. The pool opens when it is deployed.</span></div>`;
+    note.innerHTML = `<div class="banner"><span>Not live on mainnet yet.</span></div>`;
   } else if (rolling()) {
     note.innerHTML = `<div class="banner"><span>Rolling epoch ${p.epoch}. Deposits and withdrawals open in a few minutes.</span></div>`;
   } else note.innerHTML = '';
@@ -90,10 +90,10 @@ function renderStats() {
   el.innerHTML = [
     stat('NAV per share', sp == null ? '—' : usdc4(sp), sp == null ? '' : 'USDC'),
     stat('Pool NAV', usdc(u6(p.navStart)), 'USDC', 'at the last roll'),
-    stat('Team first-loss', usdc(u6(p.juniorNav)), 'USDC', 'junior tranche'),
+    stat('Team first-loss', usdc(u6(p.juniorNav)), 'USDC'),
     stat('Open positions', String(p.openPositions), '', `${p.totalPositions} in total`),
   ].join('');
-  $('#firstLoss').innerHTML = `Losses hit the team's ${esc(usdc(u6(p.juniorNav)))} USDC first. <a class="link" href="/docs#pool">Read the pool rules</a>.`;
+  $('#firstLoss').innerHTML = `Losses hit the team's ${esc(usdc(u6(p.juniorNav)))} USDC first. <a class="link" href="/docs#pool">Pool rules</a>`;
 }
 
 let animatedEpoch = null;
@@ -106,7 +106,7 @@ function renderEpochs() {
   }
   const list = st.epochs || [];
   if (!list.length) {
-    el.innerHTML = `<p class="muted">The first epoch rolls on ${esc(dateET(p.epochEndTs))} after ${esc(timeET(p.epochEndTs))}. Results appear here after each roll.</p>`;
+    el.innerHTML = `<p class="muted">The first epoch rolls on ${esc(dateET(p.epochEndTs))} after ${esc(timeET(p.epochEndTs))}.</p>`;
     return;
   }
   const res = list.map((e) => ({ n: e.epoch, r: e.navStart > 0n ? (Number(e.navEnd) / Number(e.navStart) - 1) * 100 : 0, rolled: e.rolledTs }));
@@ -172,7 +172,7 @@ function renderSoFar() {
     rows.push(['Result so far', `${signedUsdc(inn - paid + fees)}${U} <span class="meta">${st.estErr ? 'premiums and fees only: the desk estimate is unavailable' : 'premiums and fees only'}</span>`]);
   }
   el.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('') +
-    (e ? `<p class="meta">Estimate until the roll: NAV now ${esc(usdc(n(e.navNow) ?? 0))} USDC against ${esc(usdc(u6(p.navStart)))} USDC at the last roll. Prices from Jupiter, open options at the desk model mark.${n(e.positionsWithoutPrice) ? ` ${n(e.positionsWithoutPrice)} positions have no price yet and are left out.` : ''}</p>` : '');
+    (e ? `<p class="meta">NAV now ${esc(usdc(n(e.navNow) ?? 0))} USDC against ${esc(usdc(u6(p.navStart)))} USDC at the last roll.${n(e.positionsWithoutPrice) ? ` ${n(e.positionsWithoutPrice)} positions have no price yet and are left out.` : ''}</p>` : '');
 }
 
 function meter(label, used, cap, unit, fmt = usdc) {
@@ -214,7 +214,7 @@ function renderTicket() {
   $('#amtField').classList.toggle('bad', !!err);
   const p = pool();
   const r = rooms();
-  $('#amtNote').textContent = p ? (dep ? `Joins at the next roll: ${dateET(p.epochEndTs)}, ~${timeET(p.epochEndTs + 900)}. Until then it waits outside the pool's risk.` : `Paid at the next roll, ${dateET(p.epochEndTs)}, at that roll's share price. Then claim it here.`) : '';
+  $('#amtNote').textContent = p ? (dep ? `Joins at the next roll: ${dateET(p.epochEndTs)}, ~${timeET(p.epochEndTs + 900)}.` : `Paid at the next roll, ${dateET(p.epochEndTs)}. Then claim it here.`) : '';
   const lim = $('#limits');
   if (dep && r) {
     lim.innerHTML = `<div><dt>Your limit</dt><dd class="num">${usdc(u6(r.walletRoom), 'down')} <span class="meta">of ${usdc(u6(r.walletCap))} USDC</span></dd></div>
@@ -239,7 +239,7 @@ function renderTicket() {
 function renderYou() {
   const el = $('#you');
   if (!W.address()) {
-    el.innerHTML = '<p class="muted">Connect a wallet to see your share of the pool.</p>';
+    el.innerHTML = '<p class="muted">Connect a wallet.</p>';
     return;
   }
   if (!st.core) {
@@ -248,7 +248,7 @@ function renderYou() {
   }
   const v = view();
   if (!v) {
-    el.innerHTML = '<p class="muted">No deposit yet. Your first deposit joins at the next roll.</p>';
+    el.innerHTML = '<p class="muted">No deposit yet.</p>';
     return;
   }
   el.innerHTML = `<dl class="kv">

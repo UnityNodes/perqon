@@ -171,7 +171,7 @@ function renderBalance() {
 function renderExpiries() {
   const el = $('#expiries');
   if (!st.expiries) {
-    el.innerHTML = shell.deskReachable === false ? '<span class="meta">Expiries load from the desk, which is unreachable right now.</span>' : '<span class="skel" style="width:240px;height:36px"></span>';
+    el.innerHTML = shell.deskReachable === false ? '<span class="meta">Can\'t reach the desk right now.</span>' : '<span class="skel" style="width:240px;height:36px"></span>';
     return;
   }
   if (!st.expiries.length) {
@@ -235,7 +235,7 @@ function renderStrikes() {
     .join('');
   const parts = [];
   if (st.chain.pricedOffClose) parts.push("Weekend: priced off Friday's close.");
-  if (st.chain.widenedForStaleness) parts.push('The price feed is late, so the spread is wider.');
+  if (st.chain.widenedForStaleness) parts.push('The price feed is late.');
   note.textContent = parts.join(' ');
   note.hidden = !parts.length;
 }

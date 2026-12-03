@@ -109,40 +109,6 @@ button {
   top: 12px;
 }
 
-/* the wash: four soft colour fields that drift slowly (the first Vita's peach, blue, periwinkle, navy) */
-.wash {
-  position: fixed;
-  inset: -20vh -20vw;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(40vw 40vw at 16% 8%, rgba(255, 122, 58, 0.18), transparent 72%),
-    radial-gradient(36vw 36vw at 88% 44%, rgba(47, 68, 212, 0.14), transparent 72%),
-    radial-gradient(32vw 32vw at 44% 98%, rgba(143, 156, 245, 0.16), transparent 72%);
-  animation: drift 46s ease-in-out infinite alternate;
-}
-html[data-theme='dark'] .wash {
-  opacity: 0.55;
-}
-@keyframes drift {
-  to {
-    transform: translate3d(6vw, 4vh, 0) scale(1.06);
-  }
-}
-.grain {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.28;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0 0.38 0 0 0 1.25 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-html[data-theme='dark'] .grain {
-  mix-blend-mode: screen;
-  opacity: 0.14;
-  filter: invert(1);
-}
 #gl {
   position: fixed;
   inset: 0;
@@ -1049,9 +1015,6 @@ footer .word {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wash {
-    animation: none;
-  }
   *,
   *::before,
   *::after {

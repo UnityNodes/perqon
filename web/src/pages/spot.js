@@ -44,10 +44,10 @@ shell.onMarket((m) => {
   document.title = `Spot ${m.symbol} | Vita`;
   if (m.perps) {
     chart.setSymbol(m.perpSymbol);
-    $('#chartCap').textContent = `Chart: ${m.perpSymbol} perp on Phoenix. The ${m.symbol} price is in the token block below.`;
+    $('#chartCap').textContent = `${m.perpSymbol} perp on Phoenix.`;
   } else {
     chart.setSymbol(null);
-    $('#chartCap').textContent = `Phoenix lists no ${m.ticker} perp, so there is no chart for ${m.symbol} here.`;
+    $('#chartCap').textContent = `No Phoenix perp for ${m.ticker}.`;
   }
   renderToken();
   update();
@@ -66,12 +66,12 @@ function renderToken() {
   const mult = m.multiplier;
   const lines = [
     m.price != null ? `${m.symbol} ${price(m.price)} per token as wallets show it${m.stockPrice != null ? `, ${m.ticker} ${price(m.stockPrice)} per share` : ''}.` : `The ${m.symbol} price is not available from the desk right now.`,
-    mult != null ? `1 ${m.symbol} token unit = ${multiplier(mult)} ${m.ticker} of exposure. The multiplier carries the dividends the issuer has paid.` : `The issuer's multiplier for ${m.symbol} is not available from the desk right now.`,
+    mult != null ? `1 ${m.symbol} token unit = ${multiplier(mult)} ${m.ticker} of exposure.` : `The issuer's multiplier for ${m.symbol} is not available from the desk right now.`,
   ];
   const nx = m.nextMultiplier;
   if (nx?.value != null && nx.effectiveAt > now() && nx.value !== mult) lines.push(`Next multiplier ${multiplier(nx.value)} from ${dateTimeET(nx.effectiveAt)}.`);
   else if (mult != null) lines.push('No multiplier change is scheduled.');
-  if (m.paused) lines.push(`The issuer has paused ${m.symbol}. Swaps will fail until it resumes.`);
+  if (m.paused) lines.push(`The issuer has paused ${m.symbol}.`);
   $('#token').innerHTML = `${lines.map((l) => `<p>${esc(l)}</p>`).join('')}<p><a class="link" href="/earn?market=${encodeURIComponent(m.symbol)}">Sell a call on it</a></p>`;
 }
 
@@ -133,7 +133,7 @@ function update() {
   const w = W.address();
   const units = heldUnits();
   let bal = '';
-  if (!w) bal = 'Connect a wallet to see your balance.';
+  if (!w) bal = 'Connect a wallet.';
   else if (st.balErr) bal = st.balErr;
   else if (!st.bal) bal = 'Reading your balance';
   else bal = st.side === 'buy' ? `You hold ${usdc(fromRaw(st.bal.usdc, 6), 'down')} USDC.` : `You hold ${tokens(units)} ${sym()}.`;
@@ -141,7 +141,7 @@ function update() {
   const mult = m?.multiplier;
   const showMult = st.side === 'sell' && units > 0 && mult != null && Math.abs(mult - 1) > 1e-9;
   $('#multNote').hidden = !showMult;
-  if (showMult) $('#multNote').textContent = `Your wallet shows ${tokens(units * mult)} ${sym()}. It applies the issuer's dividend multiplier (×${mult.toFixed(4)}); Vita counts token units.`;
+  if (showMult) $('#multNote').textContent = `Your wallet shows ${tokens(units * mult)} ${sym()} (×${mult.toFixed(4)}). Vita counts token units.`;
 
   const a = amountRaw();
   $('#amtErr').hidden = !a.err;
