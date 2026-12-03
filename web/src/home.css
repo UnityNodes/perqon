@@ -4,16 +4,16 @@
    colour instead of gradient text, and the background wash is plain radial gradients instead of
    blurred blobs (both are in the forbidden list of design/tools/slopscan.py). */
 :root {
-  --bg: #e7e7ef;
-  --ink: #14141c;
-  --acc: #3b4fd8;
-  --mute: #6e6e86;
-  --soft: #4a4a5e;
-  --g1: #ff6a2b;
-  --g2: #d4589a;
-  --g3: #7a82f2;
-  --g4: #2f44d4;
-  /* the first Vita's warm-to-cool gradient, on buttons and the quote bar only */
+  --bg: #e2eef0;
+  --ink: #0f1d21;
+  --acc: #0a7f8c;
+  --mute: #66808a;
+  --soft: #3d5258;
+  --g1: #087a73;
+  --g2: #0f86a8;
+  --g3: #2a63c8;
+  --g4: #5b3fd0;
+  /* teal-to-violet gradient, on buttons and the quote bar only */
   --grad: linear-gradient(110deg, var(--g1) 0%, var(--g2) 38%, var(--g3) 72%, var(--g4) 100%);
   --s1: rgba(255, 255, 255, 0.62);
   --s2: rgba(255, 255, 255, 0.72);
@@ -28,16 +28,16 @@
   color-scheme: light;
 }
 html[data-theme='dark'] {
-  --bg: #0b0d1c;
-  --ink: #eeecf8;
-  --acc: #8f9cf5;
-  --mute: #8a8aa8;
-  --soft: #b2b1cc;
-  --s1: rgba(24, 27, 56, 0.62);
-  --s2: rgba(32, 36, 70, 0.72);
-  --s3: rgba(44, 49, 90, 0.92);
+  --bg: #08131a;
+  --ink: #e8f3f4;
+  --acc: #3fd0c0;
+  --mute: #84a0aa;
+  --soft: #a9c2c7;
+  --s1: rgba(16, 36, 44, 0.62);
+  --s2: rgba(22, 46, 56, 0.72);
+  --s3: rgba(30, 60, 72, 0.92);
   --line: rgba(255, 255, 255, 0.08);
-  --up: #55d394;
+  --up: #6fdc8c;
   --down: #ff7c68;
   color-scheme: dark;
 }

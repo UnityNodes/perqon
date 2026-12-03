@@ -33,7 +33,7 @@ function render() {
   }
   if (st.ring != null) {
     g.fillStyle = 'rgba(20,20,30,.25)'; g.fillRect(4, S - 6, S - 8, 5);
-    g.fillStyle = st.ring > 8 / 45 ? '#3b4fd8' : '#f08a24';
+    g.fillStyle = st.ring > 8 / 45 ? '#0a7f8c' : '#f08a24';
     g.fillRect(4, S - 6, (S - 8) * Math.max(0, Math.min(1, st.ring)), 5);
   }
   link.href = g.canvas.toDataURL('image/png');

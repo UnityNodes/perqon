@@ -1,28 +1,28 @@
 @import "./daynight.css";
-/* Vita design tokens, in the look of the first Vita (b20-options-desk/vita-src/web/src/app.css):
-   a light lilac ground washed with peach and blue, glassy rounded cards, Geist, mono numbers,
-   one blue accent and the orange-to-blue gradient on the main action. Night theme below. */
+/* Vita design tokens: the first Vita's layout (glassy rounded cards, Geist, mono numbers, gradient
+   pill on the main action) in a cool teal palette: ice ground, one teal accent, and a
+   teal-to-violet gradient on the main action. Night theme below. */
 :root {
-  --ground: #e9e9f0;
-  --surface: rgba(247, 247, 250, 0.82);
-  --solid: #f7f7fa;
-  --raised: #efeff5;
-  --raised-2: #e5e5ee;
-  --rule: #dcdce6;
-  --edge: #d7d7e3;
-  --control: #efeff5;
+  --ground: #e4eff1;
+  --surface: rgba(246, 251, 252, 0.82);
+  --solid: #f6fafb;
+  --raised: #ebf3f5;
+  --raised-2: #dfebee;
+  --rule: #d2e1e5;
+  --edge: #cbdce1;
+  --control: #ebf3f5;
 
-  --ink: #14141c;
-  --muted: #4a4a5e;
-  --meta: #7c7c92;
+  --ink: #0f1d21;
+  --muted: #3d5258;
+  --meta: #6a7f87;
 
-  --accent: #3b4fd8;
-  --accent-hi: #5466e6;
-  --accent-dim: #e4e7fc;
+  --accent: #0a7f8c;
+  --accent-hi: #13a3b2;
+  --accent-dim: #d8f0f2;
   --accent-ink: #ffffff;
-  --grad: linear-gradient(110deg, #ff6a2b 0%, #d4589a 36%, #7a82f2 70%, #2f44d4 100%);
+  --grad: linear-gradient(110deg, #087a73 0%, #0f86a8 35%, #2a63c8 68%, #5b3fd0 100%);
 
-  --pos: #1f8f5c;
+  --pos: #1e8a4c;
   --pos-bg: #e1f3e9;
   --neg: #d8432f;
   --neg-bg: #fbe6e2;
@@ -47,10 +47,10 @@
   --r-panel: 16px;
   --r-pill: 999px;
 
-  --shadow-pop: 0 24px 60px rgba(40, 44, 110, 0.16);
-  --wash: radial-gradient(60vw 46vw at -5% -10%, rgba(255, 122, 58, 0.22), transparent 62%),
-    radial-gradient(52vw 52vw at 105% 35%, rgba(47, 68, 212, 0.16), transparent 62%),
-    radial-gradient(40vw 40vw at 40% 110%, rgba(143, 156, 245, 0.22), transparent 62%);
+  --shadow-pop: 0 24px 60px rgba(14, 60, 70, 0.16);
+  --wash: radial-gradient(60vw 46vw at -5% -10%, rgba(34, 184, 160, 0.22), transparent 62%),
+    radial-gradient(52vw 52vw at 105% 35%, rgba(91, 63, 208, 0.14), transparent 62%),
+    radial-gradient(40vw 40vw at 40% 110%, rgba(245, 185, 66, 0.16), transparent 62%);
 
   --side: 224px;
   --top: 60px;
@@ -68,22 +68,22 @@
 }
 
 html[data-theme="dark"] {
-  --ground: #0d0f20;
-  --surface: rgba(20, 23, 50, 0.72);
-  --solid: #141732;
-  --raised: #1a1e3c;
-  --raised-2: #222747;
-  --rule: #222645;
-  --edge: #2c3256;
-  --control: #1a1e3c;
-  --ink: #eeecf8;
-  --muted: #b3b2cc;
-  --meta: #7d7d9e;
-  --accent: #8f9cf5;
-  --accent-hi: #a8b2f8;
-  --accent-dim: #252b55;
-  --accent-ink: #0d0f20;
-  --pos: #55d394;
+  --ground: #0a1519;
+  --surface: rgba(16, 34, 40, 0.72);
+  --solid: #112329;
+  --raised: #172d34;
+  --raised-2: #1e3841;
+  --rule: #1b323a;
+  --edge: #27434d;
+  --control: #172d34;
+  --ink: #e8f3f4;
+  --muted: #a9c2c7;
+  --meta: #73909a;
+  --accent: #3fd0c0;
+  --accent-hi: #6ee0d4;
+  --accent-dim: #123a3d;
+  --accent-ink: #0a1519;
+  --pos: #6fdc8c;
   --pos-bg: #10291d;
   --neg: #ff7c68;
   --neg-bg: #2c1614;
@@ -91,9 +91,9 @@ html[data-theme="dark"] {
   --warn-bg: #2a2116;
   --warn-edge: #4a3a24;
   --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.45);
-  --wash: radial-gradient(60vw 46vw at -5% -10%, rgba(255, 106, 43, 0.16), transparent 62%),
-    radial-gradient(52vw 52vw at 105% 35%, rgba(47, 68, 212, 0.22), transparent 62%),
-    radial-gradient(40vw 40vw at 40% 110%, rgba(143, 156, 245, 0.14), transparent 62%);
+  --wash: radial-gradient(60vw 46vw at -5% -10%, rgba(34, 184, 160, 0.14), transparent 62%),
+    radial-gradient(52vw 52vw at 105% 35%, rgba(91, 63, 208, 0.22), transparent 62%),
+    radial-gradient(40vw 40vw at 40% 110%, rgba(245, 185, 66, 0.10), transparent 62%);
   color-scheme: dark;
 }
 

@@ -27,7 +27,7 @@
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
 }
 .btn-primary:hover:not([disabled]) {
-  background: #fffaf6;
+  background: #f4fbfc;
 }
 /* clip-path hides outlines drawn outside the box, so the focus ring sits inside */
 .btn-primary:focus-visible {
