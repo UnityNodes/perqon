@@ -44,10 +44,10 @@ shell.onMarket((m) => {
   document.title = `Spot ${m.symbol} | Vita`;
   if (m.perps) {
     chart.setSymbol(m.perpSymbol);
-    $('#chartCap').textContent = `${m.perpSymbol} perp on Phoenix.`;
+    $('#chartCap').textContent = `${m.perpSymbol} perp.`;
   } else {
     chart.setSymbol(null);
-    $('#chartCap').textContent = `No Phoenix perp for ${m.ticker}.`;
+    $('#chartCap').textContent = `No perp for ${m.ticker}.`;
   }
   renderToken();
   update();

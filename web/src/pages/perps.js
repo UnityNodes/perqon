@@ -86,7 +86,7 @@ function selectSymbol(sym, first = false) {
   u.searchParams.set('symbol', sym);
   history.replaceState(null, '', u);
   renderSymbols();
-  $('#chTitle').textContent = `${sym} perp on Phoenix`;
+  $('#chTitle').textContent = `${sym} perp`;
   document.title = `${sym} perps | Vita`;
   chart.setSymbol(sym);
   renderStats();

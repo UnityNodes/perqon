@@ -86,7 +86,7 @@ function summary() {
     out.push(stat(k, v, src));
     vals.push(v);
   };
-  add('USDC', st.bal ? fromRaw(st.bal.usdc, 6) : null, 'USDC in your wallet, read from Solana');
+  add('USDC', st.bal ? fromRaw(st.bal.usdc, 6) : null, 'USDC in your wallet');
   add('xStocks', xstockValue(), 'Your xStocks in token units times the Jupiter price of one token unit');
   const live = (st.positions || []).filter(P.isLive);
   const mv = live.map((p) => sideValue(p)).filter((v) => v != null);

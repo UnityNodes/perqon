@@ -146,7 +146,7 @@ function renderEarn() {
   $('#eLine').textContent = `${SIZE} ${SYM}, ${e.label}, you receive now`;
   const m = mkt();
   $('#eMk').textContent = `${TICK} ${price(S)}${m?.change != null ? `, ${pct(m.change)} in 24 h` : ''}`;
-  $('#eSrc').textContent = `Desk bid less the ${(c.feeBps ?? 500) / 100}% fee. ${SYM} price ${c.priceAgeS ?? 0} s old.`;
+  $('#eSrc').textContent = '';
   if (!pick) {
     const why = rows[0].call.sell.reason || 'The desk is not buying calls right now.';
     earnOff(why);
@@ -377,7 +377,7 @@ function drawTicket(animate) {
   $('#tBe').textContent = price(be);
   $('#tMax').textContent = `${usdc(p, 'up')} USDC`;
   $('#qtext').textContent = `Buy for ${usdc(p, 'up')} USDC`;
-  $('#always').textContent = `Nothing exercises on its own for buyers. To exercise, ${how} ${when}. This price refreshes every ${QUOTE_S} s; in Options the desk signs a quote that holds for ${QUOTE_S} s.`;
+  $('#always').textContent = '';
   const path = payoff(r.strike, p, st.call, c.multiplier || 1);
   if (animate && !RM && path.animate) path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: 'cubic-bezier(.19,1,.22,1)', fill: 'forwards' });
 }
@@ -595,7 +595,6 @@ async function boot() {
   st.markets = markets.status === 'fulfilled' ? markets.value : null;
   st.health = health.status === 'fulfilled' ? health.value : null;
   if (!st.health && !st.markets) note('The desk is not answering right now.');
-  else if (LOCAL) note('Prices are live from Jupiter and Phoenix.');
   renderMarkets();
   renderMore();
   loadReceipts();

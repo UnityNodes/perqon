@@ -237,7 +237,7 @@ function renderChart() {
   const sym_ = m()?.perpSymbol;
   if (!chart) chart = mountChart($('#chart'), { symbol: sym_, tfEl: $('#tf'), tf: '1h' });
   else chart.setSymbol(sym_);
-  $('#chartCap').textContent = `${m()?.ticker || ''} perp on Phoenix.`;
+  $('#chartCap').textContent = `${m()?.ticker || ''} perp.`;
   const lines = [];
   const V = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   if (leg()) {

@@ -932,8 +932,14 @@ footer .disc {
   color: var(--mute);
   max-width: 64ch;
 }
+footer .built-on {
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--mute);
+  letter-spacing: 0.01em;
+}
 footer .word {
-  margin-top: 56px;
+  margin-top: 40px;
   font-size: clamp(76px, 16vw, 250px);
   font-weight: 600;
   letter-spacing: -0.065em;

@@ -147,10 +147,10 @@ export function accountText(acc) {
 /** Portfolio > Perps tab. */
 export async function renderPerpsTab(el, wallet) {
   if (!wallet) {
-    el.innerHTML = `<p class="empty">Connect a wallet to see your perps on Phoenix.</p>`;
+    el.innerHTML = `<p class="empty">Connect a wallet to see your perps.</p>`;
     return;
   }
-  el.innerHTML = `<p class="meta">Loading from Phoenix</p>`;
+  el.innerHTML = `<p class="meta">Loading…</p>`;
   const acc = await loadAccount(wallet);
   if (!acc.exists) {
     el.innerHTML = `<div class="empty"><p>${esc(accountText(acc))}</p><p><a class="link" href="/perps">Open Perps</a></p></div>`;
@@ -176,7 +176,7 @@ export async function renderSpotTab(el, wallet) {
       ? 'Spot swaps are off on this desk right now.'
       : enabled === null
         ? "Can't reach the desk to check spot swaps right now."
-        : 'Spot swaps go through Jupiter and settle straight in your wallet.';
+        : 'Spot swaps settle straight in your wallet.';
   el.innerHTML = `<div class="empty">
       <p>${esc(status)}</p>
       <p>Vita keeps no record of spot swaps. ${wallet ? 'Your xStock balances are counted in the summary above.' : 'Connect a wallet to see your xStock balances in the summary.'}</p>

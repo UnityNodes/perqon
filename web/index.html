@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>(function(){try{var t=localStorage.getItem("vita.theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vita | Options on tokenized stocks, settled at the US close</title>
+<title>Vita | Options on tokenized stocks</title>
 <meta name="description" content="Sell covered calls on your xStocks and get paid now, or buy calls and puts. Every option has its own vault on Solana, and one USDC pool is the other side.">
 <meta name="theme-color" content="#e7e7ef">
 <link rel="icon" href="/logo-128.png" type="image/png">
@@ -29,7 +29,7 @@
 <section class="hero wrap" data-shape="0" data-side="1" aria-labelledby="h1">
   <div>
     <h1 id="h1">Sell an option.<br>Get <span class="acc">paid now</span></h1>
-    <p class="sub">Options on xStocks, the tokenized stocks on Solana, settled at the US close</p>
+    <p class="sub">Options on xStocks, the tokenized stocks</p>
     <div class="cta"><a class="btn btn-acc" href="/earn">Try Earn</a><a class="btn btn-dark" href="/options">Open Options</a></div>
   </div>
 </section>
@@ -45,7 +45,6 @@
         <div><b id="eExT">At or above the strike</b>You sell 0.05 NVDAx for <span class="num" id="eSell"></span> USDC</div>
         <div><b>Below</b>You keep 0.05 NVDAx</div>
       </div>
-      <p class="warn">Your NVDAx still loses value if NVDA falls. The premium doesn't protect you.</p>
       <div class="go-row"><a class="btn btn-acc" id="eGo" href="/earn">Sell this call</a><span class="src" id="eSrc"></span></div>
     </div>
   </div>
@@ -84,14 +83,13 @@
     <h2 class="h2 rv" id="realT">Every position lives on Solana</h2>
     <div class="rs">
       <div class="panel rv"><h3><i></i>On chain</h3><ul>
-        <li>The Vita program<span>one native Solana program</span></li>
-        <li>A vault per position<span>holds the collateral until it ends</span></li>
-        <li>One USDC pool<span>the other side; the team's money takes the first loss</span></li>
-        <li>xStocks<span>Token-2022, delivered on exercise</span></li></ul></div>
+        <li>The Vita program</li>
+        <li>A vault per position</li>
+        <li>One USDC pool</li>
+        <li>xStocks</li></ul></div>
       <div class="panel desk rv"><h3><i></i>The Vita desk</h3><ul>
-        <li>Prices<span>Black-Scholes, one volatility to buy and one to sell</span></li>
-        <li>Quotes<span>signed by the desk, valid for 45 seconds</span></li>
-        <li>Exercise rule for the pool<span>at least 0.5% in the money</span></li></ul></div>
+        <li>Prices</li>
+        <li>Quotes</li></ul></div>
     </div>
     <div class="panel life rv" id="life" hidden><h3>Positions that already ran</h3><p class="where" id="lifeWhere"></p><div id="lifeRows"></div></div>
   </div>
@@ -115,11 +113,11 @@
   <h2 class="h2" id="roadT">Roadmap</h2>
   <div class="roadgrid">
     <div class="panel"><span class="when now">Built</span><h3>The desk</h3><ul>
-      <li>Program: fill, exercise, settle, collect, close</li><li>Weekly pool with the team's first-loss tranche</li><li>Signed 45-second quotes and a keeper bot</li><li>Perps through Phoenix, spot and cash through Jupiter</li></ul></div>
+      <li>Program: fill, exercise, settle, collect, close</li><li>Weekly pool with the team's first-loss tranche</li><li>Signed 45-second quotes and a keeper bot</li></ul></div>
     <div class="panel"><span class="when">Next</span><h3>Mainnet</h3><ul>
-      <li>The program deployed on Solana mainnet</li><li>200 USDC of team money in the first-loss tranche</li><li>Two full option cycles with receipts on Solscan</li><li>Vita's Phoenix builder code registered</li></ul></div>
+      <li>The program deployed on Solana mainnet</li><li>200 USDC of team money in the first-loss tranche</li><li>Two full option cycles with receipts on Solscan</li><li>Builder code registered</li></ul></div>
     <div class="panel"><span class="when">Then</span><h3>Trust</h3><ul>
-      <li>A verifiable build of the program</li><li>The upgrade authority burned</li><li>Roll prices checked against the Phoenix mark</li></ul></div>
+      <li>A verifiable build of the program</li><li>The upgrade authority burned</li><li>Roll prices verified</li></ul></div>
   </div>
 </section>
 
@@ -131,6 +129,7 @@
     <div class="row">
       <div class="links"><a href="/docs">Docs</a><a href="/desk">Transparency</a><a id="progLink" href="/desk" rel="noopener">Program</a><a href="/docs#risks">Risks</a></div>
     </div>
+    <div class="built-on">Built on &thinsp;Solana · Phoenix · Jupiter · xStocks</div>
     <div class="word" aria-hidden="true">Vita</div>
   </div>
 </footer>
