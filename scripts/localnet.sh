@@ -20,6 +20,8 @@ if [ ! -f $OUT/.owners ] || [ "$(cat $OUT/.owners)" != "$OWNERS" ]; then
   (cd ~/stoptest/vita && rm -rf tests && cp -r "/mnt/d/my projects/hackhathon/vita-solana/program/tests" . &&    VITA_FIXTURES=$F VITA_LOCAL_OUT=$OUT VITA_LOCAL_OWNERS=$OWNERS cargo test --test localnet_fixtures -- --ignored --nocapture 2>&1 | grep -E " -> |test result")
   echo "$OWNERS" > $OUT/.owners
 fi
+# The test validator keeps only 10,000 shreds by default (about 30 slots here), so the desk's backfill finds no history after a
+# few seconds: --limit-ledger-size keeps all of it. The desk also needs SOLANA_WS_URL=ws://127.0.0.1:8900 (pubsub is on RPC port + 1).
 ARGS=""
 for f in $OUT/*.json; do ARGS="$ARGS --account $(basename $f .json) $f"; done
 for m in Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v; do
@@ -29,6 +31,7 @@ pkill -f solana-test-validator || true
 sleep 1
 nohup solana-test-validator --reset --quiet --ledger ~/stoptest/vita-ledger \
   --rpc-port 8899 \
+  --limit-ledger-size 50000000 \
   $ARGS \
   --upgradeable-program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb $F/token2022.so none \
   --upgradeable-program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL $F/ata.so none \
