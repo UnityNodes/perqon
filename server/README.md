@@ -15,6 +15,7 @@ cp .env.example .env    # fill in what you have; every part runs without its key
 npm start               # tsx src/index.ts, API on http://localhost:8790/api/health
 npm test                # node --test via tsx, no network
 npm run typecheck       # tsc --noEmit
+npm run preflight       # read-only mainnet readiness check: program, config, keys, markets, pool, env (docs/05_ДЕПЛОЙ.md)
 ```
 
 What runs without which setting (warnings are printed at start and shown in `/api/health`):
@@ -69,6 +70,7 @@ See `.env.example` for every variable with its default. Main ones:
 | `src/session.ts` | Wallet sign-in text for quotes (7 days) |
 | `src/keeper.ts` | Note paused/resumed, pool exercise (≥ 0.5% ITM), collect, settle, weekly roll with a Jupiter snapshot |
 | `src/indexer.ts` | `logsSubscribe` + `getSignaturesForAddress` backfill → SQLite, perps attribution, leaderboard, referrals |
+| `src/preflight.ts`, `src/preflight-checks.ts` | `npm run preflight`: reads chain and env, sends and signs nothing; the rules are pure and tested in `preflight.test.ts` |
 | `src/phoenix.ts`, `src/jupiter.ts` | Cached Phoenix reads, order builders with Vita's Flight builder fields, Jupiter swap proxy |
 | `src/api.ts`, `src/index.ts` | HTTP API and wiring |
 

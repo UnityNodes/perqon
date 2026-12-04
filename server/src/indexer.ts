@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import {
   PROGRAM_ID, WS_URL, INDEXER_BACKFILL_MAX, FLIGHT_PROGRAM_ID, PHOENIX_BUILDER_AUTHORITY, FLIGHT_FEE_DECIMALS, QuoteError,
 } from './config.ts';
-import { getSignaturesForAddress, getTransaction } from './rpc.ts';
+import { getSignaturesForAddress, getTransaction, type SigInfo } from './rpc.ts';
 import { parseEvents, f64FromBits, type VitaEvent } from './program.ts';
 import { getMeta, setMeta, toJson, type DB } from './db.ts';
 import { markUsed } from './risk.ts';
@@ -15,6 +15,8 @@ import { b58decode, b58encode, decodeSignature, isPubkey, verifyBytes } from './
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** How many backfills ask for a listed transaction before it is given up on (a node that lists it but never returns it). */
+export const BACKFILL_TX_TRIES = 5;
 export const indexerHealth = { subscribed: false, lastEventAt: 0, lastBackfillAt: 0, backfillError: '', wsError: '', txProcessed: 0, perpsTickAt: 0, perpsError: '' };
 
 /* ======================== program events ======================== */
@@ -72,7 +74,10 @@ export class Indexer {
   private ws: WebSocket | null = null;
   private stopped = false;
   private backfilling = false;
-  constructor(private db: DB) {}
+  /** Signatures an RPC listed but could not return, with how many backfills asked for them. */
+  private missing = new Map<string, number>();
+  /** `rpc` is replaceable so the backfill can be tested without a node. */
+  constructor(private db: DB, private rpc: { getSignaturesForAddress: typeof getSignaturesForAddress; getTransaction: typeof getTransaction } = { getSignaturesForAddress, getTransaction }) {}
 
   handleLogs(signature: string, slot: number, blockTime: number | null, logs: string[] | null, err: unknown) {
     this.seen.add(signature);
@@ -82,32 +87,59 @@ export class Indexer {
     return applyTxEvents(this.db, signature, slot, blockTime, parseEvents(logs, PROGRAM_ID));
   }
 
-  /** Fetches every program signature newer than the stored cursor and replays its logs, oldest first. */
+  /** Lists the program signatures newer than `until` (newest first), up to the backfill cap. */
+  private async listSignatures(until: string | undefined) {
+    const sigs: SigInfo[] = [];
+    let before: string | undefined;
+    for (;;) {
+      const page = await this.rpc.getSignaturesForAddress(PROGRAM_ID, { before, until, limit: 1000 });
+      sigs.push(...page);
+      if (page.length < 1000 || sigs.length >= INDEXER_BACKFILL_MAX) break;
+      before = page[page.length - 1].signature;
+    }
+    return sigs;
+  }
+
+  /**
+   * Fetches every program signature newer than the stored cursor and replays its logs, oldest first.
+   * Two things must not wedge it for good: a cursor the node no longer knows (a reset ledger, a different RPC), and a
+   * signature the node lists but never returns. Events are stored by signature, so reading a range twice changes nothing.
+   */
   async backfill() {
     if (this.backfilling) return;
     this.backfilling = true;
     try {
-      const until = getMeta(this.db, 'last_sig') || undefined;
-      const sigs: { signature: string; slot: number; err: any; blockTime: number | null }[] = [];
-      let before: string | undefined;
-      for (;;) {
-        const page = await getSignaturesForAddress(PROGRAM_ID, { before, until, limit: 1000 });
-        sigs.push(...page);
-        if (page.length < 1000 || sigs.length >= INDEXER_BACKFILL_MAX) break;
-        before = page[page.length - 1].signature;
+      let until = getMeta(this.db, 'last_sig') || undefined;
+      let sigs: SigInfo[];
+      try {
+        sigs = await this.listSignatures(until);
+      } catch (e: any) {
+        if (!until || !/not found/i.test(String(e?.message))) throw e;
+        until = undefined; // the node does not know the cursor: read from the newest signature down to the cap
+        sigs = await this.listSignatures(undefined);
       }
+      let waiting = 0;
       for (const s of sigs.slice().reverse()) {
         if (s.err) continue;
         if (this.seen.has(s.signature)) continue;
         const have = this.db.prepare('SELECT 1 FROM events WHERE signature = ? LIMIT 1').get(s.signature);
         if (have) continue;
-        const tx = await getTransaction(s.signature);
-        if (!tx) throw new Error(`transaction ${s.signature} not returned yet`);
+        const tx = await this.rpc.getTransaction(s.signature);
+        if (!tx) {
+          if (this.missing.size > 10_000) this.missing.clear();
+          const asked = (this.missing.get(s.signature) ?? 0) + 1;
+          this.missing.set(s.signature, asked);
+          if (asked < BACKFILL_TX_TRIES) waiting++; // retried next time: the cursor stays behind it
+          continue;
+        }
+        this.missing.delete(s.signature);
         this.handleLogs(s.signature, tx.slot, tx.blockTime ?? null, tx.meta?.logMessages ?? null, tx.meta?.err ?? null);
       }
-      if (sigs.length) setMeta(this.db, 'last_sig', sigs[0].signature);
+      if (sigs.length && !waiting) setMeta(this.db, 'last_sig', sigs[0].signature);
+      else if (!sigs.length && !until) setMeta(this.db, 'last_sig', '');
       indexerHealth.lastBackfillAt = nowS();
-      indexerHealth.backfillError = sigs.length >= INDEXER_BACKFILL_MAX ? `backfill capped at ${INDEXER_BACKFILL_MAX} signatures` : '';
+      indexerHealth.backfillError = waiting ? `${waiting} transaction(s) listed but not returned by the node yet`
+        : sigs.length >= INDEXER_BACKFILL_MAX ? `backfill capped at ${INDEXER_BACKFILL_MAX} signatures` : '';
     } catch (e: any) {
       indexerHealth.backfillError = e.message;
     } finally {

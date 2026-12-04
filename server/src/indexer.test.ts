@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as ed from '@noble/ed25519';
-import { openDb } from './db.ts';
+import { openDb, getMeta, setMeta } from './db.ts';
 import {
   applyTxEvents, recomputePosition, leaderboard, weekRange, LEADERBOARD_SQL, PRIZE_SCALE, referralCode, referralMessage, bindReferral,
-  verifyFlightTx, isClosingFill, notePerpTx, nextPayoutTs, referralView, referralTerms,
+  verifyFlightTx, isClosingFill, notePerpTx, nextPayoutTs, referralView, referralTerms, Indexer, BACKFILL_TX_TRIES, indexerHealth,
 } from './indexer.ts';
 import { b58encode } from './keys.ts';
 import { f64ToBits, type VitaEvent } from './program.ts';
@@ -243,4 +243,57 @@ test('notePerpTx validates wallet and signature', () => {
   notePerpTx(db, pk(1), b58encode(new Uint8Array(64).fill(3)));
   notePerpTx(db, pk(1), b58encode(new Uint8Array(64).fill(3)));
   assert.equal((db.prepare('SELECT COUNT(*) AS n FROM perp_tx').get() as any).n, 1);
+});
+
+/* ---------------- backfill ---------------- */
+const sig = (n: number) => `sig${n}`;
+const listed = (...n: number[]) => n.map((i) => ({ signature: sig(i), slot: i, err: null, blockTime: 1_000 + i }));
+const txOf = (i: number) => ({ slot: i, blockTime: 1_000 + i, meta: { logMessages: [], err: null } });
+
+test('backfill: a cursor the node does not know is dropped and the range is read again from the newest signature', async () => {
+  const db = openDb(':memory:');
+  setMeta(db, 'last_sig', 'gone');
+  const asked: (string | undefined)[] = [];
+  const ix = new Indexer(db, {
+    getSignaturesForAddress: async (_a, o) => {
+      asked.push(o.until);
+      if (o.until) throw new Error('getSignaturesForAddress: Transaction gone not found');
+      return listed(2, 1); // newest first
+    },
+    getTransaction: async (s) => txOf(Number(s.slice(3))),
+  });
+  await ix.backfill();
+  assert.deepEqual(asked, ['gone', undefined]);
+  assert.equal(getMeta(db, 'last_sig'), sig(2));
+  assert.equal(indexerHealth.backfillError, '');
+});
+
+test('backfill: other node errors keep the cursor and show up in health', async () => {
+  const db = openDb(':memory:');
+  setMeta(db, 'last_sig', sig(1));
+  const ix = new Indexer(db, {
+    getSignaturesForAddress: async () => { throw new Error('429 too many requests'); },
+    getTransaction: async () => null,
+  });
+  await ix.backfill();
+  assert.equal(getMeta(db, 'last_sig'), sig(1));
+  assert.match(indexerHealth.backfillError, /429/);
+});
+
+test('backfill: a listed transaction the node never returns holds the cursor for a few rounds, then is given up on', async () => {
+  const db = openDb(':memory:');
+  const fetched: string[] = [];
+  const ix = new Indexer(db, {
+    getSignaturesForAddress: async () => listed(3, 2),
+    getTransaction: async (s) => { fetched.push(s); return s === sig(3) ? null : txOf(2); },
+  });
+  for (let round = 1; round < BACKFILL_TX_TRIES; round++) {
+    await ix.backfill();
+    assert.equal(getMeta(db, 'last_sig'), null, `round ${round}: cursor stays behind the missing transaction`);
+    assert.match(indexerHealth.backfillError, /1 transaction/);
+  }
+  await ix.backfill();
+  assert.equal(getMeta(db, 'last_sig'), sig(3));
+  assert.equal(indexerHealth.backfillError, '');
+  assert.equal(fetched.filter((s) => s === sig(2)).length, 1, 'the transaction that was returned is not fetched again');
 });
