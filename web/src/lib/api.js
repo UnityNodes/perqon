@@ -318,6 +318,7 @@ export const api = {
       .filter((c) => c.time && Number.isFinite(c.close));
   },
   perpsMarket: (symbol) => call(`/api/perps/market/${enc(symbol)}`),
+  perpsKeys: () => call('/api/perps/keys'),
   perpsFunding: (symbol) => call(`/api/perps/funding/${enc(symbol)}`),
   /** Raw Phoenix passthrough: what = positions | orders | trades | funding | collateral | state | invite. */
   perpsUser: (wallet, what, query = {}) => call(`/api/perps/user/${enc(wallet)}/${enc(what)}${Object.keys(query).length ? `?${q(query)}` : ''}`),

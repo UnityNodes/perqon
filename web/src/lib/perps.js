@@ -13,6 +13,7 @@ import { usdc, price, tokens, dateTimeET, short, esc } from './format.js';
 import { txUrl } from './env.js';
 
 export const NO_ACCOUNT = 'No Phoenix account for this wallet yet.';
+export const INVITE_ONLY = 'Phoenix is invite-only right now. Get an invite at phoenix.trade, then trade here.';
 export const BUILDER_OFF = 'Perps trading opens once the Perqon builder code is registered with Phoenix.';
 
 export const isNoAccount = (e) => e instanceof ApiError && e.status === 404 && /user not found/i.test(e.message || '');
@@ -139,9 +140,7 @@ export async function renderList(el, wallet, what, { quiet = false } = {}) {
 /** Account status sentence for a wallet. */
 export function accountText(acc) {
   if (acc.error) return `Phoenix account unavailable: ${acc.error}`;
-  const parts = [acc.exists ? 'Phoenix account active.' : NO_ACCOUNT];
-  if (acc.whitelisted === false) parts.push('Phoenix shows this wallet as not whitelisted yet.');
-  return parts.join(' ');
+  return acc.exists ? 'Phoenix account active.' : NO_ACCOUNT;
 }
 
 /** Portfolio > Perps tab. */

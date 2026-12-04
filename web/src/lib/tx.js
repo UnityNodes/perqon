@@ -742,6 +742,20 @@ export function compile({ payer, instructions, blockhash, cuLimit, cuPrice }) {
   return new Uint8Array(getTransactionEncoder().encode(tx));
 }
 
+/**
+ * A v0 transaction with exactly these instructions: no compute budget, no priority fee. For a transaction that a
+ * service co-signs and checks before it sends it (Phoenix registration), where extra instructions could be refused.
+ */
+export function compileExact({ payer, instructions, blockhash }) {
+  const msg = pipe(
+    createTransactionMessage({ version: 0 }),
+    (m) => setTransactionMessageFeePayer(address(payer), m),
+    (m) => setTransactionMessageLifetimeUsingBlockhash(blockhash, m),
+    (m) => appendTransactionMessageInstructions(instructions, m),
+  );
+  return new Uint8Array(getTransactionEncoder().encode(compileTransaction(msg)));
+}
+
 const writableOf = (instructions) => {
   const s = new Set();
   for (const ix of instructions) for (const a of ix.accounts || []) if (a.role === R.WRITABLE || a.role === R.WRITABLE_SIGNER) s.add(a.address);

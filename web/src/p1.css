@@ -85,15 +85,15 @@
 .p1-you > .meta {
   margin-bottom: 16px;
 }
-.p1-reg {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-  max-width: 64ch;
-  margin-bottom: 24px;
+.p1-coll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 20px;
 }
-.p1-reg p {
-  color: var(--muted);
+.p1-coll .field {
+  flex: 0 1 220px;
 }
 .p1-acct {
   margin: 8px 0 16px;

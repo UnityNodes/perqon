@@ -438,6 +438,7 @@ export function buildRoutes(ctx: ApiCtx) {
       mark, stats,
     };
   });
+  route('GET', '/api/perps/keys', async () => phx.exchangeKeys());
   route('GET', '/api/perps/funding/:symbol', async (r) => phx.fundingRates(phx.assertSymbol(r.params.symbol)));
   route('GET', '/api/perps/user/:wallet/:what', async (r) => {
     const res = await phx.userData(r.params.what, r.params.wallet, r.query);

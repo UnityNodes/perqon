@@ -98,7 +98,11 @@
   <section class="p1-you" aria-labelledby="youTitle">
     <h2 id="youTitle" class="section-title">Your perps</h2>
     <p id="acct" class="meta"></p>
-    <div id="register" hidden></div>
+    <div class="p1-coll" id="coll" hidden>
+      <div class="field"><input id="collAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount" aria-label="USDC amount"><span class="unit">USDC</span></div>
+      <button type="button" class="btn btn-secondary" id="depBtn">Deposit</button>
+      <button type="button" class="btn btn-secondary" id="wdBtn">Withdraw</button>
+    </div>
     <div class="tabs" role="tablist" aria-label="Your perps" id="ptabs">
       <button type="button" class="tab" role="tab" id="pt-positions" aria-controls="ppane" aria-selected="true" data-tab="positions">Positions</button>
       <button type="button" class="tab" role="tab" id="pt-orders" aria-controls="ppane" aria-selected="false" data-tab="orders" tabindex="-1">Orders</button>

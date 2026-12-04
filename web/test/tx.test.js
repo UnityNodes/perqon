@@ -269,6 +269,19 @@ test('compiled fill transaction puts Ed25519 right before the Vita instruction',
   assert.deepEqual(Array.from(m.instructions[1].data), [3, 0x88, 0x13, 0, 0, 0, 0, 0, 0]);
 });
 
+test('compileExact keeps exactly the given instructions: no compute budget, wallet pays, a co-signer slot stays empty', () => {
+  const cosigner = key(11);
+  const ix = { programAddress: tx.PROGRAMS.vita, accounts: [{ address: WALLET, role: R.WRITABLE_SIGNER }, { address: cosigner, role: R.READONLY_SIGNER }], data: Uint8Array.of(9) };
+  const wire = tx.compileExact({ payer: WALLET, instructions: [ix], blockhash: { blockhash: '11111111111111111111111111111111', lastValidBlockHeight: 10n } });
+  const t = getTransactionDecoder().decode(wire);
+  const m = getCompiledTransactionMessageDecoder().decode(t.messageBytes);
+  assert.equal(m.instructions.length, 1);
+  assert.equal(m.staticAccounts[m.instructions[0].programAddressIndex], tx.PROGRAMS.vita);
+  assert.equal(m.staticAccounts[0], WALLET, 'fee payer first');
+  assert.equal(m.header.numSignerAccounts, 2);
+  assert.equal(t.signatures[cosigner], null, 'the co-signer has not signed yet');
+});
+
 test('program errors map to the UI texts', () => {
   assert.equal(tx.explainTxError({ InstructionError: [5, { Custom: 6000 }] }), 'The price expired. Get a new one.');
   assert.equal(tx.explainTxError({ InstructionError: [5, { Custom: 6004 }] }, { ticker: 'NVDAx' }), 'NVDAx is paused by the issuer.');

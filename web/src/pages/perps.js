@@ -2,7 +2,7 @@
 // through the desk proxy; orders are built by Phoenix with Vita's builder code and signed by the
 // user. Until the builder code is registered the desk answers 503 and the ticket stays off,
 // while every read-only part keeps working. Builder request bodies live in lib/perps-ix.js
-// and are NOT VERIFIED.
+// (checked against Phoenix's public SDK and live error replies, not run with a funded account).
 import '../tokens.css';
 import '../components.css';
 import '../app.css';
@@ -13,12 +13,13 @@ import { api, ApiError } from '../lib/api.js';
 import * as W from '../lib/wallet.js';
 import * as rpc from '../lib/rpc.js';
 import { mountChart } from '../lib/chart.js';
-import { sendInstructions } from '../lib/tx.js';
+import { sendInstructions, compileExact } from '../lib/tx.js';
 import { ensureRisk } from '../lib/risk.js';
-import { $, $$, txToast } from '../lib/ui.js';
+import { $, $$, txToast, toast } from '../lib/ui.js';
 import { usdc, price, pct, tokens, dateTimeET, esc } from '../lib/format.js';
-import { readMarket, loadAccount, renderList, accountText, BUILDER_OFF, fundingText } from '../lib/perps.js';
+import { readMarket, loadAccount, renderList, accountText, BUILDER_OFF, INVITE_ONLY, fundingText } from '../lib/perps.js';
 import * as PX from '../lib/perps-ix.js';
+import * as COLL from '../lib/perps-collateral.js';
 
 mountShell();
 // the market stats live in the market bar, one row with the market and its price
@@ -278,8 +279,12 @@ function updateTicket() {
     disabled = true;
     reason = "Can't check the Perqon builder code on the desk right now.";
   } else if (!W.address()) text = 'Connect a wallet';
-  else if (st.acc && !st.acc.exists && !st.acc.error) text = 'Create your Phoenix account';
-  else if (c.errs.length || !m) disabled = true;
+  else if (st.acc && !st.acc.exists && !st.acc.error) {
+    if (st.acc.whitelisted === false) {
+      disabled = true;
+      reason = INVITE_ONLY;
+    } else text = 'Create your Phoenix account';
+  } else if (c.errs.length || !m) disabled = true;
   if (st.busy) disabled = true;
   cta.textContent = text;
   cta.disabled = disabled;
@@ -298,8 +303,8 @@ $('#cta').addEventListener('click', () => {
 function setBusy(b) {
   st.busy = b;
   updateTicket();
-  const r = $('#regBtn');
-  if (r) r.disabled = b;
+  $('#depBtn').disabled = b;
+  $('#wdBtn').disabled = b;
 }
 
 const regionText = (e) => (e instanceof ApiError && (e.status === 403 || e.status === 451) ? "Phoenix isn't available in your region." : e?.message || 'unknown error');
@@ -340,10 +345,12 @@ async function register() {
   setBusy(true);
   try {
     t.step('check');
-    const built = PX.readBuilt(await api.perpsRegister('build', PX.registerBuildBody({ wallet: w })));
-    if (!built.tx) throw new Error("Phoenix sent instructions instead of a sign-up transaction; this site can't finish the sign-up yet.");
+    // Phoenix returns the instructions and a co-signer of its own; the wallet signs its part and Phoenix sends
+    const built = PX.readBuilt(await api.perpsRegister('build', PX.registerBuildBody({ wallet: w })), { keepBudget: true });
+    if (!built.instructions) throw new Error("Phoenix answered in a shape this site doesn't read yet.");
+    const wire = compileExact({ payer: w, instructions: built.instructions, blockhash: await rpc.getLatestBlockhash() });
     t.step('wallet');
-    const signed = await W.signTransaction(built.tx);
+    const signed = await W.signTransaction(wire);
     const sig = getSignatureFromTransaction(getTransactionDecoder().decode(signed));
     t.step('sending', sig);
     await api.perpsRegister('send', PX.registerSendBody({ wallet: w, transaction: rpc.bytesToB64(signed) }));
@@ -362,25 +369,16 @@ async function placeOrder() {
   if (c.errs.length || !st.mk) return;
   if (!(await ensureRisk(w))) return;
   const kind = PX.orderKind({ type: st.type, tp: c.tp, sl: c.sl });
-  const o = { wallet: w, symbol: st.symbol, side: st.side, size: c.sizeBase, baseLotsDecimals: c.decimals, price: c.entry, leverage: c.lev, tp: c.tp, sl: c.sl };
+  // the position gets its own collateral: margin at the chosen leverage plus the fee on entry
+  const o = { wallet: w, symbol: st.symbol, side: st.side, size: c.sizeBase, baseLotsDecimals: c.decimals, price: c.entry, margin: c.margin + (c.fee || 0), tp: c.tp, sl: c.sl };
   const what = `${st.side === 'long' ? 'Long' : 'Short'} ${tokens(c.sizeBase)} ${st.symbol}`;
   const t = txToast(W.walletName(), what);
   setBusy(true);
   try {
     t.step('check');
+    // TP and SL travel inside the same order, so there is one transaction to sign
     const sig = await signAndSend(PX.readBuilt(await api.perpsOrder(kind, PX.orderBody(kind, o))), t.step);
     api.perpsSent(w, sig, 'order').catch(() => {});
-    // a market order takes its TP/SL as a separate position conditional
-    if (kind === 'market' && (c.tp || c.sl)) {
-      const t2 = txToast(W.walletName(), `TP/SL on ${st.symbol}`);
-      try {
-        t2.step('check');
-        const s2 = await signAndSend(PX.readBuilt(await api.perpsTpsl('position-conditional', PX.tpslBody('position-conditional', o))), t2.step);
-        api.perpsSent(w, s2, 'tpsl').catch(() => {});
-      } catch (e) {
-        t2.fail(e);
-      }
-    }
   } catch (e) {
     if (e instanceof ApiError && e.status === 503) {
       st.builderOn = false;
@@ -392,15 +390,43 @@ async function placeOrder() {
   }
 }
 
+/* ---------- USDC in and out of the Phoenix account ---------- */
+
+async function moveCollateral(kind) {
+  const w = W.address();
+  if (!w) return shell.connect();
+  const amount = COLL.toRaw($('#collAmt').value);
+  if (amount == null) {
+    $('#collAmt').focus();
+    return toast({ title: 'Enter an amount', body: 'USDC, up to 6 decimals.', kind: 'fail', timeout: 4000 });
+  }
+  if (!(await ensureRisk(w))) return;
+  const t = txToast(W.walletName(), `${kind === 'deposit' ? 'Deposit' : 'Withdraw'} ${usdc(Number(amount) / 1e6)} USDC`);
+  setBusy(true);
+  try {
+    t.step('check');
+    const keys = await api.perpsKeys();
+    const build = kind === 'deposit' ? COLL.buildDeposit : COLL.buildWithdraw;
+    await sendInstructions({ payer: w, instructions: await build({ wallet: w, amount, keys }), sign: W.signTransaction, onStep: t.step });
+    $('#collAmt').value = '';
+  } catch (e) {
+    t.fail(e?.cancelled ? e : Object.assign(new Error(regionText(e)), { signature: e?.signature }));
+  } finally {
+    setBusy(false);
+    renderTab();
+  }
+}
+$('#depBtn').addEventListener('click', () => moveCollateral('deposit'));
+$('#wdBtn').addEventListener('click', () => moveCollateral('withdraw'));
+
 /* ---------- the wallet's Phoenix account ---------- */
 
 async function loadUser() {
   const w = W.address();
-  const reg = $('#register');
   if (!w) {
     st.acc = null;
+    $('#coll').hidden = true;
     $('#acct').textContent = 'Connect a wallet to see your Phoenix account.';
-    reg.hidden = true;
     updateTicket();
     renderTab();
     return;
@@ -410,15 +436,7 @@ async function loadUser() {
   if (W.address() !== w) return;
   st.acc = acc;
   $('#acct').textContent = accountText(acc);
-  reg.hidden = acc.exists || !!acc.error;
-  if (!reg.hidden) {
-    reg.innerHTML = `<div class="panel p1-reg">
-        <h3 class="panel-title">Create your Phoenix account</h3>
-        <p class="meta">Deposit USDC on phoenix.trade after you sign up.</p>
-        <button type="button" class="btn btn-secondary" id="regBtn">Create your Phoenix account</button>
-      </div>`;
-    $('#regBtn').onclick = register;
-  }
+  $('#coll').hidden = !acc.exists;
   updateTicket();
   renderTab();
 }

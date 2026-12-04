@@ -9,8 +9,11 @@
 //   GET /v1/market/{symbol}/stats/latest  -> {symbol, timestamp_ms, mark_price, oracle_price, prev_day_mark_price, open_interest, day_volume_usd, ...}
 //   GET /v1/users/{user}/trades_v2        -> requires trader_pda_index; {data:[{marketSymbol, signature, fillId, timestamp, baseLotsBefore, baseLotsAfter,
 //       baseLotsDelta, price, realizedPnl, fees, liquidity, tradeType, ...}], prevCursor, nextCursor, hasMore}
-// Request bodies of the /v1/ix/* builders and /v1/exchange/*-register-ixs are NOT VERIFIED against the OpenAPI schema
-// (the local docs dump has no schemas): the proxy passes the client's body through and only sets the two Flight fields.
+// Request bodies of the /v1/ix/* builders and /v1/exchange/*-register-ixs: the proxy passes the client's body through and
+// only sets the two Flight fields. The site's bodies (web/src/lib/perps-ix.js) follow Phoenix's public SDK
+// (github.com/ellipsis-labs/rise-public) and the live API's error replies of 2026-12-04; nothing was sent with a funded
+// account. Live facts: build-register-ixs needs traderAuthority AND txFeePayer and answers { instructions, traderPda,
+// traderOnboarder, ... } with Phoenix as co-signer; /v1/view/exchange/status has `gated: true` (new accounts need an invite).
 import { PHOENIX_API, PHOENIX_BUILDER_AUTHORITY, PHOENIX_FEE_COLLECTOR_TRADER, MARKETS, QuoteError, Unavailable } from './config.ts';
 import { isPubkey } from './keys.ts';
 
@@ -112,6 +115,8 @@ export async function markets(): Promise<any[]> {
 export async function market(symbol: string) {
   return (await markets()).find((m) => m.symbol === symbol) ?? null;
 }
+/** Exchange addresses (global config, vault, trader index, buffer, withdraw queue): what deposits and withdrawals need. */
+export const exchangeKeys = () => getJson('/v1/view/exchange/keys', 60_000);
 export const markPrice = (symbol: string) => getJson(`/v1/market/${symbol}/mark-price`, 15_000);
 export const statsLatest = (symbol: string) => getJson(`/v1/market/${symbol}/stats/latest`, 15_000);
 /** NOT VERIFIED response shape (documented route). */
@@ -221,7 +226,8 @@ export async function buildTpsl(kind: string, params: any) {
   return request('POST', path, plainBody(params));
 }
 
-/** Onboarding without a referral code: build-register-ixs, then send-register-ixs (docs: sdk/register). */
+/** Onboarding without a referral code: build-register-ixs (traderAuthority + txFeePayer), then send-register-ixs with the
+ *  wallet-signed transaction (Phoenix adds its co-signature and sends). While the exchange is gated Phoenix may refuse the send. */
 export async function register(step: string, params: any) {
   const body = plainBody(params);
   if (!isPubkey(body.traderAuthority)) throw new QuoteError('traderAuthority is required');
