@@ -2,7 +2,7 @@
 // Every endpoint answers with real data or an explicit error / empty state; nothing is filled in.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import {
-  MARKETS, PROGRAM_ID, USDC_MINT, CORS_ORIGINS, CLIENT_IP_HEADER, QUOTE_AUTH, RPC_IS_PUBLIC, QUOTE_TTL_S, TAKER_PREMIUM_24H, MAX_LIVE_QUOTES,
+  MARKETS, PROGRAM_ID, USDC_MINT, NETWORK, CORS_ORIGINS, CLIENT_IP_HEADER, QUOTE_AUTH, RPC_IS_PUBLIC, QUOTE_TTL_S, TAKER_PREMIUM_24H, MAX_LIVE_QUOTES,
   PHOENIX_BUILDER_AUTHORITY, PHOENIX_FEE_COLLECTOR_TRADER, QuoteError, Unavailable, findMarket,
 } from './config.ts';
 import type { DB } from './db.ts';
@@ -23,8 +23,10 @@ import {
   decodePosition, decodeEpoch, decodeMember, findMember, findEpoch, findProgramData, ACCOUNT_SIZES, STATES, ACTIONS, f64FromBits,
 } from './program.ts';
 import { isPubkey, b58decode } from './keys.ts';
+import { createFaucet, type Faucet } from './faucet.ts';
 
-export type ApiCtx = { db: DB; startedAt: number };
+/** `faucet` is the devnet faucet (faucet.ts); without it POST /api/faucet answers 503 with the reason. */
+export type ApiCtx = { db: DB; startedAt: number; faucet?: Faucet };
 const nowS = () => Math.floor(Date.now() / 1000);
 const usd = (x: bigint | number) => Number(x) / 1e6;
 
@@ -71,11 +73,12 @@ function cached<T>(key: string, ttlMs: number, f: () => Promise<T>): Promise<T> 
 
 export function buildRoutes(ctx: ApiCtx) {
   const { db } = ctx;
+  const faucet = ctx.faucet ?? createFaucet({ db, key: null });
 
   route('GET', '/api/health', () => {
     const st = chainState(60);
     return {
-      ok: true, now: nowS(), uptimeS: nowS() - ctx.startedAt, programId: PROGRAM_ID,
+      ok: true, now: nowS(), uptimeS: nowS() - ctx.startedAt, network: NETWORK, programId: PROGRAM_ID,
       rpc: { public: RPC_IS_PUBLIC, calls: rpcStats.calls, errors: rpcStats.errors, lastError: rpcStats.lastError || null, warning: RPC_IS_PUBLIC ? 'SOLANA_RPC_URL not set: public RPC, read-mostly, rate-limited' : null },
       prices: { jupiterAgeS: priceHealth.jupiterOkAt ? nowS() - priceHealth.jupiterOkAt : null, jupiterError: priceHealth.jupiterError || null, mintsAgeS: priceHealth.mintsOkAt ? nowS() - priceHealth.mintsOkAt : null, mintsError: priceHealth.mintsError || null },
       chain: { ok: !!st, ageS: chainHealth.okAt ? nowS() - chainHealth.okAt : null, error: chainHealth.error || null },
@@ -84,6 +87,7 @@ export function buildRoutes(ctx: ApiCtx) {
       indexer: { ...indexerHealth },
       phoenix: { okAgeS: phx.phoenixHealth.okAt ? Math.floor((Date.now() - phx.phoenixHealth.okAt) / 1000) : null, lastError: phx.phoenixHealth.lastError || null, builderConfigured: phx.builderConfigured() },
       spot: { enabled: swapEnabled(), keyed: jupiterKeyed() },
+      faucet: faucet.status(),
       vol: volState(),
     };
   });
@@ -91,7 +95,7 @@ export function buildRoutes(ctx: ApiCtx) {
   route('GET', '/api/config', async () => {
     const st = chainState(60);
     return {
-      programId: PROGRAM_ID, usdcMint: USDC_MINT, programData: await findProgramData(),
+      network: NETWORK, programId: PROGRAM_ID, usdcMint: USDC_MINT, faucet: faucet.status().usable, programData: await findProgramData(),
       config: st?.configAddr ?? null, pool: st?.poolAddr ?? null, poolUsdcVault: st?.poolUsdcVault ?? null,
       markets: MARKETS.map((m) => ({ symbol: m.symbol, ticker: m.ticker, name: m.name, mint: m.mint, options: m.options, market: st?.markets[m.mint]?.address ?? null, poolTokenVault: st?.markets[m.mint]?.poolTokenVault ?? null })),
       quoteTtlS: QUOTE_TTL_S, sizeStep: 0.01, premium24hLimit: TAKER_PREMIUM_24H, maxLiveQuotes: MAX_LIVE_QUOTES,
@@ -454,7 +458,7 @@ export function buildRoutes(ctx: ApiCtx) {
     if (!m) throw new QuoteError('unknown market', 404);
     let e = icons.get(m.mint);
     if (!e || (!e.v && Date.now() - e.at > 600_000)) {
-      e = { at: Date.now(), v: await tokenIcon(m.mint).catch(() => null) };
+      e = { at: Date.now(), v: await tokenIcon(m.priceMint).catch(() => null) };
       icons.set(m.mint, e);
     }
     if (!e.v) throw new QuoteError('no logo for this market', 404);
@@ -500,6 +504,13 @@ export function buildRoutes(ctx: ApiCtx) {
   route('POST', '/api/referral/bind', async (r) => {
     rateLimit(r.ip, 'referral', 10);
     return bindReferral(db, r.body || {});
+  });
+
+  /* ---------------- devnet faucet: test USDC and test xStocks ---------------- */
+  route('POST', '/api/faucet', async (r) => {
+    rateLimit(r.ip, 'faucet', 10);
+    const res = await faucet.claim(r.body?.wallet, r.ip);
+    return raw(res.status, toJson(res.body));
   });
 
   /* ---------------- risk acknowledgement (no personal data) ---------------- */

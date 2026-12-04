@@ -59,6 +59,11 @@ CREATE INDEX IF NOT EXISTS quotes_audit_created ON quotes_audit(created_at);
 CREATE TABLE IF NOT EXISTS keeper_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, action TEXT NOT NULL, target TEXT, signature TEXT, error TEXT);
 CREATE TABLE IF NOT EXISTS heartbeat (minute INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS acks (wallet TEXT PRIMARY KEY, ts INTEGER NOT NULL);
+
+-- devnet faucet: one row per claim (written before the send, removed if the send fails); drives the 24 h wallet cooldown and the per-address cap
+CREATE TABLE IF NOT EXISTS faucet_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, wallet TEXT NOT NULL, ip TEXT NOT NULL, ts INTEGER NOT NULL, signatures TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS faucet_claims_wallet ON faucet_claims(wallet, ts);
+CREATE INDEX IF NOT EXISTS faucet_claims_ip ON faucet_claims(ip, ts);
 `;
 
 export type DB = DatabaseSync;

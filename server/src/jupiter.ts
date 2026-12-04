@@ -1,6 +1,8 @@
 // Jupiter: Price API v3 (keyless lite-api), Swap V2 order/execute and Lend Earn (api.jup.ag; the key is
 // optional and stays on the server when set).
-import { JUPITER_PRICE_URL, JUPITER_SWAP_URL, JUPITER_LEND_URL, JUPITER_API_KEY, MARKETS, USDC_MINT, Unavailable, QuoteError } from './config.ts';
+import {
+  JUPITER_PRICE_URL, JUPITER_SWAP_URL, JUPITER_LEND_URL, JUPITER_API_KEY, MARKETS, MAINNET_USDC_MINT, NETWORK, Unavailable, QuoteError,
+} from './config.ts';
 import { isPubkey } from './keys.ts';
 
 /** One entry of the Price v3 response. Field names verified against a live response on 2026-12-02. */
@@ -15,14 +17,32 @@ export type JupPrice = {
   scaledUiConfig?: { multiplier: number; newMultiplier: number; newMultiplierEffectiveAt: string; usdPricePrescaled?: number };
 };
 
-/** Fetches prices for up to 50 mints in one request. Returns the raw body too (for the roll snapshot hash). */
-export async function fetchJupiterPrices(mints: string[]): Promise<{ raw: string; data: Record<string, JupPrice>; url: string }> {
+/** The mint Jupiter knows for one of the desk's chain mints: the market's mainnet mint, or the mint itself. */
+export const priceMintOf = (mint: string): string => MARKETS.find((m) => m.mint === mint)?.priceMint ?? mint;
+
+/**
+ * Fetches prices for up to 50 mints in one request. Callers pass the desk's CHAIN mints and read the answer by chain
+ * mint; on devnet (mock mints) the request carries each market's mainnet `priceMint` instead, since Jupiter prices only
+ * mainnet tokens. `raw` is Jupiter's body untouched (hashed on chain for the roll proof); `url` is what was requested.
+ */
+export async function fetchJupiterPrices(
+  mints: string[], toPriceMint: (mint: string) => string = priceMintOf,
+): Promise<{ raw: string; data: Record<string, JupPrice>; url: string }> {
   if (mints.length > 50) throw new Error('Price v3 takes at most 50 ids');
-  const url = `${JUPITER_PRICE_URL}?ids=${mints.join(',')}`;
+  const asked = mints.map(toPriceMint);
+  const url = `${JUPITER_PRICE_URL}?ids=${asked.join(',')}`;
   const r = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   const raw = await r.text();
   if (!r.ok) throw new Error(`Jupiter price HTTP ${r.status}: ${raw.slice(0, 200)}`);
-  return { raw, data: JSON.parse(raw), url };
+  const body: Record<string, JupPrice> = JSON.parse(raw);
+  if (asked.every((a, i) => a === mints[i])) return { raw, data: body, url };
+  const data: Record<string, JupPrice> = { ...body };
+  mints.forEach((mint, i) => {
+    if (asked[i] === mint) return;
+    if (!mints.includes(asked[i])) delete data[asked[i]]; // the mainnet mint is not part of a devnet answer
+    if (body[asked[i]] !== undefined) data[mint] = body[asked[i]];
+  });
+  return { raw, data, url };
 }
 
 /* ---------------- token logo ---------------- */
@@ -72,16 +92,21 @@ async function jup(product: keyof typeof limits, url: string, init: RequestInit 
 }
 
 /* ---------------- Swap V2 proxy ---------------- */
-const SPOT_MINTS = new Set([USDC_MINT, ...MARKETS.map((m) => m.mint)]);
+const SPOT_MINTS = new Set([MAINNET_USDC_MINT, ...MARKETS.map((m) => m.priceMint)]);
+/** Spot and Cash go through Jupiter, which trades mainnet tokens only: off on devnet. */
+const mainnetOnly = (what: string) => {
+  if (NETWORK !== 'mainnet') throw new Unavailable(`${what} is mainnet-only: this desk runs on ${NETWORK} with test tokens, which Jupiter does not list`);
+};
 /** Swap V2 answers without a key too (checked 2026-12-03: /order returned a route and a requestId). */
-export const swapEnabled = () => true;
+export const swapEnabled = () => NETWORK === 'mainnet';
 export const jupiterKeyed = () => !!JUPITER_API_KEY;
 
 /** GET /swap/v2/order. Only USDC <-> xStocks pairs. Returns Jupiter's JSON unchanged. */
 export async function spotOrder(q: Record<string, string | undefined>) {
+  mainnetOnly('Spot trading');
   const { inputMint, outputMint, amount, taker } = q;
   if (!inputMint || !outputMint || !SPOT_MINTS.has(inputMint) || !SPOT_MINTS.has(outputMint) || inputMint === outputMint) throw new QuoteError('Spot pairs are USDC to an xStock or back');
-  if (inputMint !== USDC_MINT && outputMint !== USDC_MINT) throw new QuoteError('Spot pairs are USDC to an xStock or back');
+  if (inputMint !== MAINNET_USDC_MINT && outputMint !== MAINNET_USDC_MINT) throw new QuoteError('Spot pairs are USDC to an xStock or back');
   if (!amount || !/^[1-9]\d{0,19}$/.test(amount)) throw new QuoteError('amount must be a positive integer in raw units');
   if (taker !== undefined && !isPubkey(taker)) throw new QuoteError('taker is not a Solana address');
   const params = new URLSearchParams({ inputMint, outputMint, amount });
@@ -91,6 +116,7 @@ export async function spotOrder(q: Record<string, string | undefined>) {
 
 /** POST /swap/v2/execute with {signedTransaction, requestId}. NOT VERIFIED live: it needs a signed mainnet swap. */
 export async function spotExecute(b: any) {
+  mainnetOnly('Spot trading');
   if (typeof b?.signedTransaction !== 'string' || typeof b?.requestId !== 'string') throw new QuoteError('signedTransaction and requestId are required');
   return jup('swap', `${JUPITER_SWAP_URL}/execute`, {
     method: 'POST',
@@ -106,7 +132,7 @@ export async function spotExecute(b: any) {
 
 /** The USDC market out of GET /earn/tokens. */
 export function readLendUsdc(tokens: any) {
-  const t = Array.isArray(tokens) ? tokens.find((x) => x?.assetAddress === USDC_MINT) : null;
+  const t = Array.isArray(tokens) ? tokens.find((x) => x?.assetAddress === MAINNET_USDC_MINT) : null;
   if (!t) throw new Unavailable('Jupiter Lend lists no USDC market right now');
   const r = (v: unknown) => Number(v) / 1e4;
   return {
@@ -121,7 +147,7 @@ export function readLendUsdc(tokens: any) {
 
 /** One wallet's USDC position out of GET /earn/positions?users=. Raw strings; zero when it has none. */
 export function readLendPosition(list: any) {
-  const p = Array.isArray(list) ? list.find((x) => x?.token?.assetAddress === USDC_MINT) : null;
+  const p = Array.isArray(list) ? list.find((x) => x?.token?.assetAddress === MAINNET_USDC_MINT) : null;
   return { shares: String(p?.shares ?? '0'), usdcRaw: String(p?.underlyingAssets ?? '0') };
 }
 
@@ -134,10 +160,11 @@ export function lendBody(kind: string, b: any) {
   const field = kind === 'redeem' ? 'shares' : 'amount';
   const v = String(b?.[field] ?? '');
   if (!RAW_INT.test(v)) throw new QuoteError(`${field} must be a positive integer in raw units`);
-  return { asset: USDC_MINT, signer, [field]: v };
+  return { asset: MAINNET_USDC_MINT, signer, [field]: v };
 }
 
 export async function lendTokens() {
+  mainnetOnly('Cash (Jupiter Lend)');
   const r = await jup('lend', `${JUPITER_LEND_URL}/earn/tokens`);
   if (r.status !== 200) throw new Unavailable(`Jupiter Lend answered HTTP ${r.status}`);
   return readLendUsdc(JSON.parse(r.body));
@@ -145,6 +172,7 @@ export async function lendTokens() {
 
 export async function lendPosition(wallet: string) {
   if (!isPubkey(wallet)) throw new QuoteError('wallet is not a Solana address');
+  mainnetOnly('Cash (Jupiter Lend)');
   const r = await jup('lend', `${JUPITER_LEND_URL}/earn/positions?users=${wallet}`);
   if (r.status !== 200) throw new Unavailable(`Jupiter Lend answered HTTP ${r.status}`);
   return readLendPosition(JSON.parse(r.body));
@@ -153,5 +181,6 @@ export async function lendPosition(wallet: string) {
 /** Returns Jupiter's {transaction} (unsigned, base64) or its error, unchanged. */
 export async function lendBuild(kind: string, b: any) {
   const body = lendBody(kind, b);
+  mainnetOnly('Cash (Jupiter Lend)');
   return jup('lend', `${JUPITER_LEND_URL}/earn/${kind}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 }

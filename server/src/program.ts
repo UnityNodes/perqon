@@ -331,6 +331,21 @@ const ix = (programId: string, accounts: { address: Address; role: AccountRole }
   programAddress: address(programId), accounts, data,
 });
 
+/** Associated Token Account program, CreateIdempotent (tag 1): creates the ATA when missing, succeeds when it exists. `payer` signs and pays the rent. */
+export async function createAtaIdempotentIx(payer: string, owner: string, mint: string, tokenProgram: string): Promise<Instruction> {
+  const ata = await findAta(owner, mint, tokenProgram);
+  return ix(ATA_PROGRAM, [meta(payer, SW), meta(ata, W), meta(owner, R), meta(mint, R), meta(SYSTEM_PROGRAM, R), meta(tokenProgram, R)], Uint8Array.of(1));
+}
+
+/** SPL Token / Token-2022 MintToChecked (tag 14, same layout in both programs): fails unless the mint has exactly `decimals`. */
+export function mintToCheckedIx(mint: string, destination: string, authority: string, amount: bigint, decimals: number, tokenProgram: string): Instruction {
+  const d = new Uint8Array(10);
+  d[0] = 14;
+  new DataView(d.buffer).setBigUint64(1, amount, true);
+  d[9] = decimals;
+  return ix(tokenProgram, [meta(mint, W), meta(destination, W), meta(authority, S)], d);
+}
+
 /** Little-endian argument writer. */
 class Args {
   private parts: Uint8Array[] = [];

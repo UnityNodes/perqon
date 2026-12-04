@@ -4,9 +4,10 @@
 //   no OPERATOR_SECRET_KEY -> keeper off (roll, exercise for the pool, notes, collect, settle are not sent)
 //   no JUPITER_API_KEY     -> spot and cash still answer, at Jupiter's keyless rate
 //   no PHOENIX_BUILDER_*   -> /api/perps/order answers 503, perps attribution off
+//   no FAUCET_SECRET_KEY   -> /api/faucet answers 503 (the faucet exists on devnet only, see TOKENS_FILE)
 import './env.ts';
 import {
-  PORT, RPC_IS_PUBLIC, RPC_URL, PROGRAM_ID, KEEPER_DISABLED, INDEXER_DISABLED, QUOTE_AUTH, CORS_ORIGINS, DATA_DIR,
+  PORT, RPC_IS_PUBLIC, RPC_URL, PROGRAM_ID, NETWORK, KEEPER_DISABLED, INDEXER_DISABLED, QUOTE_AUTH, CORS_ORIGINS, DATA_DIR,
 } from './config.ts';
 import { parseSecretKey, type Ed25519Key } from './keys.ts';
 import { openDb } from './db.ts';
@@ -19,12 +20,13 @@ import { Keeper } from './keeper.ts';
 import { signerFromKey } from './tx.ts';
 import { builderConfigured } from './phoenix.ts';
 import { jupiterKeyed } from './jupiter.ts';
+import { createFaucet } from './faucet.ts';
 import { startApi } from './api.ts';
 
 const warn = (s: string) => console.warn(`[warn] ${s}`);
 const info = (s: string) => console.log(`[vita] ${s}`);
 
-async function loadKey(name: 'QUOTER_SECRET_KEY' | 'OPERATOR_SECRET_KEY'): Promise<Ed25519Key | null> {
+async function loadKey(name: 'QUOTER_SECRET_KEY' | 'OPERATOR_SECRET_KEY' | 'FAUCET_SECRET_KEY'): Promise<Ed25519Key | null> {
   const raw = process.env[name];
   if (!raw) return null;
   try {
@@ -36,14 +38,19 @@ async function loadKey(name: 'QUOTER_SECRET_KEY' | 'OPERATOR_SECRET_KEY'): Promi
 }
 
 async function main() {
-  info(`program ${PROGRAM_ID}, data in ${DATA_DIR}`);
+  info(`network ${NETWORK}, program ${PROGRAM_ID}, data in ${DATA_DIR}`);
   if (RPC_IS_PUBLIC) warn(`SOLANA_RPC_URL not set: using the public RPC ${RPC_URL} (rate-limited; getProgramAccounts and logsSubscribe may be refused)`);
 
   const quoter = await loadKey('QUOTER_SECRET_KEY');
   const operator = await loadKey('OPERATOR_SECRET_KEY');
+  const faucetKey = await loadKey('FAUCET_SECRET_KEY');
   if (!quoter) warn('QUOTER_SECRET_KEY not set: /api/quote answers 503');
   else info(`quoter ${quoter.address}`);
   if (quoter && operator && quoter.address === operator.address) warn('quoter and operator are the same key; the docs keep them separate');
+  if (NETWORK === 'devnet') {
+    if (!faucetKey) warn('FAUCET_SECRET_KEY not set: /api/faucet answers 503 (the mock mints cannot be minted from the site)');
+    else info(`faucet on, mint authority and rent payer ${faucetKey.address}`);
+  } else if (faucetKey) warn('FAUCET_SECRET_KEY is set but the desk runs on mainnet (no TOKENS_FILE): the faucet stays off');
   if (QUOTE_AUTH === 'off') warn('QUOTE_AUTH=off: quotes are signed without a wallet sign-in (local testing only)');
   if (!CORS_ORIGINS.length) warn('CORS_ORIGINS not set: any origin may call the API');
   if (!jupiterKeyed()) warn('JUPITER_API_KEY not set: spot and cash run at Jupiter\'s keyless rate (4 calls per 10 s each)');
@@ -51,7 +58,7 @@ async function main() {
 
   const db = openDb();
   initQuotes(db, quoter);
-  const ctx = { db, startedAt: Math.floor(Date.now() / 1000) };
+  const ctx = { db, startedAt: Math.floor(Date.now() / 1000), faucet: createFaucet({ db, key: faucetKey }) };
   const server = startApi(ctx, PORT);
   server.on('listening', () => info(`API on http://localhost:${PORT}/api/health`));
 

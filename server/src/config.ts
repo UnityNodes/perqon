@@ -1,6 +1,8 @@
 // Every setting comes from the environment. Nothing here is a secret; keys are parsed in keys.ts.
-import { join, dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseTokens, applyTokens, type Network, type Tokens } from './tokens.ts';
 
 const env = process.env;
 const num = (v: string | undefined, d: number) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -17,7 +19,8 @@ export const WS_URL = env.SOLANA_WS_URL || RPC_URL.replace(/^http/, 'ws');
 
 /** From program/INTERFACE.md. */
 export const PROGRAM_ID = env.PROGRAM_ID || 'CwufjafBinx28bbJ6L9MzwmKyyXZ96Fky8YafXuSb82M';
-export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+/** Real USDC on mainnet. The only USDC Jupiter (spot, Lend) knows, whatever mint the desk uses on chain. */
+export const MAINNET_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
 export const PHOENIX_API = (env.PHOENIX_API_URL || 'https://perp-api.phoenix.trade').replace(/\/$/, '');
 /** Vita's Phoenix builder authority (Flight) and the trader account that collects the fee. Both public keys. */
@@ -69,7 +72,10 @@ export type MarketDef = {
   symbol: string; // xStock symbol, e.g. NVDAx
   ticker: string; // share ticker, also the Phoenix perp symbol
   name: string;
+  /** The mint on the chain the desk runs on (the real xStock on mainnet, the mock on devnet). */
   mint: string;
+  /** The real mainnet mint. Used only to ask Jupiter for a price (jupiter.ts); equals `mint` on mainnet. */
+  priceMint: string;
   options: boolean;
   /** Lowest model IV. Source in `ivFloorSource`. null = no floor known: the market quotes only off realized vol. */
   ivFloor: number | null;
@@ -84,10 +90,10 @@ function floor(ticker: string): { ivFloor: number | null; ivFloorSource: string 
   if (VITA_IV[ticker] !== undefined) return { ivFloor: VITA_IV[ticker], ivFloorSource: 'Vita config.ts MARKETS' };
   return { ivFloor: null, ivFloorSource: 'none (not in Vita config; set IV_FLOOR_' + ticker + ')' };
 }
-const m = (symbol: string, ticker: string, name: string, mint: string, options: boolean): MarketDef => ({ symbol, ticker, name, mint, options, ...floor(ticker) });
+const m = (symbol: string, ticker: string, name: string, mint: string, options: boolean): MarketDef => ({ symbol, ticker, name, mint, priceMint: mint, options, ...floor(ticker) });
 
 /** xStocks mints (Token-2022, 8 decimals), checked by the caller on mainnet. Options v1: NVDAx AAPLx TSLAx SPYx QQQx. */
-export const MARKETS: MarketDef[] = [
+const MAINNET_MARKETS: MarketDef[] = [
   m('NVDAx', 'NVDA', 'NVIDIA', 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh', true),
   m('AAPLx', 'AAPL', 'Apple', 'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp', true),
   m('TSLAx', 'TSLA', 'Tesla', 'XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB', true),
@@ -98,6 +104,31 @@ export const MARKETS: MarketDef[] = [
   m('METAx', 'META', 'Meta', 'Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu', false),
   m('GOOGLx', 'GOOGL', 'Alphabet', 'XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN', false),
 ];
+
+/**
+ * TOKENS_FILE (optional): the token set of a non-mainnet network, e.g. the devnet mock mints (see tokens.ts and
+ * scripts/devnet). Read once, here, so every module sees the same mints. A bad or unreadable file stops the start.
+ * A relative path is resolved against the working directory.
+ */
+function loadTokens(): Tokens | null {
+  if (!env.TOKENS_FILE) return null;
+  const path = resolve(env.TOKENS_FILE);
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (e: any) {
+    throw new Error(`TOKENS_FILE ${path}: cannot read (${e.code || e.message})`);
+  }
+  return parseTokens(text, path, MAINNET_MARKETS.map((x) => x.symbol));
+}
+const TOKENS = loadTokens();
+/** `mainnet` unless TOKENS_FILE says otherwise. The faucet exists only on `devnet`. */
+export const NETWORK: Network = TOKENS?.network ?? 'mainnet';
+/** The USDC mint the program and the pool use: the file's mock USDC, else real USDC. */
+export const USDC_MINT = TOKENS?.usdc ?? MAINNET_USDC_MINT;
+
+/** With TOKENS_FILE: only the markets the file lists, on the file's mints. */
+export const MARKETS: MarketDef[] = TOKENS ? applyTokens(MAINNET_MARKETS, TOKENS) : MAINNET_MARKETS;
 
 /** Accepts `NVDAx`, `nvdax`, `NVDA` or the mint. */
 export function findMarket(q: string | undefined | null): MarketDef | undefined {

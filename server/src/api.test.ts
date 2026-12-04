@@ -30,6 +30,8 @@ test('health reports what is missing', async () => {
   const r = await get('/api/health');
   assert.equal(r.status, 200);
   assert.equal(r.body.programId, PROGRAM_ID);
+  assert.equal(r.body.network, 'mainnet');
+  assert.equal(r.body.faucet.usable, false);
   assert.equal(r.body.quoter.configured, false);
   assert.equal(r.body.chain.ok, false);
   assert.equal(r.body.spot.enabled, true);
@@ -44,6 +46,19 @@ test('config: PDAs are derived locally', async () => {
   assert.equal(r.body.markets.length, 9);
   assert.equal(r.body.markets.filter((m: any) => m.options).length, 5);
   assert.equal(r.body.config, null, 'not read from chain yet: null, not a guess');
+});
+
+test('config: network, USDC mint and faucet flag (mainnet, no TOKENS_FILE: real USDC, no faucet)', async () => {
+  const r = await get('/api/config');
+  assert.equal(r.body.network, 'mainnet');
+  assert.equal(r.body.usdcMint, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+  assert.equal(r.body.faucet, false);
+});
+
+test('faucet: on mainnet it answers 503 with the reason, never mints', async () => {
+  const r = await post('/api/faucet', { wallet: b58encode(new Uint8Array(32).fill(9)) });
+  assert.equal(r.status, 503);
+  assert.match(r.body.error, /only exists on devnet/);
 });
 
 test('no chain state: expiries empty with the reason, pool 503', async () => {

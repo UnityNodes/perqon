@@ -27,6 +27,8 @@ What runs without which setting (warnings are printed at start and shown in `/ap
 | `OPERATOR_SECRET_KEY` | Keeper off (no roll, no pool exercise, no notes, no collect/settle) |
 | `JUPITER_API_KEY` | Spot and Cash still work at Jupiter's keyless rate; the server sends at most 4 calls per 10 s to each, and past that answers 429 |
 | `PHOENIX_BUILDER_AUTHORITY`, `PHOENIX_FEE_COLLECTOR_TRADER` | `POST /api/perps/order` → 503, perps attribution off |
+| `TOKENS_FILE` | Mainnet: real USDC and real xStock mints. Set = the token set of that file (devnet mock mints), see below |
+| `FAUCET_SECRET_KEY` | `POST /api/faucet` → 503 (the faucet exists on devnet only) |
 | Program not deployed / not initialized | Chain-dependent routes answer 503 or an empty list with the reason; nothing is filled in |
 
 Keys come only from the environment, as a base58 string or a JSON array of 64 bytes (the usual keypair file
@@ -53,7 +55,24 @@ See `.env.example` for every variable with its default. Main ones:
 | `JUPITER_PRICE_URL`, `JUPITER_SWAP_URL`, `JUPITER_LEND_URL`, `JUPITER_API_KEY` | lite-api price v3, api.jup.ag swap v2, api.jup.ag lend v1, none | Jupiter |
 | `PHOENIX_API_URL`, `PHOENIX_BUILDER_AUTHORITY`, `PHOENIX_FEE_COLLECTOR_TRADER` | perp-api.phoenix.trade, —, — | Phoenix |
 | `FLIGHT_FEE_DECIMALS` | 6 | Units of the Flight `collected fee` log (NOT VERIFIED) |
+| `TOKENS_FILE` | — | Path to a JSON file with the token set of a non-mainnet network (below); relative paths resolve against the working directory. A bad file stops the start with the reason |
+| `FAUCET_SECRET_KEY` | — | Devnet only: mint authority of every mock mint and rent payer of the wallets' token accounts |
 | `DATA_DIR` | `server/data` | SQLite file `vita.sqlite` and `roll-snapshots/` |
+
+### Devnet: `TOKENS_FILE` and the faucet
+
+The real xStocks, USDC, Jupiter and Phoenix exist on mainnet only. A devnet desk therefore runs on mock tokens, listed in `TOKENS_FILE`:
+
+```json
+{ "network": "devnet", "usdc": "<classic SPL mint, 6 decimals>",
+  "markets": { "NVDAx": "<Token-2022 mint, 8 decimals>", "AAPLx": "...", "TSLAx": "...", "SPYx": "...", "QQQx": "..." } }
+```
+
+- `network` is `devnet` or `mainnet` (shown in `GET /api/health` and `/api/config`). `usdc` is optional (default: real USDC). `markets` keys must be desk symbols; markets the file does not list are dropped (they have no token on that network). The file is read once at start and validated: a wrong shape, a bad address or a duplicate mint stops the start with the reason.
+- Prices still come from Jupiter, which knows only the real mints. The server asks Jupiter for each market's **mainnet** mint (`priceMint` in `config.ts`) and answers by the chain mint; the body hashed by the weekly roll is Jupiter's, untouched. The mock mints carry no ScaledUiAmount extension, so the multiplier read from chain is 1 and a mock token is priced as one share.
+- Spot (`/api/spot/*`) and Cash (`/api/cash/*`) go through Jupiter and answer 503 on devnet (`/api/health` shows `spot.enabled: false`). Perps are Phoenix's and are the site's to hide.
+- `POST /api/faucet {"wallet"}` mints 5000 USDC and 2 of every listed market to the wallet, creating its token accounts if missing (the faucet key pays the rent, about 0.002 SOL per account). It is on only when the network is `devnet` and `FAUCET_SECRET_KEY` is set; otherwise 503 with the reason. One claim per wallet per 24 h and at most 5 claims per network address per 24 h (`CLIENT_IP_HEADER` behind a proxy), kept in SQLite so a restart does not reset them; a failed send does not use up the turn. Answer: `{ok, signature, signatures, minted: {USDC: 5000, NVDAx: 2, ...}, nextAt}`; a refusal is 429 `{error, nextAt}` with the time left in words. Everything fits one transaction (836 bytes by the local size count); if the token list grows past the limit it is split in two.
+- `FAUCET_SECRET_KEY` must be the mint authority of the USDC mock and of every market mock. The server does not check that at start (it would need a network read); a wrong key shows as a failed send (502) on the first claim.
 
 ## Layout
 
@@ -71,7 +90,9 @@ See `.env.example` for every variable with its default. Main ones:
 | `src/keeper.ts` | Note paused/resumed, pool exercise (≥ 0.5% ITM), collect, settle, weekly roll with a Jupiter snapshot |
 | `src/indexer.ts` | `logsSubscribe` + `getSignaturesForAddress` backfill → SQLite, perps attribution, leaderboard, referrals |
 | `src/preflight.ts`, `src/preflight-checks.ts` | `npm run preflight`: reads chain and env, sends and signs nothing; the rules are pure and tested in `preflight.test.ts` |
-| `src/phoenix.ts`, `src/jupiter.ts` | Cached Phoenix reads, order builders with Vita's Flight builder fields, Jupiter swap proxy |
+| `src/phoenix.ts`, `src/jupiter.ts` | Cached Phoenix reads, order builders with Vita's Flight builder fields, Jupiter prices (chain mint ↔ mainnet mint) and swap/Lend proxies |
+| `src/tokens.ts` | `TOKENS_FILE` parsing and the merge into the market list (read by `config.ts`) |
+| `src/faucet.ts` | Devnet faucet: instruction builders (ATA CreateIdempotent + MintToChecked), transaction fit, claim rules, SQLite `faucet_claims` |
 | `src/api.ts`, `src/index.ts` | HTTP API and wiring |
 
 ## API
@@ -81,7 +102,7 @@ All JSON; u64 amounts are strings where they may exceed 2^53. Errors are `{error
 | Route | Answer |
 |---|---|
 | `GET /api/health` | State of every part: RPC, prices, chain, quoter, keeper, indexer, Phoenix, spot, IV |
-| `GET /api/config` | Program id, PDAs, vaults, markets, quote TTL, sign-in and referral message formats |
+| `GET /api/config` | Network (`mainnet`/`devnet`), program id, USDC mint, whether the faucet is usable, PDAs, vaults, markets, quote TTL, sign-in and referral message formats |
 | `GET /api/session` | NYSE session, next open/close, today (holiday, early close, expiry, window), Phoenix NVDA calendar |
 | `GET /api/markets` | 9 markets: xStock price, share price, 24 h change, multiplier from chain, token price, pause/hook/blackout, options/perps/spot |
 | `GET /api/expiries?market` | Trading-day expiries up to the pool's epoch end |
@@ -103,6 +124,7 @@ All JSON; u64 amounts are strings where they may exceed 2^53. Errors are `{error
 | `GET /api/leaderboard?week&wallet`, `/api/leaderboard/hall-of-fame` | Weekly table (SQL from docs/04_КОД.md §6), prize estimate |
 | `GET /api/referral/:wallet`, `POST /api/referral/bind` | Code, progress, payouts; bind with a wallet signature |
 | `GET /api/ack/:wallet`, `POST /api/ack` | Risk acknowledgement flag (wallet and time only) |
+| `POST /api/faucet` | Devnet only: test USDC and test xStocks for `{wallet}`; 503 elsewhere, 429 with `nextAt` on cooldown or cap |
 
 Quote sign-in: the wallet signs the UTF-8 bytes of
 
