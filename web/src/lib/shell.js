@@ -172,7 +172,7 @@ function renderMarket() {
 
 /* ---------- market bar: facts about the chosen market, on the pages that have no stats of their own ---------- */
 
-const MBAR_STATS = new Set(['options', 'spot', 'earn']);
+const MBAR_STATS = new Set(['options', 'earn']);
 function renderMbarStats() {
   const page = document.querySelector('.shell')?.dataset.page;
   const bar = $('.mbar');
@@ -194,7 +194,7 @@ function renderMbarStats() {
     ['Stock', m.stockPrice != null ? price(m.stockPrice) : '—'],
     ['xStock', m.price != null ? price(m.price) : '—'],
     ['US session', s ? (s.session === 'closed' ? 'Closed' : `${s.label}${s.closesAt ? `, until ${timeET(s.closesAt)}` : ''}`) : '—'],
-    page === 'spot' ? ['Route', 'Jupiter, no Perqon fee'] : ['Options', opt],
+    ['Options', opt],
   ];
   dl.innerHTML = items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
 }
@@ -211,7 +211,7 @@ function renderTicker() {
   const sig = list.map((m) => m.symbol).join(',');
   if (track.dataset.sig !== sig) {
     track.dataset.sig = sig;
-    const one = (hidden) => `<div class="tk-run"${hidden ? ' aria-hidden="true"' : ''}>${list.map((m) => `<a href="/spot?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden ? ' tabindex="-1"' : ''}><b>${esc(m.symbol)}</b><span class="num tk-p"></span><span class="num tk-c"></span></a>`).join('')}</div>`;
+    const one = (hidden) => `<div class="tk-run"${hidden ? ' aria-hidden="true"' : ''}>${list.map((m) => `<a href="/options?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden ? ' tabindex="-1"' : ''}><b>${esc(m.symbol)}</b><span class="num tk-p"></span><span class="num tk-c"></span></a>`).join('')}</div>`;
     track.innerHTML = list.length ? one(false) + one(true) : '';
     track.style.setProperty('--tk-n', String(list.length));
   }

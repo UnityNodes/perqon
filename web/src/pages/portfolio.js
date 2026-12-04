@@ -6,7 +6,7 @@ import '../components.css';
 import '../app.css';
 import { mountShell, shell, iconHTML } from '../lib/shell.js';
 import { api } from '../lib/api.js';
-import { renderPerpsTab, renderSpotTab } from '../lib/perps.js';
+import { renderPerpsTab } from '../lib/perps.js';
 import '../p1.css';
 import * as W from '../lib/wallet.js';
 import { loadCore, loadPositions, loadBalances, loadMember, loadEpochs } from '../lib/chain.js';
@@ -191,25 +191,6 @@ function optionsPane() {
   return `<table class="t"><thead><tr><th scope="col">Position</th><th scope="col" class="r">Size</th><th scope="col">Expiry</th><th scope="col">Status</th><th scope="col" class="r">Premium</th><th scope="col">Vault</th><th scope="col" class="r">Value now (model)</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-function spotPane() {
-  if (!W.address()) return emptyState('Connect a wallet.');
-  if (!st.bal) return loadingRow(80);
-  const rows = [...st.bal.tokens].map(([mint, t]) => ({ raw: t.raw, m: shell.marketByMint(mint) })).filter((r) => r.m && r.raw > 0n);
-  if (!rows.length) return emptyState("You don't hold any xStocks that Perqon lists.", '<a class="btn btn-secondary" href="/spot">Spot</a>');
-  const body = rows
-    .map((r) => {
-      const raw = fromRaw(r.raw, 8);
-      const mult = r.m.multiplier;
-      return `<tr><td class="id">${iconHTML(r.m.symbol)}${esc(r.m.symbol)}</td><td class="r num">${tokens(raw)}</td>
-      <td class="r num">${mult == null ? '<span class="meta">Multiplier not read</span>' : `${tokens(raw * mult)} <span class="meta">×${mult.toFixed(4)}</span>`}</td>
-      <td class="r num">${r.m.tokenPrice == null ? '<span class="meta">No price</span>' : `${usdc(raw * r.m.tokenPrice)} USDC`}</td>
-      <td><div class="actions-cell"><a class="btn btn-secondary btn-sm" href="/earn?market=${encodeURIComponent(r.m.symbol)}&amp;kind=call">Sell a call</a></div></td></tr>`;
-    })
-    .join('');
-  return `<table class="t"><thead><tr><th scope="col">Token</th><th scope="col" class="r">Token units</th><th scope="col" class="r">Wallet shows</th><th scope="col" class="r">Value</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody>${body}</tbody></table>
-    <div id="spotStatus" class="spot-status"></div>`;
-}
-
 function poolPane() {
   if (!W.address()) return emptyState('Connect a wallet.');
   if (st.member === undefined) return loadingRow(60);
@@ -252,7 +233,6 @@ function historyPane() {
   return `<table class="t"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Option</th><th scope="col" class="r">USDC</th><th scope="col">Transaction</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
-let spotHtml = '';
 function renderPane() {
   const pane = $('#pane');
   pane.setAttribute('aria-labelledby', `tab-${st.tab}`);
@@ -269,15 +249,8 @@ function renderPane() {
   delete pane.dataset.perpsFor;
   pane.innerHTML =
     st.tab === 'options' ? optionsPane()
-    : st.tab === 'spot' ? spotPane()
     : st.tab === 'pool' ? poolPane()
     : historyPane();
-  const ss = $('#spotStatus');
-  if (ss && W.address()) {
-    // the spot status is one GET /api/health per page view, not one per refresh
-    if (spotHtml) ss.innerHTML = spotHtml;
-    else renderSpotTab(ss, W.address()).then(() => (spotHtml = ss.innerHTML), () => {});
-  }
 }
 
 function render() {

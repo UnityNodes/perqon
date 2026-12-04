@@ -504,7 +504,7 @@ table.t td {
   border-left: 3px solid var(--accent);
 }
 
-/* ---------- terminal pages: Perps and Spot ----------
+/* ---------- terminal pages: Perps ----------
    header bar (market, price, stats) on top; chart on the left with your account under it;
    the ticket in a column on the right. */
 main:has(> .p1-grid) {
@@ -747,7 +747,7 @@ main:has(> .p1-grid) > .page-head {
 
 /* ---------- pages that are not a terminal ----------
    Aster puts Referral, Earn and Portfolio in one centred column about 1050 px wide, with calm
-   medium-weight titles. Perps, Options and Spot stay full-width terminals; the leaderboard keeps
+   medium-weight titles. Perps and Options stay full-width terminals; the leaderboard keeps
    its own narrower column. */
 .content > main:not(:has(> .p1-grid, > .opt-grid), .lb-page) {
   width: 100%;

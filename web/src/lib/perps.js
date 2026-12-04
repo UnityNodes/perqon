@@ -163,26 +163,5 @@ export async function renderPerpsTab(el, wallet) {
   await Promise.all([renderList(el.querySelector('[data-l="positions"]'), wallet, 'positions'), renderList(el.querySelector('[data-l="orders"]'), wallet, 'orders')]);
 }
 
-/** Portfolio > Spot tab. Vita keeps no record of spot swaps, so the tab says so. */
-export async function renderSpotTab(el, wallet) {
-  let enabled = null;
-  try {
-    enabled = !!(await api.health())?.spot?.enabled;
-  } catch {
-    enabled = null;
-  }
-  const status =
-    enabled === false
-      ? 'Spot swaps are off on this desk right now.'
-      : enabled === null
-        ? "Can't reach the desk to check spot swaps right now."
-        : 'Spot swaps settle straight in your wallet.';
-  el.innerHTML = `<div class="empty">
-      <p>${esc(status)}</p>
-      <p>Perqon keeps no record of spot swaps. ${wallet ? 'Your xStock balances are counted in the summary above.' : 'Connect a wallet to see your xStock balances in the summary.'}</p>
-      <p><a class="link" href="/spot">Open Spot</a></p>
-    </div>`;
-}
-
 /** "0.0007% per hour" from a percent-per-hour number (Phoenix stats: annualized = hourly × 8760). */
 export const fundingText = (x) => (x == null ? 'not reported' : `${x.toFixed(4)}% per hour`);

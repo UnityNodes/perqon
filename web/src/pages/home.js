@@ -475,6 +475,7 @@ function setCountdownTarget() {
   cdLast = -1;
   $('#how').classList.toggle('no-exp', !e);
   $('#howTime').textContent = e ? timeET(e.ts) : '3:00 PM ET';
+  $('#fSettle').textContent = $('#howTime').textContent;
   if (!e) {
     $('#cd').innerHTML = '<span class="dash">&mdash;</span>';
     $('#cdFor').textContent = st.session ? 'The next expiry shows here once the desk lists it.' : 'The desk calendar is unavailable right now.';
@@ -550,7 +551,6 @@ async function renderMore() {
   const nav = pool.status === 'fulfilled' ? pool.value?.thisEpoch?.estimate?.navNow ?? pool.value?.navStart : null;
   $('#more').innerHTML = [
     row('/perps', 'Perps', 'Phoenix order book, through the Perqon builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—'),
-    row('/spot', 'Spot', 'Jupiter swaps, no Perqon fee', ms.length ? `${ms.filter((m) => m.spot).length} xStocks` : '—', h ? (h.spot?.enabled ? 'Open' : 'Off') : '—'),
     row('/pool', 'Pool', "The other side of every option; the team's money takes the first loss", nav != null ? `${usdc(nav)} USDC` : '—', pool.status === 'fulfilled' ? `epoch ${pool.value.epoch}` : '—'),
   ].join('');
   enter('#more a', '#more');
@@ -558,6 +558,8 @@ async function renderMore() {
 
 function renderMarkets() {
   const ms = st.markets;
+  $('#fMk').textContent = ms?.length ? String(ms.length) : '—';
+  $('#fPerps').textContent = ms?.length ? String(ms.filter((m) => m.perps).length) : '—';
   if (!ms?.length) {
     $('#mk').innerHTML = '';
     return;
@@ -565,8 +567,8 @@ function renderMarkets() {
   $('#mkT').textContent = `${ms.length} xStocks on the desk`;
   $('#mk').innerHTML = ms
     .map((m) => {
-      const tags = [m.opt.listed && m.opt.enabledOnChain ? 'Options' : null, m.perps ? 'Perps' : null, m.spot ? 'Spot' : null].filter(Boolean);
-      const href = m.opt.listed ? `/options?market=${encodeURIComponent(m.symbol)}` : `/spot?market=${encodeURIComponent(m.symbol)}`;
+      const tags = [m.opt.listed && m.opt.enabledOnChain ? 'Options' : null, m.perps ? 'Perps' : null].filter(Boolean);
+      const href = `/${m.opt.listed || !m.perps ? 'options' : 'perps'}?market=${encodeURIComponent(m.symbol)}`;
       const up = (m.change ?? 0) >= 0;
       return `<a class="panel" href="${esc(href)}"><span class="t"><img src="${esc(iconUrl(m.symbol))}" alt="" width="30" height="30"><span>${esc(m.symbol)} <small>${esc(m.name)}</small><span class="tags">${tags.map((t) => `<span>${t}</span>`).join('')}</span></span></span><span class="p">${esc(price(m.price))}</span><span class="c ${m.change == null ? '' : up ? 'up' : 'down'}"><b>${esc(price(m.price))}</b>${esc(pct(m.change))}</span>${CHEV}</a>`;
     })

@@ -144,7 +144,6 @@ export function normMarket(m) {
     perps: m.perps === true,
     perpsKnown: m.perps !== null && m.perps !== undefined,
     perpsError: m.perpsError || null,
-    spot: m.spot !== false,
     perpSymbol: m.ticker || String(m.symbol || '').replace(/x$/, ''),
   };
 }
@@ -327,9 +326,6 @@ export const api = {
   perpsTpsl: (kind, params) => call('/api/perps/tpsl', { body: { kind, params }, timeout: 20000 }),
   perpsSent: (wallet, signature, kind) => call('/api/perps/sent', { body: { wallet, signature, kind } }),
 
-  /* spot (Jupiter Swap V2 through the desk; works without a key at Jupiter's keyless rate) */
-  spotOrder: ({ inputMint, outputMint, amount, taker }) => call(`/api/spot/order?${q({ inputMint, outputMint, amount, taker })}`, { timeout: 20000 }),
-  spotExecute: ({ signedTransaction, requestId }) => call('/api/spot/execute', { body: { signedTransaction, requestId }, timeout: 65000 }),
 
   /* leaderboard and referrals */
   leaderboard: ({ week, wallet } = {}) => call(`/api/leaderboard?${q({ week, wallet })}`),
