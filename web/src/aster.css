@@ -805,13 +805,14 @@ main:has(> .p1-grid) > .page-head {
 .chart-panel .cap:empty {
   display: none;
 }
-/* Options without expiries: the chart alone, no empty chain, ticket or payoff */
-.opt-grid.is-empty {
-  grid-template-columns: minmax(0, 1fr);
-}
-.opt-grid.is-empty .opt-ticket,
-.opt-grid.is-empty .chain-wrap {
+/* Options without expiries keeps the whole terminal; the chain says so in its own row, so the expiry row stays out of the way */
+.opt-head:has(#expiries:empty):has(#ivLine:empty) {
   display: none;
+}
+table.chain td.chain-empty {
+  padding: 36px 16px;
+  text-align: left;
+  color: var(--meta);
 }
 /* the market bar on narrow screens keeps the market and its price; the extra facts would be cut off */
 @media (max-width: 760px) {

@@ -87,6 +87,7 @@ function block() {
   if (!m().options) return `No options on ${sym()}`;
   if (m().paused) return `${sym()} paused by the issuer`;
   if (m().opt.enabledOnChain === false) return `${sym()} options are off on chain`;
+  if (st.expiries && !st.expiries.length) return 'No expiries open';
   if (st.chainErr || !st.chain) return 'Quotes unavailable';
   if (!leg() || leg().ask == null) return 'Pick an ask in the chain';
   if (!leg().buy.ok) return leg().buy.reason || 'The desk is not selling this strike';
@@ -104,7 +105,7 @@ function renderExpiries() {
     return;
   }
   if (!st.expiries.length) {
-    el.innerHTML = '<span class="meta">No expiries open right now.</span>';
+    el.innerHTML = '';
     return;
   }
   const t = now();
@@ -118,6 +119,11 @@ function cellNum(x, dp = 4) {
 }
 const delta = (x) => (x == null || !isFinite(x) ? '—' : (x <= -0.005 ? MINUS : '') + Math.abs(x).toFixed(2));
 
+const chainHead = () => `<thead>
+      <tr><th class="side-h" colspan="4" scope="colgroup">Calls</th><th class="k"></th><th class="side-h" colspan="4" scope="colgroup">Puts</th></tr>
+      <tr><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Perqon OI</th><th scope="col" class="k">Strike</th><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Perqon OI</th></tr>
+    </thead>`;
+
 function renderChain() {
   const t = $('#chain');
   const iv = st.chain?.iv, ivBid = st.chain?.ivBid;
@@ -129,7 +135,7 @@ function renderChain() {
     return;
   }
   if (st.expiries && !st.expiries.length) {
-    t.innerHTML = '';
+    t.innerHTML = `${chainHead()}<tbody><tr><td class="chain-empty" colspan="9">No expiries open right now.</td></tr></tbody>`;
     return;
   }
   if (!st.chain) {
@@ -166,10 +172,7 @@ function renderChain() {
       <td class="hide-m ${pi ? 'itm' : ''}">${delta(r.put?.delta)}</td><td class="hide-m ${pi ? 'itm' : ''}">${r.put ? tokens(r.put.oi) : '—'}</td>
     </tr>`;
   });
-  t.innerHTML = `<thead>
-      <tr><th class="side-h" colspan="4" scope="colgroup">Calls</th><th class="k"></th><th class="side-h" colspan="4" scope="colgroup">Puts</th></tr>
-      <tr><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Perqon OI</th><th scope="col" class="k">Strike</th><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col" class="hide-m">Δ</th><th scope="col" class="hide-m">Perqon OI</th></tr>
-    </thead><tbody>${body}</tbody>`;
+  t.innerHTML = `${chainHead()}<tbody>${body}</tbody>`;
 }
 
 function renderTicket() {
@@ -255,7 +258,6 @@ function render() {
   document.title = `${sym()} options | Perqon`;
   const c = shell.core;
   $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on mainnet yet.</span></div>` : '';
-  document.querySelector('.opt-grid').classList.toggle('is-empty', !!st.expiries && !st.expiries.length);
   renderExpiries();
   renderChain();
   renderTicket();
