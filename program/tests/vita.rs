@@ -717,6 +717,46 @@ fn cash_secured_put_collects_after_window() {
 }
 
 #[test]
+fn a_position_only_settles_against_its_own_market() {
+    // Collect and close are open to anyone holding a consistent set of accounts for *some* market. Without a
+    // position-to-mint check a put on NVDAx could be closed or collected with AAPLx's market accounts, which
+    // decrements AAPLx's open interest and leaves NVDAx's inflated.
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let bob = env.bob.insecure_clone();
+    let (nvda, aapl) = (pk(NVDAX), pk(AAPLX));
+    let oi = |env: &Env, m: &Pubkey| u64_at(&env.data(&market_pda(m)), 96);
+    let expiry = env.now() + 3 * 3_600;
+    let q = env.quote(&alice.pubkey(), 1, 180 * USDC1, 5_000_000, 300_000, expiry);
+    let pos = position_pda(&q.id);
+    ok(env.fill_as(&q, &alice));
+    assert_eq!(oi(&env, &nvda), 5_000_000);
+    let other_market = |env: &Env, mut ix: Instruction| {
+        ix.accounts[2] = AccountMeta::new(market_pda(&aapl), false);
+        ix.accounts[3] = AccountMeta::new_readonly(aapl, false);
+        ix.accounts[10] = AccountMeta::new(env.pool_tok(&aapl), false);
+        ix
+    };
+
+    let mut c = env.quote(&alice.pubkey(), 4, 180 * USDC1, 5_000_000, 100_000, expiry);
+    c.position = pos;
+    let ixs = env.fill_ixs(&c, &env.quoter.insecure_clone());
+    let wrong = vec![ixs[0].clone(), other_market(&env, ixs[1].clone())];
+    expect_code(env.send(&wrong, &alice, &[]), 6013);
+    assert_eq!(env.state(&pos), 0, "still open");
+
+    env.set_time(expiry + 3_601);
+    let ix = other_market(&env, env.finish_ix(&bob.pubkey(), &pos, false));
+    expect_code(env.send(&[ix], &bob, &[]), 6013);
+    assert_eq!(oi(&env, &nvda), 5_000_000);
+    assert_eq!(oi(&env, &aapl), 0);
+
+    let ix = env.finish_ix(&bob.pubkey(), &pos, false);
+    ok(env.send(&[ix], &bob, &[]));
+    assert_eq!(oi(&env, &nvda), 0);
+}
+
+#[test]
 fn bought_put_exercised_by_user() {
     let mut env = Env::ready();
     let bob = env.bob.insecure_clone();

@@ -297,6 +297,7 @@ pub fn close(accounts: &[AccountInfo]) -> Result<(), ProgramError> {
 
     let mut mk = Market::load(market)?;
     check_key(mint, &mk.mint)?;
+    check_key(mint, &pos.mint)?; // the market whose open interest changes is the position's own
     let mut pl = Pool::load(pool)?;
     check_key(pool_usdc, &pl.usdc_vault)?;
     check_key(pool_tok, &mk.pool_vault)?;
@@ -396,6 +397,7 @@ pub fn exercise(accounts: &[AccountInfo]) -> Result<(), ProgramError> {
     require(pos.in_window(&cfg, ts), errors::OUTSIDE_WINDOW)?;
     let mk = Market::load(market)?;
     check_key(mint, &mk.mint)?;
+    check_key(mint, &pos.mint)?;
     let pl = Pool::load(pool)?;
     check_key(pool_usdc, &pl.usdc_vault)?;
     check_key(pool_tok, &mk.pool_vault)?;
@@ -522,6 +524,7 @@ pub fn finish(accounts: &[AccountInfo], settle: bool) -> Result<(), ProgramError
     check_key(pos_usdc, &pos.usdc_vault)?;
     let mut mk = Market::load(market)?;
     check_key(mint, &mk.mint)?;
+    check_key(mint, &pos.mint)?;
     let mut pl = Pool::load(pool)?;
     check_key(pool_usdc, &pl.usdc_vault)?;
     check_key(pool_tok, &mk.pool_vault)?;
