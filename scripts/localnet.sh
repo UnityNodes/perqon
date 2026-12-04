@@ -20,6 +20,8 @@ if [ ! -f $OUT/.owners ] || [ "$(cat $OUT/.owners)" != "$OWNERS" ]; then
   (cd ~/stoptest/vita && rm -rf tests && cp -r "/mnt/d/my projects/hackhathon/vita-solana/program/tests" . &&    VITA_FIXTURES=$F VITA_LOCAL_OUT=$OUT VITA_LOCAL_OWNERS=$OWNERS cargo test --test localnet_fixtures -- --ignored --nocapture 2>&1 | grep -E " -> |test result")
   echo "$OWNERS" > $OUT/.owners
 fi
+# test-validator turns on every feature of its build. SIMD-0500 (no deploys of SBPF v0/v1/v2 programs) is still inactive on mainnet
+# (checked 2026-12-05) and our program is SBPF v0, so it is switched off here: `solana program deploy` then behaves as on mainnet.
 ARGS=""
 for f in $OUT/*.json; do ARGS="$ARGS --account $(basename $f .json) $f"; done
 for m in Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v; do
@@ -29,6 +31,7 @@ pkill -f solana-test-validator || true
 sleep 1
 nohup solana-test-validator --reset --quiet --ledger ~/stoptest/vita-ledger \
   --rpc-port 8899 \
+  --deactivate-feature B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g \
   $ARGS \
   --upgradeable-program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb $F/token2022.so none \
   --upgradeable-program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL $F/ata.so none \

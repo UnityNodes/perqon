@@ -63,7 +63,7 @@ Carried over from Vita, an earlier EVM version of the options desk by the same a
 - The same flows pass on a local validator loaded with those mainnet clones (`scripts/localnet.sh`, `scripts/e2e/localnet-smoke.mjs`).
 - Sign-in for quotes (`QUOTE_AUTH=required`, the production default) is checked against a running desk on that validator (`scripts/e2e/localnet-auth.mjs`, 2026-12-04): no sign-in, another wallet's signature, an expired session and a session reused for another wallet get 401; the wallet's own signature gets a 190-byte firm quote.
 - Phoenix request bodies and the USDC deposit and withdraw instructions are compared with Phoenix's public SDK output and live API replies in `web/test/`.
-- Unit tests: 19 program, 87 server, 56 site. `npm run preflight` in `server/` is a read-only mainnet readiness check; on mainnet it currently reports the program as not deployed.
+- Unit tests: 19 program, 88 server, 56 site. `npm run preflight` in `server/` is a read-only mainnet readiness check; on mainnet it currently reports the program as not deployed.
 - The server and its keeper pass an end-to-end run on that validator (`scripts/e2e/localnet-keeper.mjs`, 2026-12-03; run again on 2026-12-04 with the binary that has the roll and market checks, 120,296 bytes). The run covers:
   - the keeper rolls epoch 0 to 1, and the served price snapshot hashes to the on-chain `prices_hash`;
   - a firm quote from `/api/quote` fills on chain at the quoted premium, and the same quote cannot fill twice;

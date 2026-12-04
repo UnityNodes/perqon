@@ -14,7 +14,7 @@ const ready: Facts = {
   genesisHash: MAINNET_GENESIS, rpcPublic: false,
   program: { hasData: true, upgradeAuthority: A(0) },
   config, pool, markets: SYMBOLS.map((symbol) => ({ symbol, acct: market })),
-  quoter: A(1), operator: A(2), operatorLamports: OPERATOR_MIN_LAMPORTS,
+  sbpfV0DeployOff: false, quoter: A(1), operator: A(2), operatorLamports: OPERATOR_MIN_LAMPORTS,
   corsOrigins: 1, quoteAuth: 'required', jupiterKeyed: true, builderConfigured: true, phoenixGated: false, now: 1_900_000_000,
 };
 const levels = (f: Facts) => evaluate(f).map((c) => c.level);
@@ -72,3 +72,14 @@ test('a cluster other than mainnet-beta is flagged; an unreachable RPC fails', (
   assert.ok(evaluate({ ...ready, genesisHash: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG' }).some((x) => x.level === 'warn' && /not mainnet/.test(x.what)));
   assert.equal(exitCode(evaluate({ ...ready, genesisHash: null })), 1);
 });
+
+test('before the first deploy: SIMD-0500 (no SBPF v0 deploys) active fails, inactive is ok, unknown says nothing',
+  () => {
+    const fresh = { ...ready, program: null, config: null, pool: null, markets: SYMBOLS.map((symbol) => ({ symbol, acct: null })), operatorLamports: 0 } as Facts;
+    const on = evaluate({ ...fresh, sbpfV0DeployOff: true });
+    assert.ok(on.some((x) => x.level === 'fail' && /SBPF v0/.test(x.what) && /--arch v3/.test(x.detail ?? '')));
+    assert.equal(exitCode(on), 1);
+    assert.ok(evaluate({ ...fresh, sbpfV0DeployOff: false }).some((x) => x.level === 'ok' && /SBPF v0/.test(x.what)));
+    assert.ok(!evaluate({ ...fresh, sbpfV0DeployOff: null }).some((x) => /SBPF/.test(x.what)));
+    assert.ok(!evaluate({ ...ready, sbpfV0DeployOff: true }).some((x) => /SBPF/.test(x.what)), 'already deployed: the rule no longer matters');
+  });
