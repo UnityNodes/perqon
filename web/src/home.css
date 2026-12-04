@@ -1103,21 +1103,24 @@ section.sc + section.sc {
 }
 
 /* ---------- headings and cards stand out from the ground ---------- */
-/* a soft violet-to-emerald light behind every heading, the colours of the mark */
+/* heading text itself shimmers: a pale violet-to-emerald gradient slides slowly through the letters */
 html[data-theme='dark'] :is(.h2, .hero h1) {
-  position: relative;
-  isolation: isolate;
   width: fit-content;
+  background: linear-gradient(100deg, #ffffff 0%, #d4c6ff 16%, #8ea2ff 34%, #7fe3c2 50%, #8ea2ff 66%, #d4c6ff 84%, #ffffff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: head-shimmer 9s ease-in-out infinite alternate;
 }
-html[data-theme='dark'] :is(.h2, .hero h1)::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -0.9em -1.6em -0.7em;
-  background: linear-gradient(100deg, rgba(116, 50, 230, 0.75), rgba(77, 98, 232, 0.5) 50%, rgba(12, 148, 108, 0.65));
-  -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.7) 35%, rgba(0, 0, 0, 0.25) 70%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, 0.7) 35%, rgba(0, 0, 0, 0.25) 70%, transparent 100%);
-  pointer-events: none;
+@keyframes head-shimmer {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
 }
 /* cards: a lighter surface, a violet-to-emerald hairline edge and a faint light underneath */
 html[data-theme='dark'] :is(.panel, .built-grid li) {
@@ -1189,5 +1192,80 @@ html[data-theme='dark'] .mk a.panel {
   }
   .facts > div:nth-child(n + 3) {
     border-top: 1px solid var(--line);
+  }
+}
+
+/* Why Perqon: four plain facts as icon tiles, with the real terminal fading in behind the right half */
+.why {
+  min-height: clamp(520px, 78vh, 760px);
+}
+.why-body {
+  position: relative;
+  z-index: 1;
+}
+.why-shot {
+  position: absolute;
+  z-index: 0;
+  right: var(--m);
+  top: 50%;
+  width: min(96%, 1120px);
+  height: auto;
+  transform: translateY(-50%);
+  opacity: 0.7;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 58%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 18%, #000 58%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-composite: intersect;
+}
+.feats {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 280px));
+  gap: 52px 88px;
+  margin-top: 56px;
+}
+.feats .tile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 22px;
+  border-radius: 13px;
+  border: 1px solid rgba(183, 156, 255, 0.28);
+  background: rgba(24, 22, 34, 0.75);
+  color: #cdbcff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 26px -8px rgba(116, 50, 230, 0.6);
+}
+.feats svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.feats h3 {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.feats p {
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+@media (max-width: 900px) {
+  .why-shot {
+    display: none;
+  }
+  .feats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    margin-top: 40px;
   }
 }
