@@ -13,7 +13,8 @@ import { calendarLink } from '../lib/ics.js';
 import { $, $$ } from '../lib/ui.js';
 import { usdc, price, strike as fmtStrike, tokens, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, volPct, MINUS } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas } from '../lib/tx.js';
-import { accountUrl } from '../lib/env.js';
+import { accountUrl, NETWORK } from '../lib/env.js';
+import { onBalances } from '../lib/faucet.js';
 
 mountShell();
 
@@ -81,7 +82,7 @@ function sizeError() {
 
 function block() {
   const c = shell.core;
-  if (c && !c.deployed) return 'Not live on mainnet yet';
+  if (c && !c.deployed) return `Not live on ${NETWORK} yet`;
   if (c?.config?.deskPaused) return 'Desk paused';
   if (!m()) return 'Quotes unavailable';
   if (!m().options) return `No options on ${sym()}`;
@@ -257,7 +258,7 @@ function render() {
   $('#optTitle').textContent = `Options on ${sym()}`;
   document.title = `${sym()} options | Perqon`;
   const c = shell.core;
-  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on mainnet yet.</span></div>` : '';
+  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on ${NETWORK} yet.</span></div>` : '';
   renderExpiries();
   renderChain();
   renderTicket();
@@ -413,6 +414,7 @@ shell.onData(() => {
   render();
 });
 W.onWallet(loadBal);
+onBalances(loadBal);
 loadBal();
 
 setInterval(() => {

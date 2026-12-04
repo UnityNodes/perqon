@@ -20,7 +20,7 @@ import {
   getTransactionDecoder,
   getSignatureFromTransaction,
 } from '@solana/kit';
-import { PROGRAM_ID } from './env.js';
+import { PROGRAM_ID, USDC_MINT } from './env.js';
 import * as rpc from './rpc.js';
 
 /* ------------------------------------------------------------------ constants */
@@ -36,7 +36,8 @@ export const PROGRAMS = {
   computeBudget: 'ComputeBudget111111111111111111111111111111',
   bpfLoader: 'BPFLoaderUpgradeab1e11111111111111111111111',
 };
-export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+// mainnet USDC unless the build sets VITE_USDC_MINT (devnet: the desk faucet's test mint)
+export { USDC_MINT };
 export const USDC_DECIMALS = 6;
 export const XSTOCK_DECIMALS = 8;
 

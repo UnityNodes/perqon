@@ -18,7 +18,8 @@ import { ensureRisk } from '../lib/risk.js';
 import { calendarLink } from '../lib/ics.js';
 import { $, $$, txToast, reducedMotion } from '../lib/ui.js';
 import { usdc, signedUsdc, tokens, multiplier, left, dateET, timeET, now, esc, fromRaw, short } from '../lib/format.js';
-import { accountUrl, txUrl } from '../lib/env.js';
+import { accountUrl, txUrl, NETWORK } from '../lib/env.js';
+import { onBalances } from '../lib/faucet.js';
 
 mountShell();
 
@@ -93,7 +94,7 @@ function summary() {
   add('Options', !st.positions ? null : live.length === 0 ? 0 : mv.length === live.length ? mv.reduce((a, c) => a + Number(c), 0) : null, 'Model value from the desk bot, from your side of each option');
   const v = st.member && shell.core?.pool ? memberView(st.member, shell.core.pool, st.memberEpoch) : null;
   add('Pool', v ? fromRaw(v.valueAtLastRoll + v.pendingDeposit + v.claimable, 6) : st.member === null ? 0 : null, 'Pool shares at the last roll share price, plus pending and claimable USDC');
-  out.push(`<div class="stat" title="Phoenix account values are not added to the total: their response shape is not verified"><div class="k">Perps</div><div class="v meta">See the Perps tab</div></div>`);
+  if (NETWORK !== 'devnet') out.push(`<div class="stat" title="Phoenix account values are not added to the total: their response shape is not verified"><div class="k">Perps</div><div class="v meta">See the Perps tab</div></div>`);
   const known = vals.filter((x) => x != null);
   const total = known.reduce((a, c) => a + c, 0);
   out.push(
@@ -255,7 +256,7 @@ function renderPane() {
 
 function render() {
   const c = shell.core;
-  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on mainnet yet.</span></div>` : '';
+  $('#pageNote').innerHTML = c && !c.deployed ? `<div class="banner"><span>Not live on ${NETWORK} yet.</span></div>` : '';
   summary();
   if (holding()) return;
   renderNeeds();
@@ -367,6 +368,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------------- tabs ---------------- */
 
+if (NETWORK === 'devnet') $('#tab-perps')?.remove(); // Phoenix is mainnet only
 const tabs = $$('[role="tab"]');
 function selectTab(name, focus) {
   st.tab = name;
@@ -396,6 +398,7 @@ tabs.forEach((t, i) => {
 
 shell.onData(render);
 W.onWallet(load);
+onBalances(load);
 load();
 setInterval(() => document.visibilityState === 'visible' && !holding() && load(), 20000);
 setInterval(() => document.visibilityState === 'visible' && render(), 30000);

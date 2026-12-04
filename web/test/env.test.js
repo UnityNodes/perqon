@@ -1,0 +1,86 @@
+// node --test test/
+// Build settings: with no VITE_ variables everything is mainnet; devnet changes the chain, the
+// explorer links, the USDC mint and the default RPC, and nothing else.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as env from '../src/lib/env.js';
+import { resolveEnv, networkOf } from '../src/lib/env.js';
+import * as tx from '../src/lib/tx.js';
+import { shellStart, shellEnd } from '../src/lib/shell-html.js';
+
+const MAINNET_USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const TEST_USDC = 'TestUsdc1111111111111111111111111111111111';
+
+test('no env: every value is the mainnet default', () => {
+  const r = resolveEnv({});
+  assert.equal(r.network, 'mainnet');
+  assert.equal(r.chain, 'solana:mainnet');
+  assert.equal(r.rpcUrl, 'https://api.mainnet-beta.solana.com');
+  assert.equal(r.programId, 'CwufjafBinx28bbJ6L9MzwmKyyXZ96Fky8YafXuSb82M');
+  assert.equal(r.usdcMint, MAINNET_USDC);
+  assert.equal(r.apiUrl, '');
+  assert.equal(r.txUrl('SIG'), 'https://solscan.io/tx/SIG');
+  assert.equal(r.accountUrl('ADDR'), 'https://solscan.io/account/ADDR');
+});
+
+test('the module itself (no import.meta.env under Node) is mainnet, and tx.js reads its USDC from it', () => {
+  assert.equal(env.NETWORK, 'mainnet');
+  assert.equal(env.CHAIN, 'solana:mainnet');
+  assert.equal(env.USDC_MINT, MAINNET_USDC);
+  assert.equal(env.txUrl('SIG'), 'https://solscan.io/tx/SIG');
+  assert.equal(tx.USDC_MINT, env.USDC_MINT);
+});
+
+test('empty strings (an untouched .env copy) still mean mainnet', () => {
+  const r = resolveEnv({ VITE_NETWORK: '', VITE_CHAIN: '', VITE_USDC_MINT: '', VITE_RPC_URL: '', VITE_PROGRAM_ID: '' });
+  assert.equal(r.network, 'mainnet');
+  assert.equal(r.chain, 'solana:mainnet');
+  assert.equal(r.usdcMint, MAINNET_USDC);
+  assert.equal(r.rpcUrl, 'https://api.mainnet-beta.solana.com');
+});
+
+test('devnet: chain, explorer cluster, test USDC and the devnet RPC', () => {
+  const r = resolveEnv({ VITE_NETWORK: 'devnet', VITE_USDC_MINT: TEST_USDC });
+  assert.equal(r.network, 'devnet');
+  assert.equal(r.chain, 'solana:devnet');
+  assert.equal(r.usdcMint, TEST_USDC);
+  assert.equal(r.rpcUrl, 'https://api.devnet.solana.com');
+  assert.equal(r.txUrl('SIG'), 'https://solscan.io/tx/SIG?cluster=devnet');
+  assert.equal(r.accountUrl('ADDR'), 'https://solscan.io/account/ADDR?cluster=devnet');
+});
+
+test('devnet: explicit RPC, chain and program id win over the defaults', () => {
+  const r = resolveEnv({ VITE_NETWORK: 'DevNet', VITE_RPC_URL: 'https://rpc.example/key', VITE_CHAIN: 'solana:devnet', VITE_PROGRAM_ID: 'Prog1111111111111111111111111111111111111111', VITE_API_URL: 'https://desk.example///' });
+  assert.equal(r.network, 'devnet');
+  assert.equal(r.rpcUrl, 'https://rpc.example/key');
+  assert.equal(r.programId, 'Prog1111111111111111111111111111111111111111');
+  assert.equal(r.apiUrl, 'https://desk.example');
+});
+
+test('the devnet chain id alone is enough to know the network; anything else is mainnet', () => {
+  assert.equal(networkOf({ VITE_CHAIN: 'solana:devnet' }), 'devnet');
+  assert.equal(networkOf({ VITE_NETWORK: 'testnet' }), 'mainnet');
+  assert.equal(networkOf({ VITE_CHAIN: 'solana:mainnet' }), 'mainnet');
+  assert.equal(networkOf(), 'mainnet');
+});
+
+test('shell: the devnet label is there on devnet and nowhere on mainnet', () => {
+  const dev = shellStart('earn', { network: 'devnet' });
+  assert.match(dev, /class="pill warn net-tag"[^>]*>Devnet<span class="net-more"> · test tokens<\/span>/);
+  assert.equal(shellStart('earn').includes('net-tag'), false);
+  assert.equal(shellStart('earn', { network: 'mainnet' }).includes('net-tag'), false);
+  assert.equal(shellStart('earn'), shellStart('earn', { network: 'mainnet' }));
+  assert.equal(shellEnd('earn'), shellEnd('earn', { network: 'mainnet' }));
+});
+
+test('shell: Perps is in every menu on mainnet and in none on devnet', () => {
+  const links = (html) => [...html.matchAll(/href="\/perps"/g)].length;
+  assert.equal(links(shellStart('earn')), 1); // the Trade menu
+  assert.equal(links(shellEnd('earn')), 2); // tab bar and the More sheet
+  assert.equal(links(shellStart('earn', { network: 'devnet' })), 0);
+  assert.equal(links(shellEnd('earn', { network: 'devnet' })), 0);
+  // the Trade menu keeps Options as a plain link, and the tab bar keeps its other three tabs
+  assert.match(shellStart('earn', { network: 'devnet' }), /<a class="nav-a" href="\/options">Options<\/a>/);
+  const tabs = shellEnd('earn', { network: 'devnet' }).match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
+  assert.equal([...tabs.matchAll(/<a /g)].length, 3);
+});

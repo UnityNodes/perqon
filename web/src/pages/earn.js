@@ -12,7 +12,8 @@ import { calendarLink } from '../lib/ics.js';
 import { $, $$, rollText } from '../lib/ui.js';
 import { usdc, price, strike as fmtStrike, tokens, pct, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, multNote } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas, PROGRAMS, quoteFee } from '../lib/tx.js';
-import { accountUrl } from '../lib/env.js';
+import { accountUrl, NETWORK } from '../lib/env.js';
+import { claimTestTokens, onBalances } from '../lib/faucet.js';
 
 mountShell();
 
@@ -30,6 +31,8 @@ const st = {
   limits: null,
   marketAcc: null,
   bal: null,
+  faucetBusy: false, // a test-token request is running
+  faucetSaid: null, // { text, err }: what the desk answered to the last request
   firm: null, // { receive, vault }
 };
 
@@ -111,7 +114,7 @@ function dailyLimitError() {
 
 function block() {
   const c = shell.core;
-  if (c && !c.deployed) return 'Not live on mainnet yet';
+  if (c && !c.deployed) return `Not live on ${NETWORK} yet`;
   if (c?.config?.deskPaused) return 'Desk paused';
   if (!m()) return 'Quotes unavailable';
   if (!m().options) return `No options on ${sym()}`;
@@ -139,7 +142,7 @@ function renderNote() {
   const el = $('#pageNote');
   const c = shell.core;
   let html = '';
-  if (c && !c.deployed) html = `<div class="banner"><span>The Perqon program isn't live on mainnet yet. Prices below come from the desk; trading opens when the program is deployed.</span></div>`;
+  if (c && !c.deployed) html = `<div class="banner"><span>The Perqon program isn't live on ${NETWORK} yet. Prices below come from the desk; trading opens when the program is deployed.</span></div>`;
   else if (shell.deskReachable === false && !shell.markets.length) html = '';
   el.innerHTML = html;
 }
@@ -154,19 +157,33 @@ function renderBalance() {
     el.innerHTML = '&nbsp;';
     return;
   }
+  // devnet desks with a faucet: a button where the empty balance is
+  const gift = shell.faucet ? `<button type="button" class="btn btn-secondary btn-sm" data-faucet${st.faucetBusy ? ' disabled' : ''}>${st.faucetBusy ? 'Getting test tokens' : 'Get test tokens'}</button>` : '';
+  const said = st.faucetSaid ? `<span class="${st.faucetSaid.err ? 'field-error' : 'meta'} mult-note" role="status">${esc(st.faucetSaid.text)}</span>` : '';
   if (st.kind === 'call') {
     const raw = st.bal.tokens.get(m()?.mint)?.raw ?? 0n;
     if (raw === 0n) {
       const href = m()?.mint ? `https://jup.ag/swap/USDC-${m().mint}` : 'https://jup.ag';
-      el.innerHTML = `You don't hold ${esc(sym())}. <a class="link" href="${href}" target="_blank" rel="noopener">Buy on Jupiter</a>`;
+      // Jupiter swaps real xStocks; on devnet there is nothing to buy there
+      const how = gift || (NETWORK === 'devnet' ? '' : `<a class="link" href="${href}" target="_blank" rel="noopener">Buy on Jupiter</a>`);
+      el.innerHTML = `You don't hold ${esc(sym())}.${how ? ` ${how}` : ''}${said}`;
     } else {
       const note = multNote(raw, mult(), sym());
-      el.innerHTML = `You hold ${esc(tokens(fromRaw(raw, 8)))} ${esc(sym())}${note ? `<span class="meta mult-note">${esc(note)}</span>` : ''}`;
+      el.innerHTML = `You hold ${esc(tokens(fromRaw(raw, 8)))} ${esc(sym())}${note ? `<span class="meta mult-note">${esc(note)}</span>` : ''}${said}`;
     }
   } else {
-    el.textContent = `You have ${usdc(fromRaw(st.bal.usdc, 6), 'down')} USDC`;
+    el.innerHTML = `You have ${esc(usdc(fromRaw(st.bal.usdc, 6), 'down'))} USDC${gift && st.bal.usdc === 0n ? ` ${gift}` : ''}${said}`;
   }
 }
+
+$('#balance').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-faucet]') || !W.address()) return;
+  claimTestTokens(W.address(), {
+    busy: (on) => { st.faucetBusy = on; if (on) st.faucetSaid = null; renderBalance(); },
+    say: (text, err) => { st.faucetSaid = { text, err }; },
+  });
+});
+onBalances(() => loadBal());
 
 function renderExpiries() {
   const el = $('#expiries');
@@ -495,7 +512,10 @@ shell.onData(() => {
   }
   render();
 });
-W.onWallet(() => loadBal());
+W.onWallet(() => {
+  st.faucetSaid = null;
+  loadBal();
+});
 loadBal();
 render();
 

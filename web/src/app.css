@@ -100,6 +100,13 @@
 .net-pill {
   color: var(--muted);
 }
+/* "Devnet · test tokens": a plain pill that stays on every page of a devnet build. No motion. */
+.net-tag {
+  display: inline-block;
+  flex: none;
+  margin-right: 4px;
+  line-height: 18px;
+}
 .top-wallet {
   display: flex;
   align-items: center;
@@ -308,6 +315,11 @@
     padding: 0 8px;
   }
 }
+@media (max-width: 520px) {
+  .net-more {
+    display: none;
+  }
+}
 @media (max-width: 980px) {
   :root {
     --top: 56px;
@@ -346,7 +358,9 @@
     bottom: 0;
     z-index: 40;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    /* one equal column per tab: 5 normally, 4 on devnet where Perps is left out */
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     height: calc(60px + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
     background: color-mix(in srgb, var(--ground) 80%, transparent);

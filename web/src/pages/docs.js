@@ -8,7 +8,7 @@ import { loadCore } from '../lib/chain.js';
 import { PROGRAMS, USDC_MINT, usdcAta } from '../lib/tx.js';
 import { $, $$, fillWindow } from '../lib/ui.js';
 import { esc, short } from '../lib/format.js';
-import { accountUrl } from '../lib/env.js';
+import { accountUrl, NETWORK } from '../lib/env.js';
 
 mountShell();
 shell.setMetric('', '');
@@ -26,7 +26,7 @@ async function contracts() {
     const vault = c.pool?.usdcVault || (await usdcAta(c.poolAddress));
     const rows = [...fixed, row('Config', link(c.configAddress)), row('Pool', link(c.poolAddress)), row('Pool USDC vault', link(vault))];
     if (c.config) rows.push(row('Quoter key', link(c.config.quoter)), row('Operator key', link(c.config.operator)), row('Admin key', link(c.config.admin)));
-    else rows.push(row('Keys', 'Set when the program is deployed on mainnet'));
+    else rows.push(row('Keys', `Set when the program is deployed on ${NETWORK}`));
     el.innerHTML = rows.join('');
   } catch {
     el.innerHTML = fixed.join('') + row('Program accounts', "Can't reach Solana right now.");

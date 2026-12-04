@@ -44,6 +44,16 @@ const MORE = { id: 'more', label: 'More', items: [
 
 const TABBAR = [['earn', 'Earn'], ['options', 'Options'], ['perps', 'Perps'], ['portfolio', 'Portfolio']];
 
+/** Phoenix perps exist on mainnet only: on devnet the entry is left out of every menu. */
+const offHere = (network, id) => network === 'devnet' && id === 'perps';
+const without = (network, items) => items.filter(([id]) => !offHere(network, id));
+
+/** The permanent label that tells devnet apart from the real thing. Nothing on mainnet. */
+export const netTag = (network) =>
+  network === 'devnet'
+    ? '<span class="pill warn net-tag" title="Solana devnet. These tokens are for testing and have no value.">Devnet<span class="net-more"> · test tokens</span></span>'
+    : '';
+
 const CHEV = '<svg class="chev" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const link = (page, id, label) =>
@@ -51,6 +61,8 @@ const link = (page, id, label) =>
 
 const menu = (page, m) => {
   const on = m.items.some(([id]) => id === page);
+  // a menu left with one entry is just that link
+  if (m.items.length === 1) return `<a class="nav-a" href="/${m.items[0][0]}"${on ? ' aria-current="page"' : ''}>${m.items[0][1]}</a>`;
   return `<div class="nav-grp" data-menu>
         <button class="nav-btn" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="menu-${m.id}"${on ? ' aria-current="page"' : ''}>${m.label}${CHEV}</button>
         <div class="mega" id="menu-${m.id}">
@@ -59,17 +71,19 @@ const menu = (page, m) => {
       </div>`;
 };
 
-export function shellStart(page) {
+/** `network` is 'mainnet' (default) or 'devnet'; vite.config.js passes the build's VITE_NETWORK. */
+export function shellStart(page, { network = 'mainnet' } = {}) {
+  const menus = MENUS.map((m) => ({ ...m, items: without(network, m.items) })).filter((m) => m.items.length);
   return `<a class="skip" href="#main">Skip to content</a>
 <div class="shell" data-page="${page}">
   <header class="topbar">
     <a class="brand" href="/" aria-label="Perqon home">${LOGO}<span>Perqon</span></a>
     <nav class="main-nav" aria-label="App">
-      ${MENUS.map((m) => menu(page, m)).join('\n      ')}
+      ${menus.map((m) => menu(page, m)).join('\n      ')}
       ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}
       ${menu(page, MORE)}
     </nav>
-    <span class="top-sp"></span>
+    <span class="top-sp"></span>${netTag(network)}
     <div class="top-wallet">
       <button id="walletBtn" class="btn btn-secondary btn-sm wallet-btn" type="button">Connect wallet</button>
     </div>
@@ -89,8 +103,10 @@ export function shellStart(page) {
     <div id="banner" class="banner" role="status" hidden></div>`;
 }
 
-export function shellEnd(page) {
-  const more = !TABBAR.some(([id]) => id === page);
+export function shellEnd(page, { network = 'mainnet' } = {}) {
+  const tabs = without(network, TABBAR);
+  const nav = NAV.map((g) => ({ ...g, items: without(network, g.items) })).filter((g) => g.items.length);
+  const more = !tabs.some(([id]) => id === page);
   return `
   </div>
   <footer class="ticker" aria-label="Markets">
@@ -99,12 +115,12 @@ export function shellEnd(page) {
   </footer>
 </div>
 <nav class="tabbar" aria-label="App">
-  ${TABBAR.map(([id, l]) => link(page, id, l)).join('')}
+  ${tabs.map(([id, l]) => link(page, id, l)).join('')}
   <button id="moreBtn" type="button" class="tabbar-more"${more ? ' aria-current="page"' : ''} aria-expanded="false" aria-controls="moreSheet">More</button>
 </nav>
 <div id="moreSheet" class="more-sheet" hidden>
   <div class="more-inner">
-    ${NAV.map((g) => `<div class="side-group"><p class="side-label">${g.group}</p>${g.items.map(([id, l]) => link(page, id, l)).join('')}</div>`).join('')}
+    ${nav.map((g) => `<div class="side-group"><p class="side-label">${g.group}</p>${g.items.map(([id, l]) => link(page, id, l)).join('')}</div>`).join('')}
     <button id="moreClose" type="button" class="btn btn-secondary btn-block">Close</button>
   </div>
 </div>

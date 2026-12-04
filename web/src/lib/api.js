@@ -273,6 +273,17 @@ export function normServerPosition(r) {
   };
 }
 
+/** POST /api/faucet (devnet desks only): { ok, minted: { USDC: 5000, NVDAx: 2, ... }, nextAt }. */
+export function normFaucet(j) {
+  if (j.ok === false) throw new ApiError(j.error || 'The faucet is off right now.', { status: 503 });
+  const minted = {};
+  for (const [k, v] of Object.entries(j.minted && typeof j.minted === 'object' ? j.minted : {})) {
+    const n = num(v);
+    if (n != null) minted[k] = n;
+  }
+  return { minted, nextAt: num(j.nextAt) };
+}
+
 /* ---------- endpoints ---------- */
 
 const enc = encodeURIComponent;
@@ -280,6 +291,8 @@ const enc = encodeURIComponent;
 export const api = {
   health: () => call('/api/health'),
   config: () => call('/api/config'),
+  /** The desk mints test USDC and test xStocks to `wallet`. No signature. Refusals (429, 503) carry the desk's own sentence. */
+  faucet: async (wallet) => normFaucet(await call('/api/faucet', { body: { wallet }, timeout: 30000 })),
   session: async () => normSession(await call('/api/session')),
   markets: async () => arr(await call('/api/markets'), 'markets').map(normMarket),
   /** { epoch, epochEnd, source, expiries: [{ ts, key, label, earlyClose }] } */
@@ -335,6 +348,13 @@ export const api = {
   referralTerms: () => call('/api/referral-terms'),
   bindReferral: ({ wallet, code, nonce, signature }) => call('/api/referral/bind', { body: { wallet, code, nonce, signature } }),
 };
+
+let cfgP = null;
+/** /api/config once per page: { quoteAuth, programId, network, usdcMint, faucet, ... }. */
+export function deskConfig() {
+  if (!cfgP) cfgP = api.config().catch((e) => { cfgP = null; throw e; });
+  return cfgP;
+}
 
 /** Text the wallet signs to bind a referral (server/src/indexer.ts referralMessage). */
 export const referralMessage = (code, wallet, nonce) => `Perqon referral. Invited by ${code}. Wallet ${wallet}. Nonce ${nonce}`;

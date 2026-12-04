@@ -7,7 +7,8 @@ import * as W from './wallet.js';
 import { loadCore } from './chain.js';
 import { $, $$, modal, dropdown, copy, toast } from './ui.js';
 import { price, pct, usdc, short, left, now, esc, timeET, timeKyiv, timeUTC, etTs, fromRaw, setClockOffset } from './format.js';
-import { accountUrl, API_URL, RPC_URL } from './env.js';
+import { accountUrl, API_URL, RPC_URL, NETWORK } from './env.js';
+import { faucetOn, claimTestTokens } from './faucet.js';
 import { flash } from './motion.js';
 import { mountNav } from './nav.js';
 import '../motion.css';
@@ -23,6 +24,7 @@ export const shell = {
   session: null,
   core: null, // { deployed, config, pool, ... } from chain
   deskReachable: null,
+  faucet: false, // the desk hands out test tokens (devnet desks; /api/config.faucet)
   /** cb(market) when the selected market changes (and once markets first load). */
   onMarket(cb) {
     subs.market.add(cb);
@@ -122,9 +124,20 @@ function renderWallet() {
       b,
       (m, close) => {
         m.setAttribute('role', 'menu');
-        m.innerHTML = `<button type="button" role="menuitem" data-a="copy">Copy address</button>
+        m.innerHTML = `${shell.faucet ? '<button type="button" role="menuitem" data-a="faucet">Get test tokens</button>' : ''}<button type="button" role="menuitem" data-a="copy">Copy address</button>
           <a role="menuitem" href="${accountUrl(a)}" target="_blank" rel="noopener">View on Solscan</a>
           <button type="button" role="menuitem" data-a="off">Disconnect</button>`;
+        const gift = m.querySelector('[data-a="faucet"]');
+        if (gift) {
+          gift.onclick = () => {
+            close();
+            let t = null;
+            claimTestTokens(a, {
+              busy: (on) => { if (on) t = toast({ title: 'Getting test tokens' }); },
+              say: (text, err) => t.update(err ? { title: text, kind: 'fail' } : { title: 'Test tokens added', body: text, kind: 'ok' }).autoClose(err ? 8000 : 6000),
+            });
+          };
+        }
         m.querySelector('[data-a="copy"]').onclick = async () => {
           close();
           toast({ title: (await copy(a)) ? 'Address copied' : "Couldn't copy the address", timeout: 2500 });
@@ -315,7 +328,7 @@ function renderSide() {
 
 function bannerState() {
   const c = shell.core, m = shell.market, s = shell.session, t = now();
-  if (W.connected() && W.wrongNetwork()) return { warn: true, text: 'Switch your wallet to Solana mainnet.' };
+  if (W.connected() && W.wrongNetwork()) return { warn: true, text: `Switch your wallet to Solana ${NETWORK}.` };
   if (c?.config?.deskPaused) return { warn: true, text: 'Desk paused by our team. Exercise, close and collect still work.' };
   if (m?.paused) return { warn: true, text: `${m.symbol} transfers are paused by the issuer. New positions are off. Exercise windows extend until transfers resume.` };
   if (m?.blackout) return { text: `${m.symbol} dividend multiplier is changing. Quotes resume${m.blackoutResumesAt ? ` at ${timeUTC(m.blackoutResumesAt)}` : ' shortly'}.` };
@@ -415,6 +428,14 @@ export function mountShell() {
   refreshSession();
   refreshMarkets();
   refreshCore();
+  // test tokens exist on devnet builds only: a mainnet build never asks
+  if (NETWORK === 'devnet') {
+    faucetOn().then((on) => {
+      if (on === shell.faucet) return;
+      shell.faucet = on;
+      emitData();
+    });
+  }
   setInterval(refreshSession, 30000);
   setInterval(refreshMarkets, 15000);
   setInterval(refreshCore, 60000);

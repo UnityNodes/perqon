@@ -10,7 +10,7 @@ import { rpc, getAccounts, b64ToBytes } from '../lib/rpc.js';
 import { PROGRAMS, usdcAta } from '../lib/tx.js';
 import { $ } from '../lib/ui.js';
 import { usdc, usdc4, signedUsdc, tokens, pct, short, dateET, timeET, dateTimeET, ago, now, esc, fromRaw } from '../lib/format.js';
-import { accountUrl, txUrl, API_URL } from '../lib/env.js';
+import { accountUrl, txUrl, API_URL, NETWORK } from '../lib/env.js';
 import { getAddressDecoder } from '@solana/kit';
 import * as W from '../lib/wallet.js';
 import { renderAdmin } from './desk-admin.js';
@@ -53,7 +53,7 @@ function renderProgram() {
   if (st.coreErr && !c) {
     note.innerHTML = `<div class="banner"><span>Can't reach Solana right now.</span></div>`;
   } else if (c && !c.deployed) {
-    note.innerHTML = `<div class="banner"><span>Not live on mainnet yet.</span></div>`;
+    note.innerHTML = `<div class="banner"><span>Not live on ${NETWORK} yet.</span></div>`;
   } else note.innerHTML = '';
   const rows = [row('Program ID', link(PROGRAMS.vita, PROGRAMS.vita))];
   if (!c) {
@@ -263,7 +263,7 @@ function renderReceipts() {
     return;
   }
   if (!st.receipts.length) {
-    el.innerHTML = empty('No full option cycle has finished on mainnet yet.');
+    el.innerHTML = empty(`No full option cycle has finished on ${NETWORK} yet.`);
     return;
   }
   // GET /api/receipts: finished positions with the signature of each step the indexer saw

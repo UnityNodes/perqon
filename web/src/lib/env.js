@@ -1,17 +1,47 @@
 // Build-time configuration. Vite replaces import.meta.env at build time; under plain Node
-// (unit tests) it is undefined, so every value falls back to a default.
-const E = import.meta.env || {};
+// (unit tests, vite.config.js) it is undefined, so every value falls back to a default.
+// With no VITE_ variables set, everything below is Solana mainnet.
 
-/** Origin of the desk server (scheme and host, no path). Paths below start with /api. */
-export const API_URL = String(E.VITE_API_URL || '').replace(/\/+$/, '');
+const MAINNET_USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const SOLSCAN = 'https://solscan.io';
 
-/** Solana mainnet RPC. The public endpoint is rate limited; set VITE_RPC_URL to your own key. */
-export const RPC_URL = E.VITE_RPC_URL || 'https://api.mainnet-beta.solana.com';
+/** 'devnet' when VITE_NETWORK says so (or VITE_CHAIN is the devnet chain), else 'mainnet'. */
+export function networkOf(E = {}) {
+  return String(E.VITE_NETWORK || '').trim().toLowerCase() === 'devnet' || String(E.VITE_CHAIN || '').trim() === 'solana:devnet'
+    ? 'devnet'
+    : 'mainnet';
+}
 
-/** Vita program. Overridable so a local validator deployment can be pointed at. */
-export const PROGRAM_ID = E.VITE_PROGRAM_ID || 'CwufjafBinx28bbJ6L9MzwmKyyXZ96Fky8YafXuSb82M';
+/** Every deployment setting, computed from a Vite env object. Pure: the tests call it with any env. */
+export function resolveEnv(E = {}) {
+  const network = networkOf(E);
+  const devnet = network === 'devnet';
+  const cluster = devnet ? '?cluster=devnet' : '';
+  return {
+    network,
+    /** Origin of the desk server (scheme and host, no path). Paths start with /api. */
+    apiUrl: String(E.VITE_API_URL || '').replace(/\/+$/, ''),
+    /** The public RPC endpoint is rate limited; set VITE_RPC_URL to your own key. */
+    rpcUrl: E.VITE_RPC_URL || (devnet ? 'https://api.devnet.solana.com' : 'https://api.mainnet-beta.solana.com'),
+    /** Vita program. Overridable so a devnet or local validator deployment can be pointed at. */
+    programId: E.VITE_PROGRAM_ID || 'CwufjafBinx28bbJ6L9MzwmKyyXZ96Fky8YafXuSb82M',
+    /** Wallet Standard chain id the wallet must be on and that transactions are signed for. */
+    chain: E.VITE_CHAIN || (devnet ? 'solana:devnet' : 'solana:mainnet'),
+    /** The USDC the pool holds. On devnet this is the test mint the desk's faucet hands out. */
+    usdcMint: E.VITE_USDC_MINT || MAINNET_USDC,
+    txUrl: (sig) => `${SOLSCAN}/tx/${sig}${cluster}`,
+    accountUrl: (addr) => `${SOLSCAN}/account/${addr}${cluster}`,
+  };
+}
 
-export const CHAIN = 'solana:mainnet';
-export const SOLSCAN = 'https://solscan.io';
-export const txUrl = (sig) => `${SOLSCAN}/tx/${sig}`;
-export const accountUrl = (addr) => `${SOLSCAN}/account/${addr}`;
+const R = resolveEnv(import.meta.env || {});
+
+export const NETWORK = R.network;
+export const API_URL = R.apiUrl;
+export const RPC_URL = R.rpcUrl;
+export const PROGRAM_ID = R.programId;
+export const CHAIN = R.chain;
+export const USDC_MINT = R.usdcMint;
+export { SOLSCAN };
+export const txUrl = R.txUrl;
+export const accountUrl = R.accountUrl;

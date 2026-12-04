@@ -12,6 +12,8 @@ import { poolDepositIx, poolRequestWithdrawIx, poolClaimIx, epochRecordFor, crea
 import { ensureRisk } from '../lib/risk.js';
 import { $, $$, txToast, reducedMotion } from '../lib/ui.js';
 import { usdc, usdc4, signedUsdc, tokens, pct, share, dateET, timeET, dateTimeET, now, esc, fromRaw, toRaw } from '../lib/format.js';
+import { NETWORK } from '../lib/env.js';
+import { onBalances } from '../lib/faucet.js';
 
 mountShell();
 shell.setMetric('', '');
@@ -65,7 +67,7 @@ function renderHead() {
   if (st.rpcErr && !st.core) {
     note.innerHTML = `<div class="banner"><span>Can't reach Solana right now.</span></div>`;
   } else if (st.core && !st.core.deployed) {
-    note.innerHTML = `<div class="banner"><span>Not live on mainnet yet.</span></div>`;
+    note.innerHTML = `<div class="banner"><span>Not live on ${NETWORK} yet.</span></div>`;
   } else if (rolling()) {
     note.innerHTML = `<div class="banner"><span>Rolling epoch ${p.epoch}. Deposits and withdrawals open in a few minutes.</span></div>`;
   } else note.innerHTML = '';
@@ -228,7 +230,7 @@ function renderTicket() {
   const amt = toRaw(st.amtText, 6);
   let text, disabled = false;
   if (!W.address()) text = 'Connect wallet';
-  else if (!st.core?.deployed) { text = 'Not live on mainnet yet'; disabled = true; }
+  else if (!st.core?.deployed) { text = `Not live on ${NETWORK} yet`; disabled = true; }
   else if (rolling()) { text = 'Rolling, back in a few minutes'; disabled = true; }
   else if (!amt || amt <= 0n) { text = dep ? 'Enter an amount' : 'Enter shares'; disabled = true; }
   else if (err) { text = dep ? 'Check the amount' : 'Check the shares'; disabled = true; }
@@ -387,5 +389,6 @@ $('#max').addEventListener('click', () => {
 });
 
 W.onWallet(loadMine);
+onBalances(loadMine);
 loadAll();
 setInterval(() => document.visibilityState === 'visible' && loadAll(), 60000);

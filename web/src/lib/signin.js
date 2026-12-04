@@ -2,7 +2,7 @@
 // text once, with no transaction and no fee; the desk then signs quotes for that wallet for 7
 // days. The text must match the server's byte for byte. When the server runs with
 // QUOTE_AUTH=off (/api/config.quoteAuth === 'off') it ignores `auth`, so nothing is signed.
-import { api, sessionMessage } from './api.js';
+import { sessionMessage, deskConfig } from './api.js';
 import * as W from './wallet.js';
 import { modal } from './ui.js';
 import { esc } from './format.js';
@@ -11,14 +11,7 @@ import { PROGRAM_ID } from './env.js';
 
 export const SESSION_S = 7 * 86400;
 
-export { sessionMessage };
-
-let cfgP = null;
-/** /api/config once per page: { quoteAuth: 'required'|'off', programId, ... }. */
-export function deskConfig() {
-  if (!cfgP) cfgP = api.config().catch((e) => { cfgP = null; throw e; });
-  return cfgP;
-}
+export { sessionMessage, deskConfig };
 
 const key = (w) => `vita.quoteAuth.v1.${w}`;
 const nowS = () => Math.floor(Date.now() / 1000);
