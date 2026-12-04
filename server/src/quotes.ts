@@ -355,6 +355,8 @@ export async function closeQuote(req: QuoteReq) {
   const d = twoSided(p.tokenPrice, Number(pos.strikePerToken) / 1e6, (expiry - t) / YEAR, iv.iv, iv.ivBid, isCall, spreadCtx(p));
   const px = userHolds ? d.bid : d.ask;
   const premium = premiumRaw(px, sizeTokens, userHolds ? 'bid' : 'ask');
+  // the program refuses a close quote with premium 0 (trade.rs close), so say so now instead of after the user has signed
+  if (premium <= 0n) throw new QuoteError('The pool has no bid for this option right now. Hold it to expiry or try again later.');
   const fee = userHolds ? feeOf(premium, st.config.feeBps) : 0n;
   const poolPays = userHolds ? premium - fee : 0n;
   if (poolPays > 0n) {

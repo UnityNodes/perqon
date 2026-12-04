@@ -567,7 +567,13 @@ export function startApi(ctx: ApiCtx, port: number) {
       const ip = clientIp(req);
       if (req.method === 'GET') rateLimit(ip, 'get', 600);
       const params: Record<string, string> = {};
-      hit.r.keys.forEach((k, i) => (params[k] = decodeURIComponent(hit.m![i + 1])));
+      hit.r.keys.forEach((k, i) => {
+        try {
+          params[k] = decodeURIComponent(hit.m![i + 1]);
+        } catch {
+          throw new QuoteError('bad percent-encoding in the path');
+        }
+      });
       const out = await hit.r.h({ method: req.method!, path: url.pathname, query: url.searchParams, params, body: await readBody(req), ip, raw: req });
       if (out && (out as RawResult).__raw) {
         const r = out as RawResult;

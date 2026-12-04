@@ -16,29 +16,31 @@ let nextId = 1;
 
 export async function rpc(method, params = [], { timeout = 12000, url = RPC_URL } = {}) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeout);
-  let res;
+  const t = setTimeout(() => ctrl.abort(), timeout); // runs until the body is read: a node that sends headers and stalls must not hang the page
   try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }),
-      signal: ctrl.signal,
-    });
-  } catch (e) {
-    throw new RpcError("Can't reach Solana right now.", { unreachable: true });
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }),
+        signal: ctrl.signal,
+      });
+    } catch (e) {
+      throw new RpcError("Can't reach Solana right now.", { unreachable: true });
+    }
+    if (res.status === 429) throw new RpcError('Solana RPC is rate limiting us. Try again in a moment.', { code: 429, unreachable: true });
+    let j;
+    try {
+      j = await res.json();
+    } catch {
+      throw new RpcError("Can't reach Solana right now.", { unreachable: true });
+    }
+    if (j.error) throw new RpcError(j.error.message || 'RPC error', { code: j.error.code, data: j.error.data });
+    return j.result;
   } finally {
     clearTimeout(t);
   }
-  if (res.status === 429) throw new RpcError('Solana RPC is rate limiting us. Try again in a moment.', { code: 429, unreachable: true });
-  let j;
-  try {
-    j = await res.json();
-  } catch {
-    throw new RpcError("Can't reach Solana right now.", { unreachable: true });
-  }
-  if (j.error) throw new RpcError(j.error.message || 'RPC error', { code: j.error.code, data: j.error.data });
-  return j.result;
 }
 
 const b64ToBytes = (s) => {

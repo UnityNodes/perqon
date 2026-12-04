@@ -326,7 +326,9 @@ async function loadMarket() {
   await loadChain();
 }
 
+let chainSeq = 0; // only the newest request may write the chain: an older, slower answer belongs to another selection
 async function loadChain() {
+  const seq = ++chainSeq;
   const mk = m();
   if (!mk || !st.exp) {
     st.chain = null;
@@ -336,9 +338,12 @@ async function loadChain() {
   }
   const sz = size();
   try {
-    st.chain = await api.chain({ market: mk.symbol, expiry: st.exp, size: sz != null && sz > 0 && !sizeError()?.startsWith('Size goes') ? sz.toFixed(2) : undefined });
+    const c = await api.chain({ market: mk.symbol, expiry: st.exp, size: sz != null && sz > 0 && !sizeError()?.startsWith('Size goes') ? sz.toFixed(2) : undefined });
+    if (seq !== chainSeq) return;
+    st.chain = c;
     st.chainErr = null;
   } catch (e) {
+    if (seq !== chainSeq) return;
     st.chain = null;
     st.chainErr = e.unreachable ? 'Desk quotes are unavailable right now.' : e.message;
   }

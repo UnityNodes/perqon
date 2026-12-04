@@ -247,21 +247,26 @@ test('notePerpTx validates wallet and signature', () => {
 
 /* ---------------- backfill ---------------- */
 const sig = (n: number) => `sig${n}`;
-const listed = (...n: number[]) => n.map((i) => ({ signature: sig(i), slot: i, err: null, blockTime: 1_000 + i }));
 const txOf = (i: number) => ({ slot: i, blockTime: 1_000 + i, meta: { logMessages: [], err: null } });
+/** A node whose history is sig1..sigN: lists newest first and honours `until` the way getSignaturesForAddress does. */
+const node = (n: number, o: { ghost?: number; log?: string[] } = {}) => ({
+  getSignaturesForAddress: async (_a: string, p: { before?: string; until?: string; limit?: number }) => {
+    const all = Array.from({ length: n }, (_, i) => n - i).map((i) => ({ signature: sig(i), slot: i, err: null, blockTime: 1_000 + i }));
+    const stop = p.until ? all.findIndex((x) => x.signature === p.until) : -1;
+    if (p.until && stop < 0) throw new Error(`getSignaturesForAddress: Transaction ${p.until} not found`);
+    const upto = stop < 0 ? all : all.slice(0, stop);
+    const from = p.before ? upto.findIndex((x) => x.signature === p.before) + 1 : 0;
+    return upto.slice(from, from + (p.limit ?? 1000));
+  },
+  getTransaction: async (s: string) => (Number(s.slice(3)) === o.ghost ? null : txOf(Number(s.slice(3)))),
+});
 
-test('backfill: a cursor the node does not know is dropped and the range is read again from the newest signature', async () => {
+test('backfill: a cursor the node does not know is dropped and the history it has is read again', async () => {
   const db = openDb(':memory:');
   setMeta(db, 'last_sig', 'gone');
+  const n = node(2);
   const asked: (string | undefined)[] = [];
-  const ix = new Indexer(db, {
-    getSignaturesForAddress: async (_a, o) => {
-      asked.push(o.until);
-      if (o.until) throw new Error('getSignaturesForAddress: Transaction gone not found');
-      return listed(2, 1); // newest first
-    },
-    getTransaction: async (s) => txOf(Number(s.slice(3))),
-  });
+  const ix = new Indexer(db, { ...n, getSignaturesForAddress: async (a, p) => { asked.push(p.until); return n.getSignaturesForAddress(a, p); } });
   await ix.backfill();
   assert.deepEqual(asked, ['gone', undefined]);
   assert.equal(getMeta(db, 'last_sig'), sig(2));
@@ -280,20 +285,34 @@ test('backfill: other node errors keep the cursor and show up in health', async 
   assert.match(indexerHealth.backfillError, /429/);
 });
 
-test('backfill: a listed transaction the node never returns holds the cursor for a few rounds, then is given up on', async () => {
+test('backfill: a listed transaction the node never returns holds the cursor just before it for a few rounds, then is given up on', async () => {
   const db = openDb(':memory:');
   const fetched: string[] = [];
-  const ix = new Indexer(db, {
-    getSignaturesForAddress: async () => listed(3, 2),
-    getTransaction: async (s) => { fetched.push(s); return s === sig(3) ? null : txOf(2); },
-  });
+  const n = node(3, { ghost: 3 });
+  const ix = new Indexer(db, { ...n, getTransaction: async (s) => { fetched.push(s); return n.getTransaction(s); } });
   for (let round = 1; round < BACKFILL_TX_TRIES; round++) {
     await ix.backfill();
-    assert.equal(getMeta(db, 'last_sig'), null, `round ${round}: cursor stays behind the missing transaction`);
+    assert.equal(getMeta(db, 'last_sig'), sig(2), `round ${round}: everything before the missing one is done, the missing one is asked again`);
     assert.match(indexerHealth.backfillError, /1 transaction/);
   }
   await ix.backfill();
   assert.equal(getMeta(db, 'last_sig'), sig(3));
   assert.equal(indexerHealth.backfillError, '');
-  assert.equal(fetched.filter((s) => s === sig(2)).length, 1, 'the transaction that was returned is not fetched again');
+  for (const ok of [1, 2]) assert.equal(fetched.filter((s) => s === sig(ok)).length, 1, `sig${ok} is fetched once`);
+});
+
+test('backfill: a gap longer than one round is worked off oldest first over several rounds, none of it skipped', async () => {
+  const db = openDb(':memory:');
+  const fetched: string[] = [];
+  const n = node(5);
+  const ix = new Indexer(db, { ...n, getTransaction: async (s) => { fetched.push(s); return n.getTransaction(s); } }, 2);
+  await ix.backfill();
+  assert.equal(getMeta(db, 'last_sig'), sig(2));
+  assert.match(indexerHealth.backfillError, /catching up/);
+  await ix.backfill();
+  assert.equal(getMeta(db, 'last_sig'), sig(4));
+  await ix.backfill();
+  assert.equal(getMeta(db, 'last_sig'), sig(5));
+  assert.equal(indexerHealth.backfillError, '');
+  assert.deepEqual(fetched, [1, 2, 3, 4, 5].map(sig));
 });
