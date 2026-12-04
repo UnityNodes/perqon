@@ -198,7 +198,8 @@ function renderRisk() {
     const inv = st.inventory.get(mk.poolVault);
     const s = shell.marketByMint(mk.mint)?.symbol || `${mk.mint.slice(0, 4)}…`;
     if (inv == null) continue;
-    rows.push(meter(`${s} calls written`, Number(mk.writtenCallsRaw) / 1e8, Number(inv) / 1e8, s, tokens));
+    // tokens behind written calls already sit in the positions' vaults, so what the pool can still write is `inv`: capacity is both
+    rows.push(meter(`${s} calls written`, Number(mk.writtenCallsRaw) / 1e8, (Number(inv) + Number(mk.writtenCallsRaw)) / 1e8, s, tokens));
   }
   el.innerHTML = rows.join('');
 }
