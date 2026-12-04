@@ -216,6 +216,8 @@ pub fn set_market(accounts: &[AccountInfo], args: &[u8]) -> Result<(), ProgramEr
         mk
     } else {
         let info = crate::token22::mint_info(mint, ts)?;
+        // Sizes, strikes, NAV and payouts count 10^8 raw units per token (TOKEN_UNIT); another scale would misprice every trade.
+        require(info.decimals == 8, errors::BAD_ACCOUNT)?;
         require(cfg.market_count < MAX_MARKETS, errors::CAP_REACHED)?;
         let (key, bump) = find_program_address(&[MARKET_SEED, mint.key()], &ID);
         check_key(market, &key)?;

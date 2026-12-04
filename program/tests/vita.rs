@@ -1103,6 +1103,21 @@ fn a_roll_cannot_hand_out_more_usdc_than_the_vault_holds() {
 }
 
 #[test]
+fn a_market_needs_an_eight_decimal_mint() {
+    // Sizes, strikes, NAV and payouts all count 10^8 raw units per token. A mint with other decimals would misprice
+    // every trade on that market, so the admin cannot list one.
+    let mut env = Env::ready();
+    let admin = env.admin.insecure_clone();
+    let mut acc = env.svm.get_account(&env.nvdax).unwrap();
+    acc.data[44] = 6;
+    let odd = Pubkey::new_unique();
+    env.svm.set_account(odd, acc).unwrap();
+    let ix = env.set_market_ix(&odd, true, TOK / 100, TOK / 10);
+    expect_code(env.send(&[ix], &admin, &[]), 6013);
+    assert!(!env.exists(&market_pda(&odd)), "no market account was created");
+}
+
+#[test]
 fn loss_hits_junior_first() {
     let mut env = Env::ready();
     let bob = env.bob.insecure_clone();
