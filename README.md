@@ -1,12 +1,13 @@
-# Vita on Solana
+# Perqon: options on xStocks and stock perps, on Solana
 
-Options on tokenized stocks (xStocks) where a USDC pool takes the other side of every option, plus stock perps through Phoenix and spot through Jupiter.
+The repository is still called `vita-solana` and the program and code identifiers still say Vita; the product is Perqon.
+
+Options on tokenized stocks (xStocks) where a USDC pool takes the other side of every option, plus stock perps through Phoenix.
 
 - **Earn:** sell a covered call on NVDAx you hold, or a cash-secured put with USDC. The pool buys it and pays the premium now.
 - **Options:** buy a call or a put from the pool.
 - **Pool:** deposit USDC into the senior tranche. The team's junior tranche takes losses first. Deposits and withdrawals move weekly, at the roll, when no option is open.
-- **Perps:** Phoenix stock perps with take-profit and stop-loss, routed with the Vita builder code (5 bps).
-- **Spot:** xStocks through Jupiter.
+- **Perps:** Phoenix stock perps with take-profit and stop-loss, routed through a Flight builder code (5 bps; the code is not registered yet, so orders from this desk are off until it is). Phoenix itself is invite-only for new accounts at the moment.
 
 ## How an option works on-chain
 1. The desk bot prices the option (Black-Scholes on the total-return price: share price × the token's UI multiplier) and signs a quote with ed25519. A quote lives 45 seconds and names one wallet.
@@ -25,7 +26,15 @@ Token-2022 handling for xStocks (layout checked on the mainnet NVDAx mint):
 - **Real stocks to deliver:** xStocks are Token-2022 tokens with live issuer controls. The program reads them directly instead of mirroring prices.
 - **Native venues:**
   - Phoenix stock perps with on-chain builder fees (Flight);
-  - Jupiter routing for spot and prices.
+  - Jupiter prices for the xStock share price and its UI multiplier.
+
+## What is new in this hackathon, and what is not
+This repository's first commit is from 2026-12-03, after the Solana Foundation Perps and Prediction Markets hackathon opened (2026-12-01). Everything here was written during it: the Solana program, the Ed25519 quote introspection, the tranched pool, the keeper, the indexer, the Phoenix and Jupiter integrations, the site and the tests.
+
+Carried over from Vita, an earlier EVM version of the options desk by the same author (Base Sepolia, not part of this submission):
+- the Black-Scholes pricing module and the US market calendar (`server/src/pricing.ts`, `server/src/calendar.ts`; the pricing file is copied unchanged);
+- the implied-volatility floors for NVDA, AAPL, TSLA, MSFT and AMZN;
+- the product idea and the visual language of the site.
 
 ## Repository
 | Path | What |
@@ -49,6 +58,9 @@ Token-2022 handling for xStocks (layout checked on the mainnet NVDAx mint):
   - admin paths.
 - A mutation check (`scripts/mutate.sh`) breaks six rules one at a time. The tests catch each one.
 - The same flows pass on a local validator loaded with those mainnet clones (`scripts/localnet.sh`, `scripts/e2e/localnet-smoke.mjs`).
+- Sign-in for quotes (`QUOTE_AUTH=required`, the production default) is checked against a running desk on that validator (`scripts/e2e/localnet-auth.mjs`, 2026-12-04): no sign-in, another wallet's signature, an expired session and a session reused for another wallet get 401; the wallet's own signature gets a 190-byte firm quote.
+- Phoenix request bodies and the USDC deposit and withdraw instructions are compared with Phoenix's public SDK output and live API replies in `web/test/`.
+- Unit tests: 16 program, 85 server, 56 site. `npm run preflight` in `server/` is a read-only mainnet readiness check; on mainnet it currently reports the program as not deployed.
 - The server and its keeper pass an end-to-end run on that validator (`scripts/e2e/localnet-keeper.mjs`, 2026-12-03). The run covers:
   - the keeper rolls epoch 0 to 1, and the served price snapshot hashes to the on-chain `prices_hash`;
   - a firm quote from `/api/quote` fills on chain at the quoted premium, and the same quote cannot fill twice;
@@ -59,7 +71,7 @@ Token-2022 handling for xStocks (layout checked on the mainnet NVDAx mint):
 **Not verified yet:**
 - the mainnet deployment;
 - wallet behaviour with the fill transaction size;
-- Phoenix builder registration;
+- Phoenix builder registration, and a funded Phoenix account registration, deposit or order (new accounts need an invite);
 - public RPC limits.
 
 The program is a hackathon build and is not audited. Pool limits are small for that reason (see `docs/03_ПУЛ.md`).
