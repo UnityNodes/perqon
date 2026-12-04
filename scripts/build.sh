@@ -12,7 +12,8 @@ cp -r "$SRC/src" "$SRC/tests" "$SRC/Cargo.toml" "$DST/"
 [ -f "$DST/Cargo.lock" ] || cp ~/stoptest/rise-public/programs/example-program/Cargo.lock "$DST/Cargo.lock"
 cp ~/stoptest/keys/vita-keypair.json "$DST/target/deploy/vita-keypair.json"
 cd "$DST"
-cargo-build-sbf > /tmp/vita_build.log 2>&1 || true
+# SBPF v3: devnet already refuses v0/v1/v2 deployments (SIMD-0500 active there) and mainnet will follow; v3 is active on both.
+cargo-build-sbf --arch v3 > /tmp/vita_build.log 2>&1 || true
 grep -nE "^(error|warning)|Stack offset|Finished" /tmp/vita_build.log | head -60
 grep -nE "^error" -A14 /tmp/vita_build.log | head -160
 ls -la target/deploy

@@ -13,7 +13,7 @@ s=open(p).read()
 assert a in s, "pattern not found: "+a
 open(p,'w').write(s.replace(a,b,1))
 PY
-  (cd $M && cargo-build-sbf >/tmp/mut.log 2>&1) || { echo "BUILD FAIL $4"; return; }
+  (cd $M && cargo-build-sbf --arch v3 >/tmp/mut.log 2>&1) || { echo "BUILD FAIL $4"; return; }
   cd ~/stoptest/vita
   VITA_FIXTURES=~/stoptest/vita-fixtures VITA_SO=$M/target/deploy/vita.so cargo test --tests -- --test-threads=1 2>&1 | grep -E "^test .*FAILED|test result" | sed "s/^/[$4] /"
 }
