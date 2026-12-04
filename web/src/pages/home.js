@@ -564,7 +564,6 @@ function renderMarkets() {
     $('#mk').innerHTML = '';
     return;
   }
-  $('#mkT').textContent = `${ms.length} xStocks on the desk`;
   $('#mk').innerHTML = ms
     .map((m) => {
       const tags = [m.opt.listed && m.opt.enabledOnChain ? 'Options' : null, m.perps ? 'Perps' : null].filter(Boolean);

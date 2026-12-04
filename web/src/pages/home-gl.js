@@ -15,7 +15,7 @@ try {
 
 if (CB && renderer && renderer.getContext()) {
   const mobile = matchMedia('(max-width:900px)').matches;
-  const N = mobile ? 8000 : 18000;
+  const N = mobile ? 8000 : 28000;
   const LOGOCOL = new Float32Array(N * 3).fill(0.6);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
   renderer.setClearColor(0x000000, 0);
@@ -235,7 +235,7 @@ if (CB && renderer && renderer.getContext()) {
   function place(s) {
     const narrow = innerWidth < 900, k = s.k;
     const end = k === 6 || k === 7, low = narrow && k === 0; // on a phone the hero picture sits under the headline
-    const fit = (end ? 0.6 : low ? 0.72 : 1) * Math.min(1.15, (narrow ? halfW * 0.92 : halfW * 0.44) / EXT[k], halfH / 1.85);
+    const fit = (end ? 0.6 : low ? 0.72 : k === 0 ? 1.22 : 1) * Math.min(1.15, (narrow ? halfW * 0.92 : halfW * 0.44) / EXT[k], halfH / 1.85);
     return { x: narrow ? 0 : s.side * halfW * 0.48, y: end ? halfH * 0.42 : low ? -halfH * 0.56 : 0, s: fit, sp: SH[k].sp || 0.03, al: k === 7 ? 0 : 1 };
   }
   let ry = 0, rx = 0, last = 0, pulse = 0, born = 0, mouseOn = 0, agit = 0, lastY = scrollY;
