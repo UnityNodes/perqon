@@ -8,8 +8,8 @@ export const OPERATOR_MIN_LAMPORTS = 50_000_000;
 export type Facts = {
   genesisHash: string | null;
   rpcPublic: boolean;
-  /** SIMD-0500 (deploying SBPF v0/v1/v2 programs is refused) is active on this cluster; null = could not be read. */
-  sbpfV0DeployOff: boolean | null;
+  /** SBPF v3 programs can be deployed on this cluster (our binary is built with `--arch v3`); null = could not be read. */
+  sbpfV3Enabled: boolean | null;
   /** null = the program id has no program-data account (not deployed). */
   program: { upgradeAuthority: string | null; hasData: boolean } | null;
   config: ConfigAcct | null;
@@ -42,9 +42,9 @@ export function evaluate(f: Facts): Check[] {
   if (f.rpcPublic) add('todo', 'private RPC', 'SOLANA_RPC_URL is not set: the public endpoint refuses logsSubscribe and rate-limits the keeper');
 
   if (!f.program || !f.program.hasData) {
-    // Our binary is SBPF v0 (cargo-build-sbf's default). Once SIMD-0500 is active the loader refuses it.
-    if (f.sbpfV0DeployOff === true) add('fail', 'SBPF v0 programs can no longer be deployed', 'SIMD-0500 is active: rebuild with `cargo-build-sbf --arch v3`, rerun all tests and the e2e, then deploy');
-    else if (f.sbpfV0DeployOff === false) add('ok', 'SBPF v0 deploy allowed', 'SIMD-0500 is not active on this cluster');
+    // Our binary is SBPF v3 (scripts/build.sh: `cargo-build-sbf --arch v3`). A cluster without the v3 feature refuses it.
+    if (f.sbpfV3Enabled === false) add('fail', 'SBPF v3 programs cannot be deployed on this cluster', 'the v3 feature is not active here: this binary would be refused by the loader');
+    else if (f.sbpfV3Enabled === true) add('ok', 'SBPF v3 deploy allowed', 'the binary from scripts/build.sh is SBPF v3');
     add('todo', 'program deployed', 'docs/05_ДЕПЛОЙ.md §2: solana program deploy, then hand the upgrade authority to the admin wallet');
   } else {
     add('ok', 'program deployed');

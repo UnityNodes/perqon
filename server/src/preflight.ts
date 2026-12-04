@@ -30,8 +30,8 @@ function upgradeAuthorityOf(d: Uint8Array): string | null {
   return d[12] === 1 ? b58encode(d.slice(13, 45)) : null;
 }
 
-/** Feature account of SIMD-0500 ("disable deployment of SBPF v0, v1 and v2 programs"): data is Option<u64>, byte 0 = 1 once active. */
-const SIMD_0500 = 'B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g';
+/** Feature account that enables SBPF v3 programs (our binary is built with `--arch v3`): data is Option<u64>, byte 0 = 1 once active. */
+const SBPF_V3_FEATURE = '5cC3foj77CWun58pC51ebHFUWavHWKarWyR5UUik7dnC';
 
 async function phoenixGated(): Promise<boolean | null> {
   try {
@@ -50,7 +50,7 @@ async function gather(): Promise<Facts> {
   const optionMarkets = MARKETS.filter((m) => m.options);
   const [cfgAddr, poolAddr, pdAddr] = await Promise.all([findConfig(), findPool(), findProgramData()]);
   const mktAddrs = await Promise.all(optionMarkets.map((m) => findMarketPda(m.mint)));
-  const addrs = [cfgAddr, poolAddr, pdAddr, SIMD_0500, ...mktAddrs];
+  const addrs = [cfgAddr, poolAddr, pdAddr, SBPF_V3_FEATURE, ...mktAddrs];
   const got = genesisHash ? await getMultipleAccounts(addrs) : { slot: 0, values: addrs.map(() => null) };
   const [cfgAcc, poolAcc, pdAcc, featAcc, ...mktAccs] = got.values;
   if (cfgAcc && cfgAcc.owner !== PROGRAM_ID) throw new Error(`the config PDA is owned by ${cfgAcc.owner}, not by the program ${PROGRAM_ID}`);
@@ -62,7 +62,7 @@ async function gather(): Promise<Facts> {
   return {
     genesisHash,
     rpcPublic: RPC_IS_PUBLIC,
-    sbpfV0DeployOff: genesisHash ? !!featAcc && featAcc.data.length > 0 && featAcc.data[0] === 1 : null,
+    sbpfV3Enabled: genesisHash ? !!featAcc && featAcc.data.length > 0 && featAcc.data[0] === 1 : null,
     program: pdAcc ? { hasData: true, upgradeAuthority: upgradeAuthorityOf(pdAcc.data) } : null,
     config: cfgAcc ? decodeConfig(cfgAcc.data) : null,
     pool: poolAcc ? decodePool(poolAcc.data) : null,

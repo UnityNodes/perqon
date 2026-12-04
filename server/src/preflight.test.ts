@@ -14,7 +14,7 @@ const ready: Facts = {
   genesisHash: MAINNET_GENESIS, rpcPublic: false,
   program: { hasData: true, upgradeAuthority: A(0) },
   config, pool, markets: SYMBOLS.map((symbol) => ({ symbol, acct: market })),
-  sbpfV0DeployOff: false, quoter: A(1), operator: A(2), operatorLamports: OPERATOR_MIN_LAMPORTS,
+  sbpfV3Enabled: true, quoter: A(1), operator: A(2), operatorLamports: OPERATOR_MIN_LAMPORTS,
   corsOrigins: 1, quoteAuth: 'required', jupiterKeyed: true, builderConfigured: true, phoenixGated: false, now: 1_900_000_000,
 };
 const levels = (f: Facts) => evaluate(f).map((c) => c.level);
@@ -73,13 +73,13 @@ test('a cluster other than mainnet-beta is flagged; an unreachable RPC fails', (
   assert.equal(exitCode(evaluate({ ...ready, genesisHash: null })), 1);
 });
 
-test('before the first deploy: SIMD-0500 (no SBPF v0 deploys) active fails, inactive is ok, unknown says nothing',
+test('before the first deploy: a cluster without the SBPF v3 feature fails, one with it is ok, unknown says nothing',
   () => {
     const fresh = { ...ready, program: null, config: null, pool: null, markets: SYMBOLS.map((symbol) => ({ symbol, acct: null })), operatorLamports: 0 } as Facts;
-    const on = evaluate({ ...fresh, sbpfV0DeployOff: true });
-    assert.ok(on.some((x) => x.level === 'fail' && /SBPF v0/.test(x.what) && /--arch v3/.test(x.detail ?? '')));
-    assert.equal(exitCode(on), 1);
-    assert.ok(evaluate({ ...fresh, sbpfV0DeployOff: false }).some((x) => x.level === 'ok' && /SBPF v0/.test(x.what)));
-    assert.ok(!evaluate({ ...fresh, sbpfV0DeployOff: null }).some((x) => /SBPF/.test(x.what)));
-    assert.ok(!evaluate({ ...ready, sbpfV0DeployOff: true }).some((x) => /SBPF/.test(x.what)), 'already deployed: the rule no longer matters');
+    const off = evaluate({ ...fresh, sbpfV3Enabled: false });
+    assert.ok(off.some((x) => x.level === 'fail' && /SBPF v3/.test(x.what)));
+    assert.equal(exitCode(off), 1);
+    assert.ok(evaluate({ ...fresh, sbpfV3Enabled: true }).some((x) => x.level === 'ok' && /SBPF v3/.test(x.what)));
+    assert.ok(!evaluate({ ...fresh, sbpfV3Enabled: null }).some((x) => /SBPF/.test(x.what)));
+    assert.ok(!evaluate({ ...ready, sbpfV3Enabled: false }).some((x) => /SBPF/.test(x.what)), 'already deployed: the rule no longer matters');
   });

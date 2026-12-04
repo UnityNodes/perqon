@@ -17,14 +17,22 @@ export const TOKEN = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
 export const ATA = new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
 export const IXS = new PublicKey('Sysvar1nstructions1111111111111111111111111');
 export const LOADER = new PublicKey('BPFLoaderUpgradeab1e11111111111111111111111');
-export const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
-export const MINTS = ['Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh', 'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp', 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W'].map((s) => new PublicKey(s));
+// Devnet has no USDC or xStocks: TOKENS_FILE (written by devnet-tokens.mjs, same file the desk reads) swaps in test mints.
+export const TOKENS = process.env.TOKENS_FILE ? JSON.parse(fs.readFileSync(process.env.TOKENS_FILE, 'utf8')) : null;
+export const USDC = new PublicKey(TOKENS?.usdc ?? 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+export const SYMBOLS = ['NVDAx', 'AAPLx', 'TSLAx', 'SPYx', 'QQQx'];
+export const MINTS = (TOKENS
+  ? SYMBOLS.map((s) => TOKENS.markets[s])
+  : ['Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh', 'XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp', 'XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W']
+).map((s) => new PublicKey(s));
 export const NVDAX = MINTS[0];
 export const U = 1_000_000n;
 export const TOK = 100_000_000n;
 
 export const kp = (n) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(`${KEYS}/${n}.json`, 'utf8'))));
 export const admin = kp('admin'), quoter = kp('quoter'), operator = kp('operator'), alice = kp('alice'), bob = kp('bob');
+/** Only devnet has this key: it is the mint authority of the test mints and pays the faucet's account rent. */
+export const faucet = fs.existsSync(`${KEYS}/faucet.json`) ? kp('faucet') : null;
 
 export const pda = (...seeds) => PublicKey.findProgramAddressSync(seeds, PROGRAM)[0];
 export const configPda = pda(Buffer.from('config'));
