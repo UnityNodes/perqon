@@ -44,6 +44,8 @@ export const PRIORITY_FEE_MICROLAMPORTS = num(env.PRIORITY_FEE_MICROLAMPORTS, 0)
 export const KEEPER_DISABLED = env.KEEPER_DISABLED === '1';
 export const INDEXER_DISABLED = env.INDEXER_DISABLED === '1';
 export const INDEXER_BACKFILL_MAX = num(env.INDEXER_BACKFILL_MAX, 5000);
+/** How often the pool state is re-read (one getMultipleAccounts call). Quotes need a state younger than 30 s, so at most 15 s. */
+export const CHAIN_REFRESH_S = Math.min(15, Math.max(2, num(env.CHAIN_REFRESH_S, 5)));
 
 /* ---------------- desk constants (from Vita config.ts and docs/03_ПУЛ.md §11) ---------------- */
 export const TOKEN_DECIMALS = 8;

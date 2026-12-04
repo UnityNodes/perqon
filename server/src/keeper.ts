@@ -15,7 +15,7 @@ import {
   decodePosition, decodeMarket, positionAccounts, exerciseIx, settleOrCollectIx, notePauseIx, poolRollIx, ACCOUNT_SIZES, f64FromBits,
   type PositionAcct, type MarketAcct,
 } from './program.ts';
-import { chainState, refreshChain } from './risk.ts';
+import { chainState, refreshChain, positionsToServe } from './risk.ts';
 import { mintState, usdPriceAt, jupPrice, pollMints } from './prices.ts';
 import { effectiveMultiplier, parseMint } from './mint.ts';
 import { fetchJupiterPrices } from './jupiter.ts';
@@ -100,7 +100,9 @@ export class Keeper {
     const t = nowS();
     const windowS = Number(st.config.exerciseWindowS), graceS = Number(st.config.pauseGraceS);
     // open (state 0) and exercised (state 1) positions, filtered on chain by the state byte at offset 5
-    const [open, exercised] = await Promise.all([0, 1].map((s) => getProgramAccounts(PROGRAM_ID, { dataSize: ACCOUNT_SIZES.position, memcmp: [{ offset: 5, bytes: new Uint8Array([s]) }] })));
+    const [open, exercised] = positionsToServe(st)
+      ? await Promise.all([0, 1].map((s) => getProgramAccounts(PROGRAM_ID, { dataSize: ACCOUNT_SIZES.position, memcmp: [{ offset: 5, bytes: new Uint8Array([s]) }] })))
+      : [[], []]; // the pool counts no Open or Exercised position: nothing to do, and no RPC credits spent
     keeperHealth.manual = [];
 
     for (const { pubkey, data } of open) {

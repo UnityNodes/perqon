@@ -1,6 +1,6 @@
-// Pool state read from chain (Config, Pool, Markets, vault balances) every 5 s, the 45 s quote reservations,
-// and the limits a new quote must fit in (docs/03_ПУЛ.md §11, program/INTERFACE.md "Rules").
-import { MARKETS, PROGRAM_ID } from './config.ts';
+// Pool state read from chain (Config, Pool, Markets, vault balances) every CHAIN_REFRESH_S seconds (5 by default), the 45 s
+// quote reservations, and the limits a new quote must fit in (docs/03_ПУЛ.md §11, program/INTERFACE.md "Rules").
+import { MARKETS, PROGRAM_ID, CHAIN_REFRESH_S } from './config.ts';
 import { getMultipleAccounts, tokenAmount } from './rpc.ts';
 import {
   findConfig, findPool, findMarket, usdcAta, xstockAta, decodeConfig, decodePool, decodeMarket,
@@ -71,12 +71,19 @@ export function chainState(maxAgeS = 60): ChainState | null {
   return Math.floor(Date.now() / 1000) - state.at <= maxAgeS ? state : null;
 }
 
+/**
+ * `pool.open_positions` counts every position that is Open or Exercised (a fill adds one; close, settle and collect remove one;
+ * the roll itself requires it to be 0). With 0 the keeper has no position to exercise, settle, collect or note, so it can skip
+ * its two getProgramAccounts calls (10 credits each on Helius) for that minute.
+ */
+export const positionsToServe = (st: ChainState): boolean => st.pool.openPositions > 0;
+
 let started = false;
 export async function startChain() {
   if (started) return;
   started = true;
   await refreshChain();
-  setInterval(refreshChain, 5_000).unref();
+  setInterval(refreshChain, CHAIN_REFRESH_S * 1000).unref();
 }
 
 /* ---------------- reservations ---------------- */

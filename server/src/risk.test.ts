@@ -1,7 +1,7 @@
 // Pool limits, reservations and quote helpers on hand-built chain states. No network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { poolLimits, limitBreach, reserve, markUsed, holdingReservations, liveReservations, dropReservation, type ChainState, type Reservation } from './risk.ts';
+import { poolLimits, limitBreach, reserve, markUsed, holdingReservations, liveReservations, dropReservation, positionsToServe, type ChainState, type Reservation } from './risk.ts';
 import { strikeList, strikeStep, parseSize, strikePerTokenOf } from './quotes.ts';
 import { strikeUsdcOf } from './program.ts';
 
@@ -83,4 +83,11 @@ test('strike per token includes the multiplier; strike_usdc floors', () => {
   const spt = strikePerTokenOf(165, 1.0028200945446666);
   assert.equal(spt, 165_465_316n);
   assert.equal(strikeUsdcOf(spt, 5_000_000n), 8_273_265n);
+});
+
+test('positionsToServe: the keeper scans positions only while the pool counts some (Open + Exercised)', () => {
+  const st = (openPositions: number) => ({ ...state(), pool: { ...state().pool, openPositions } }) as ChainState;
+  assert.equal(positionsToServe(st(0)), false, 'nothing open: the two getProgramAccounts calls can wait');
+  assert.equal(positionsToServe(st(1)), true);
+  assert.equal(positionsToServe(st(40)), true);
 });
