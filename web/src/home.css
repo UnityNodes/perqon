@@ -1195,35 +1195,30 @@ html[data-theme='dark'] .mk a.panel {
   }
 }
 
-/* Why Perqon: four plain facts as icon tiles, with the real terminal fading in behind the right half */
+/* Why Perqon: four plain facts as icon tiles in four equal columns */
 .why {
-  min-height: clamp(520px, 78vh, 760px);
+  min-height: 0;
 }
 .why-body {
-  position: relative;
-  z-index: 1;
-}
-.why-shot {
-  position: absolute;
-  z-index: 0;
-  right: var(--m);
-  top: 50%;
-  width: min(96%, 1120px);
-  height: auto;
-  transform: translateY(-50%);
-  opacity: 0.7;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 58%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 18%, #000 58%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
-  mask-composite: intersect;
+  width: 100%;
 }
 .feats {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 280px));
-  gap: 52px 88px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 56px;
+}
+.feats li {
+  padding: 4px 32px;
+}
+.feats li:first-child {
+  padding-left: 0;
+}
+.feats li:last-child {
+  padding-right: 0;
+}
+.feats li + li {
+  border-left: 1px solid var(--line);
 }
 .feats .tile {
   display: grid;
@@ -1259,14 +1254,29 @@ html[data-theme='dark'] .mk a.panel {
   line-height: 1.5;
   color: var(--soft);
 }
-@media (max-width: 900px) {
-  .why-shot {
-    display: none;
+@media (max-width: 960px) {
+  .feats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 44px 0;
   }
+  .feats li:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .feats li:nth-child(even) {
+    padding-right: 0;
+  }
+}
+@media (max-width: 560px) {
   .feats {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
     margin-top: 40px;
+  }
+  .feats li,
+  .feats li:nth-child(even) {
+    padding: 0;
+    border-left: 0;
   }
 }
 
