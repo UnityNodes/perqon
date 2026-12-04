@@ -289,7 +289,7 @@ Data = 1-byte tag + args. `[s]` signer, `[w]` writable.
 - **Exercise window:** `expiry_ts <= now <= expiry_ts + exercise_window_s`. If `pause_seen` and not resumed: open. If resumed: until `max(expiry + window, resume_ts + pause_grace_s)`.
 - **Collect:** state Open and the window (above) has passed.
 - **Payout from a vault:** `min(recorded, actual)`; if less, event ShortVault.
-- **Roll:** operator; `now >= epoch_end_ts`; `open_positions == 0`; prices for every market; `next_epoch_end_ts` in `(now + 1h, now + 14d]`.
+- **Roll:** operator; `now >= epoch_end_ts`; `open_positions == 0`; prices for every market; `next_epoch_end_ts` in `(now + 1h, now + 14d]`; the pool's USDC must cover every withdrawal claim after the roll (`claimable_usdc + junior_claimable`), otherwise 6027 — NAV counts xStock inventory at the operator's price but claims are paid in USDC, so the roll waits until the inventory is sold.
 - Admin has no instruction that moves pool or vault USDC to itself, except JuniorClaim, which pays only the junior tranche's own claimable USDC.
 
 ## Events

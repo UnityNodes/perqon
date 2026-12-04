@@ -1067,6 +1067,42 @@ fn deposit_roll_withdraw_claim() {
 }
 
 #[test]
+fn a_roll_cannot_hand_out_more_usdc_than_the_vault_holds() {
+    // NAV counts xStock inventory at the operator's price, but a claim is paid in USDC. With most of the pool's USDC
+    // swapped for tokens, redeeming everyone at NAV would promise USDC the vault does not hold: the first claimants
+    // would take what backs the rest. The roll waits until the operator has sold the inventory.
+    let mut env = Env::ready();
+    let (bob, admin, op) = (env.bob.insecure_clone(), env.admin.insecure_clone(), env.operator.insecure_clone());
+    let ix = env.member_ix(11, &bob.pubkey(), &(50 * USDC1).to_le_bytes(), None);
+    ok(env.send(&[ix], &bob, &[]));
+    let e1 = env.epoch();
+    let end = i64_at(&env.pool(), 16);
+    env.set_time(end + 1);
+    ok(env.roll()); // senior 50, junior 200, vault 250 USDC
+
+    // The pool buys 1 NVDAx from the operator for 150 USDC: 100 USDC in the vault plus a token the roll prices at 180.
+    env.fund(&op.pubkey(), &pk(NVDAX), TOK);
+    env.fund(&op.pubkey(), &pk(USDC), 0);
+    let ix = env.rebalance_ix(0, TOK, 150 * USDC1);
+    ok(env.send(&[ix], &op, &[]));
+    // The senior leaves, and the admin asks for the whole junior tranche.
+    let ix = env.member_ix(12, &bob.pubkey(), &(50 * USDC1).to_le_bytes(), Some(epoch_pda(e1)));
+    ok(env.send(&[ix], &bob, &[]));
+    let ix = env.junior_ix(15, &(1_000 * USDC1).to_le_bytes());
+    ok(env.send(&[ix], &admin, &[]));
+    let end = i64_at(&env.pool(), 16);
+    env.set_time(end + 1);
+    expect_code(env.roll(), 6027);
+
+    // The operator sells the token back to itself for 180 USDC; now the vault covers every claim and the roll goes through.
+    env.fund(&op.pubkey(), &pk(USDC), 180 * USDC1);
+    let ix = env.rebalance_ix(1, TOK, 180 * USDC1);
+    ok(env.send(&[ix], &op, &[]));
+    ok(env.roll());
+    assert_eq!(u64_at(&env.pool(), 72) + u64_at(&env.pool(), 96), 280 * USDC1, "claimable senior + junior");
+}
+
+#[test]
 fn loss_hits_junior_first() {
     let mut env = Env::ready();
     let bob = env.bob.insecure_clone();

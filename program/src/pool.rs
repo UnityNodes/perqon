@@ -346,6 +346,13 @@ pub fn roll(accounts: &[AccountInfo], args: &[u8]) -> Result<(), ProgramError> {
     let junior_floor = s.div_ceil(ratio);
     let jw = (pl.junior_withdraw_pending as u128).min(j.saturating_sub(junior_floor));
     j -= jw;
+    // Claims are paid in USDC, but NAV counts xStock inventory at the operator's price. While the pool holds tokens a
+    // roll could promise more USDC than the vault has, and the first to claim would take what backs the rest. So the
+    // roll waits until the operator has sold the inventory (`rebalance`) or users have bought it from the pool.
+    require(
+        vault_usdc >= pl.claimable_usdc as u128 + w_usdc + pl.junior_claimable as u128 + jw,
+        errors::INSUFFICIENT_FUNDS,
+    )?;
 
     let to_u64 = |v: u128| u64::try_from(v).map_err(|_| err(errors::MATH_OVERFLOW));
     let (epoch_key, epoch_bump) = find_program_address(&[EPOCH_SEED, &pl.epoch.to_le_bytes()], &ID);

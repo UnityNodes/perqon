@@ -47,20 +47,22 @@ Carried over from Vita, an earlier EVM version of the options desk by the same a
 
 ## Verification status
 **Verified:**
-- 17 LiteSVM tests pass against mainnet clones of NVDAx, AAPLx, SPYx and USDC, with the mainnet Token-2022 and ATA binaries (`scripts/test.sh`). They cover:
+- 18 LiteSVM tests pass against mainnet clones of NVDAx, AAPLx, SPYx and USDC, with the mainnet Token-2022 and ATA binaries (`scripts/test.sh`). They cover:
   - fill, exercise, settle, collect, close;
   - quote forgery, expiry and replay;
+  - a position that can only settle against its own market;
   - pool limits;
   - issuer pause;
   - a vault shortened by the permanent delegate;
   - deposit, roll, withdraw and claim;
+  - a roll that refuses to promise more USDC than the vault holds while the pool holds xStock inventory;
   - junior-first losses;
   - admin paths.
 - A mutation check (`scripts/mutate.sh`) breaks six rules one at a time. The tests catch each one.
 - The same flows pass on a local validator loaded with those mainnet clones (`scripts/localnet.sh`, `scripts/e2e/localnet-smoke.mjs`).
 - Sign-in for quotes (`QUOTE_AUTH=required`, the production default) is checked against a running desk on that validator (`scripts/e2e/localnet-auth.mjs`, 2026-12-04): no sign-in, another wallet's signature, an expired session and a session reused for another wallet get 401; the wallet's own signature gets a 190-byte firm quote.
 - Phoenix request bodies and the USDC deposit and withdraw instructions are compared with Phoenix's public SDK output and live API replies in `web/test/`.
-- Unit tests: 17 program, 85 server, 56 site. `npm run preflight` in `server/` is a read-only mainnet readiness check; on mainnet it currently reports the program as not deployed.
+- Unit tests: 18 program, 86 server, 56 site. `npm run preflight` in `server/` is a read-only mainnet readiness check; on mainnet it currently reports the program as not deployed.
 - The server and its keeper pass an end-to-end run on that validator (`scripts/e2e/localnet-keeper.mjs`, 2026-12-03). The run covers:
   - the keeper rolls epoch 0 to 1, and the served price snapshot hashes to the on-chain `prices_hash`;
   - a firm quote from `/api/quote` fills on chain at the quoted premium, and the same quote cannot fill twice;
