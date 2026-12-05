@@ -346,3 +346,98 @@ Emitted with `sol_log_data` (log line `Program data: <base64>`). First byte is t
 | 6025 | StillPaused | The token is still paused. |
 | 6026 | RollTooEarly | The epoch hasn't ended yet. |
 | 6027 | InsufficientFunds | The pool doesn't have enough free USDC. |
+
+## Perpetual options (everlasting), separate book — tags 7/8, ix 20–24
+
+A capped perpetual call, cash-settled against a dedicated **perp book** seeded by the
+operator. Kept apart from the senior/junior epoch pool, so a perpetual position never
+blocks a roll. No per-position vaults: margin and reserved collateral are numbers; the
+USDC all lives in the book vault. Prices are ed25519-signed by `config.quoter`.
+
+### PerpBook (64 bytes), PDA `["perpbook"]`
+| off | field | type |
+|---|---|---|
+| 0 | tag = 7 | u8 |
+| 1 | bump | u8 |
+| 2 | _pad | [u8;2] |
+| 4 | open_count | u32 |
+| 8 | total_count | u64 |
+| 16 | collateral_reserved (Σ cap×size of open positions) | u64 |
+| 24 | margin_held (Σ holders' prepaid margin) | u64 |
+| 32 | usdc_vault (ATA of the book for USDC) | Pubkey |
+
+Free book USDC = `vault.amount − collateral_reserved − margin_held`; funding income lands here.
+
+### PerpPosition (156 bytes), PDA `["perp", quote_id]`
+| off | field | type |
+|---|---|---|
+| 0 | tag = 8 | u8 |
+| 1 | bump | u8 |
+| 2 | state (0 open, 1 closed/settled, 2 liquidated) | u8 |
+| 3 | _pad | u8 |
+| 4 | quote_id | [u8;16] |
+| 20 | owner | Pubkey |
+| 52 | mint | Pubkey |
+| 84 | strike_per_token (USDC 6dp per 1.0 token) | u64 |
+| 92 | cap_per_token (payout cap over the strike) | u64 |
+| 100 | size_raw (8dp) | u64 |
+| 108 | margin (remaining prepaid funding) | u64 |
+| 116 | reserved (cap×size, book collateral) | u64 |
+| 124 | funding_paid | u64 |
+| 132 | last_funding_ts | i64 |
+| 140 | opened_ts | i64 |
+| 148 | closed_ts | i64 |
+
+Find a wallet's perpetuals with `getProgramAccounts` `dataSize = 156`, `memcmp {offset: 20, bytes: wallet}`.
+
+### Perp quote (194 bytes, signed by `config.quoter`)
+| off | field | type |
+|---|---|---|
+| 0 | version = 1 | u8 |
+| 1 | program (= program ID) | Pubkey |
+| 33 | mint | Pubkey |
+| 65 | kind (0 open, 1 funding, 2 settle) | u8 |
+| 66 | strike_per_token | u64 |
+| 74 | cap_per_token | u64 |
+| 82 | size_raw | u64 |
+| 90 | mark_per_token (fair option value, funding) | u64 |
+| 98 | spot_per_token (underlying price, funding+settle) | u64 |
+| 106 | wallet | Pubkey |
+| 138 | valid_until | i64 |
+| 146 | quote_id | [u8;16] |
+| 162 | position (funding/settle; zeros for open) | Pubkey |
+
+Same ed25519 precompile scheme as the options quote, message size 194. The precompile
+instruction must sit right before PerpOpen/PerpFunding/PerpSettle.
+
+Funding math (USDC 6dp): `intrinsic_pt = min(max(0, spot−strike), cap)`;
+`funding = max(0, mark − intrinsic_pt) × size/1e8 × Δt / 86400`, charged from margin.
+Settle payout = `min(max(0, spot−strike), cap) × size/1e8`, capped by `reserved`.
+
+### Instructions
+| tag | name | args |
+|---|---|---|
+| 20 | PerpSeed | amount u64 |
+| 21 | PerpOpen | margin u64 |
+| 22 | PerpFunding | — |
+| 23 | PerpSettle | — |
+| 24 | PerpLiquidate | — |
+
+**PerpSeed (20):** 0 operator [s,w], 1 config, 2 book [w], 3 book_usdc [w], 4 operator_usdc [w], 5 usdc_mint, 6 token_program, 7 ata_program, 8 system. Creates the book and its vault on the first call; operator must be `config.operator`.
+
+**PerpOpen (21):** 0 owner [s,w], 1 config, 2 book [w], 3 position [w], 4 book_usdc [w], 5 owner_usdc [w], 6 usdc_mint, 7 token_program, 8 system, 9 instructions_sysvar. Quote kind 0, `wallet == owner`.
+
+**PerpFunding (22):** 0 operator [s], 1 config, 2 book [w], 3 position [w], 4 instructions_sysvar. Quote kind 1, `position` and `mint` must match. Operator-only.
+
+**PerpSettle (23):** 0 owner [s,w], 1 config, 2 book [w], 3 position [w], 4 book_usdc [w], 5 owner_usdc [w], 6 usdc_mint, 7 token_program, 8 instructions_sysvar. Quote kind 2, `wallet == owner`, `position` match.
+
+**PerpLiquidate (24):** 0 caller [s], 1 config, 2 book [w], 3 position [w]. Permissionless; only when `margin == 0`.
+
+### Events
+| tag | event | fields after the tag |
+|---|---|---|
+| 16 | PerpSeed | operator, amount u64, ts i64 |
+| 17 | PerpOpen | position, owner, mint, strike u64, cap u64, size u64, margin u64, reserved u64, ts i64 |
+| 18 | PerpFunding | position, pay u64, margin_left u64, ts i64 |
+| 19 | PerpSettle | position, owner, payout u64, margin_returned u64, ts i64 |
+| 20 | PerpLiquidate | position, caller, ts i64 |

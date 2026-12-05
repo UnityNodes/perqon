@@ -19,6 +19,11 @@ pub const EV_FEE_SWEEP: u8 = 12;
 pub const EV_CONFIG_CHANGED: u8 = 13;
 pub const EV_REBALANCE: u8 = 14;
 pub const EV_JUNIOR: u8 = 15;
+pub const EV_PERP_SEED: u8 = 16;
+pub const EV_PERP_OPEN: u8 = 17;
+pub const EV_PERP_FUNDING: u8 = 18;
+pub const EV_PERP_SETTLE: u8 = 19;
+pub const EV_PERP_LIQUIDATE: u8 = 20;
 
 /// Builds an event in a stack buffer and logs it.
 pub fn log(f: impl FnOnce(&mut Wr)) {

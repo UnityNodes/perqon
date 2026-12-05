@@ -13,6 +13,8 @@ pub const TAG_POSITION: u8 = 3;
 pub const TAG_POOL: u8 = 4;
 pub const TAG_MEMBER: u8 = 5;
 pub const TAG_EPOCH: u8 = 6;
+pub const TAG_PERP_BOOK: u8 = 7;
+pub const TAG_PERP_POS: u8 = 8;
 
 pub const CONFIG_SEED: &[u8] = b"config";
 pub const POOL_SEED: &[u8] = b"pool";
@@ -20,12 +22,19 @@ pub const MARKET_SEED: &[u8] = b"market";
 pub const POSITION_SEED: &[u8] = b"pos";
 pub const MEMBER_SEED: &[u8] = b"member";
 pub const EPOCH_SEED: &[u8] = b"epoch";
+pub const PERP_BOOK_SEED: &[u8] = b"perpbook";
+pub const PERP_POS_SEED: &[u8] = b"perp";
 
 pub const ST_OPEN: u8 = 0;
 pub const ST_EXERCISED: u8 = 1;
 pub const ST_SETTLED: u8 = 2;
 pub const ST_EXPIRED: u8 = 3;
 pub const ST_CLOSED: u8 = 4;
+
+// Perpetual-option position states (separate book, tags 7/8).
+pub const PS_OPEN: u8 = 0;
+pub const PS_CLOSED: u8 = 1; // settled by the holder
+pub const PS_LIQUIDATED: u8 = 2; // margin ran out
 
 fn load_data<'a>(ai: &'a AccountInfo, tag: u8, len: usize) -> Result<pinocchio::account_info::Ref<'a, [u8]>, ProgramError> {
     if !ai.is_owned_by(&ID) {
@@ -515,6 +524,134 @@ pub struct EpochRecord {
     pub premium_paid: u64,
     pub fees_in: u64,
     pub prices_hash: [u8; 32],
+}
+
+// ---------------------------------------------------------------- Perp book
+
+/// The counterparty to every perpetual option. Seeded by the operator, kept
+/// apart from the senior/junior epoch pool so perpetual positions never block a roll.
+#[derive(Clone)]
+pub struct PerpBook {
+    pub bump: u8,
+    pub open_count: u32,
+    pub total_count: u64,
+    pub collateral_reserved: u64, // sum of cap*size held under open positions
+    pub margin_held: u64,         // sum of holders' prepaid funding margin
+    pub usdc_vault: Pubkey,
+}
+
+impl PerpBook {
+    pub const LEN: usize = 64;
+
+    pub fn load(ai: &AccountInfo) -> Result<Self, ProgramError> {
+        let d = load_data(ai, TAG_PERP_BOOK, Self::LEN)?;
+        let mut r = Rd::at(&d, 1);
+        Ok(Self {
+            bump: {
+                let v = r.u8();
+                r.skip(2);
+                v
+            },
+            open_count: r.u32(),
+            total_count: r.u64(),
+            collateral_reserved: r.u64(),
+            margin_held: r.u64(),
+            usdc_vault: r.key(),
+        })
+    }
+
+    pub fn store(&self, ai: &AccountInfo) -> Result<(), ProgramError> {
+        store_data(ai, Self::LEN, |w| {
+            w.u8(TAG_PERP_BOOK);
+            w.u8(self.bump);
+            w.zeros(2);
+            w.u32(self.open_count);
+            w.u64(self.total_count);
+            w.u64(self.collateral_reserved);
+            w.u64(self.margin_held);
+            w.put(&self.usdc_vault);
+        })
+    }
+
+    /// Book USDC that backs nothing: `vault − reserved − margin`. Funding income lands here.
+    pub fn free_usdc(&self, vault_amount: u64) -> u64 {
+        (vault_amount as u128)
+            .saturating_sub(self.collateral_reserved as u128)
+            .saturating_sub(self.margin_held as u128) as u64
+    }
+}
+
+// ---------------------------------------------------------------- Perp position
+
+/// One perpetual capped call, cash-settled against the perp book. No vaults of
+/// its own: margin and reserved collateral are tracked as numbers; the USDC lives
+/// in the book vault. PDA `["perp", quote_id]`.
+#[derive(Clone)]
+pub struct PerpPosition {
+    pub bump: u8,
+    pub state: u8,
+    pub quote_id: [u8; 16],
+    pub owner: Pubkey,
+    pub mint: Pubkey,
+    pub strike_per_token: u64,
+    pub cap_per_token: u64,
+    pub size_raw: u64,
+    pub margin: u64,
+    pub reserved: u64,
+    pub funding_paid: u64,
+    pub last_funding_ts: i64,
+    pub opened_ts: i64,
+    pub closed_ts: i64,
+}
+
+impl PerpPosition {
+    pub const LEN: usize = 156;
+
+    pub fn load(ai: &AccountInfo) -> Result<Self, ProgramError> {
+        let d = load_data(ai, TAG_PERP_POS, Self::LEN)?;
+        let mut r = Rd::at(&d, 1);
+        Ok(Self {
+            bump: r.u8(),
+            state: {
+                let v = r.u8();
+                r.skip(1);
+                v
+            },
+            quote_id: r.arr(),
+            owner: r.key(),
+            mint: r.key(),
+            strike_per_token: r.u64(),
+            cap_per_token: r.u64(),
+            size_raw: r.u64(),
+            margin: r.u64(),
+            reserved: r.u64(),
+            funding_paid: r.u64(),
+            last_funding_ts: r.i64(),
+            opened_ts: r.i64(),
+            closed_ts: r.i64(),
+        })
+    }
+
+    pub fn store(&self, ai: &AccountInfo) -> Result<(), ProgramError> {
+        store_data(ai, Self::LEN, |w| {
+            w.u8(TAG_PERP_POS);
+            w.u8(self.bump);
+            w.u8(self.state);
+            w.u8(0);
+            w.put(&self.quote_id);
+            w.put(&self.owner);
+            w.put(&self.mint);
+            w.u64(self.strike_per_token);
+            w.u64(self.cap_per_token);
+            w.u64(self.size_raw);
+            w.u64(self.margin);
+            w.u64(self.reserved);
+            w.u64(self.funding_paid);
+            w.i64(self.last_funding_ts);
+            w.i64(self.opened_ts);
+            w.i64(self.closed_ts);
+        })
+    }
 }
 
 impl EpochRecord {

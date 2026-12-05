@@ -20,6 +20,7 @@ use pinocchio::{ProgramResult, entrypoint};
 
 pub mod admin;
 pub mod events;
+pub mod perp;
 pub mod pool;
 pub mod quote;
 pub mod state;
@@ -52,6 +53,11 @@ pub mod tag {
     pub const POOL_ROLL: u8 = 17;
     pub const OPERATOR_REBALANCE: u8 = 18;
     pub const FEE_SWEEP: u8 = 19;
+    pub const PERP_SEED: u8 = 20;
+    pub const PERP_OPEN: u8 = 21;
+    pub const PERP_FUNDING: u8 = 22;
+    pub const PERP_SETTLE: u8 = 23;
+    pub const PERP_LIQUIDATE: u8 = 24;
 }
 
 pub fn process_instruction(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
@@ -80,6 +86,11 @@ pub fn process_instruction(program_id: &Pubkey, accounts: &[AccountInfo], data: 
         tag::POOL_ROLL => pool::roll(accounts, args),
         tag::OPERATOR_REBALANCE => pool::rebalance(accounts, args),
         tag::FEE_SWEEP => pool::fee_sweep(accounts, args),
+        tag::PERP_SEED => perp::seed(accounts, args),
+        tag::PERP_OPEN => perp::open(accounts, args),
+        tag::PERP_FUNDING => perp::funding(accounts),
+        tag::PERP_SETTLE => perp::settle(accounts),
+        tag::PERP_LIQUIDATE => perp::liquidate(accounts),
         _ => Err(ProgramError::InvalidInstructionData),
     }
 }

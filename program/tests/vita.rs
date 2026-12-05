@@ -1241,3 +1241,287 @@ fn admin_paths_move_no_pool_money_to_admin() {
     let ix = env.admin_ix(1, &bad);
     expect_code(env.send(&[ix], &admin, &[]), 6013);
 }
+
+// ================================================================ perpetual options
+
+const PERP_QUOTE_LEN: usize = 194;
+
+fn perp_book_pda() -> Pubkey {
+    pda(&[b"perpbook"])
+}
+fn perp_pos_pda(id: &[u8; 16]) -> Pubkey {
+    pda(&[b"perp", id])
+}
+fn perp_book_usdc() -> Pubkey {
+    ata(&perp_book_pda(), &pk(USDC), &token())
+}
+
+struct PQ {
+    mint: Pubkey,
+    kind: u8,
+    strike: u64,
+    cap: u64,
+    size: u64,
+    mark: u64,
+    spot: u64,
+    wallet: Pubkey,
+    valid_until: i64,
+    id: [u8; 16],
+    position: Pubkey,
+}
+
+impl PQ {
+    fn encode(&self) -> Vec<u8> {
+        let mut v = Vec::with_capacity(PERP_QUOTE_LEN);
+        v.push(1);
+        v.extend_from_slice(program_id().as_ref());
+        v.extend_from_slice(self.mint.as_ref());
+        v.push(self.kind);
+        v.extend_from_slice(&self.strike.to_le_bytes());
+        v.extend_from_slice(&self.cap.to_le_bytes());
+        v.extend_from_slice(&self.size.to_le_bytes());
+        v.extend_from_slice(&self.mark.to_le_bytes());
+        v.extend_from_slice(&self.spot.to_le_bytes());
+        v.extend_from_slice(self.wallet.as_ref());
+        v.extend_from_slice(&self.valid_until.to_le_bytes());
+        v.extend_from_slice(&self.id);
+        v.extend_from_slice(self.position.as_ref());
+        assert_eq!(v.len(), PERP_QUOTE_LEN);
+        v
+    }
+}
+
+impl Env {
+    fn perp_quote(&mut self, kind: u8, wallet: &Pubkey, strike: u64, cap: u64, size: u64, mark: u64, spot: u64, position: Pubkey) -> PQ {
+        let mut id = [0u8; 16];
+        id[..8].copy_from_slice(&self.next_id.to_le_bytes());
+        id[8..].copy_from_slice(&wallet.as_ref()[..8]);
+        self.next_id += 1;
+        PQ { mint: self.nvdax, kind, strike, cap, size, mark, spot, wallet: *wallet, valid_until: self.now() + 45, id, position }
+    }
+
+    fn perp_seed_ix(&self, amount: u64) -> Instruction {
+        let op = self.operator.pubkey();
+        Instruction {
+            program_id: program_id(),
+            accounts: vec![
+                AccountMeta::new(op, true),
+                AccountMeta::new_readonly(config_pda(), false),
+                AccountMeta::new(perp_book_pda(), false),
+                AccountMeta::new(perp_book_usdc(), false),
+                AccountMeta::new(ata(&op, &self.usdc, &token()), false),
+                AccountMeta::new_readonly(self.usdc, false),
+                AccountMeta::new_readonly(token(), false),
+                AccountMeta::new_readonly(ata_program(), false),
+                AccountMeta::new_readonly(system(), false),
+            ],
+            data: {
+                let mut d = vec![20u8];
+                d.extend_from_slice(&amount.to_le_bytes());
+                d
+            },
+        }
+    }
+
+    fn perp_open_ixs(&self, q: &PQ, margin: u64, signer: &Keypair) -> Vec<Instruction> {
+        let pos = perp_pos_pda(&q.id);
+        vec![
+            ed25519_ix(signer, &q.encode()),
+            Instruction {
+                program_id: program_id(),
+                accounts: vec![
+                    AccountMeta::new(q.wallet, true),
+                    AccountMeta::new_readonly(config_pda(), false),
+                    AccountMeta::new(perp_book_pda(), false),
+                    AccountMeta::new(pos, false),
+                    AccountMeta::new(perp_book_usdc(), false),
+                    AccountMeta::new(ata(&q.wallet, &self.usdc, &token()), false),
+                    AccountMeta::new_readonly(self.usdc, false),
+                    AccountMeta::new_readonly(token(), false),
+                    AccountMeta::new_readonly(system(), false),
+                    AccountMeta::new_readonly(ix_sysvar(), false),
+                ],
+                data: {
+                    let mut d = vec![21u8];
+                    d.extend_from_slice(&margin.to_le_bytes());
+                    d
+                },
+            },
+        ]
+    }
+
+    fn perp_funding_ixs(&self, q: &PQ, position: &Pubkey, caller: &Pubkey, signer: &Keypair) -> Vec<Instruction> {
+        vec![
+            ed25519_ix(signer, &q.encode()),
+            Instruction {
+                program_id: program_id(),
+                accounts: vec![
+                    AccountMeta::new_readonly(*caller, true),
+                    AccountMeta::new_readonly(config_pda(), false),
+                    AccountMeta::new(perp_book_pda(), false),
+                    AccountMeta::new(*position, false),
+                    AccountMeta::new_readonly(ix_sysvar(), false),
+                ],
+                data: vec![22u8],
+            },
+        ]
+    }
+
+    fn perp_settle_ixs(&self, q: &PQ, position: &Pubkey, owner: &Pubkey, signer: &Keypair) -> Vec<Instruction> {
+        vec![
+            ed25519_ix(signer, &q.encode()),
+            Instruction {
+                program_id: program_id(),
+                accounts: vec![
+                    AccountMeta::new(*owner, true),
+                    AccountMeta::new_readonly(config_pda(), false),
+                    AccountMeta::new(perp_book_pda(), false),
+                    AccountMeta::new(*position, false),
+                    AccountMeta::new(perp_book_usdc(), false),
+                    AccountMeta::new(ata(owner, &self.usdc, &token()), false),
+                    AccountMeta::new_readonly(self.usdc, false),
+                    AccountMeta::new_readonly(token(), false),
+                    AccountMeta::new_readonly(ix_sysvar(), false),
+                ],
+                data: vec![23u8],
+            },
+        ]
+    }
+
+    fn perp_liquidate_ix(&self, caller: &Pubkey, position: &Pubkey) -> Instruction {
+        Instruction {
+            program_id: program_id(),
+            accounts: vec![
+                AccountMeta::new_readonly(*caller, true),
+                AccountMeta::new_readonly(config_pda(), false),
+                AccountMeta::new(perp_book_pda(), false),
+                AccountMeta::new(*position, false),
+            ],
+            data: vec![24u8],
+        }
+    }
+
+    fn seed_perp_book(&mut self, amount: u64) {
+        self.fund(&self.operator.pubkey(), &pk(USDC), amount);
+        let ix = self.perp_seed_ix(amount);
+        let op = self.operator.insecure_clone();
+        ok(self.send(&[ix], &op, &[]));
+    }
+}
+
+fn book_u64(env: &Env, off: usize) -> u64 {
+    u64_at(&env.data(&perp_book_pda()), off)
+}
+fn ppos_u64(env: &Env, pos: &Pubkey, off: usize) -> u64 {
+    u64_at(&env.data(pos), off)
+}
+
+#[test]
+fn perp_open_fund_settle() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+    assert_eq!(env.balance(&perp_book_usdc()), 500 * USDC1);
+
+    // Alice opens a perpetual call: strike 150, cap 50 USDC/token, size 0.05, margin 10 USDC.
+    let (strike, cap, size, margin) = (150 * USDC1, 50 * USDC1, 5_000_000u64, 10 * USDC1);
+    let q = env.perp_quote(0, &alice.pubkey(), strike, cap, size, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    let a0 = usdc_of(&env, &alice);
+    let ixs = env.perp_open_ixs(&q, margin, &quoter);
+    let m = ok(env.send(&ixs, &alice, &[]));
+    println!("perp open CU: {}", m.compute_units_consumed);
+
+    assert_eq!(env.data(&pos)[2], 0, "state open");
+    assert_eq!(ppos_u64(&env, &pos, 108), margin, "margin");
+    assert_eq!(ppos_u64(&env, &pos, 116), 2_500_000, "reserved = cap*size = 2.5 USDC");
+    assert_eq!(u32_at(&env.data(&perp_book_pda()), 4), 1, "open_count");
+    assert_eq!(book_u64(&env, 16), 2_500_000, "book reserved");
+    assert_eq!(book_u64(&env, 24), margin, "book margin_held");
+    assert_eq!(usdc_of(&env, &alice), a0 - margin);
+    assert_eq!(env.balance(&perp_book_usdc()), 500 * USDC1 + margin);
+
+    // One day of funding. spot 160 (intrinsic 10), mark 12 -> extrinsic 2 USDC/token.
+    env.set_time(env.now() + 86_400);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, 12 * USDC1, 160 * USDC1, pos);
+    let op = env.operator.insecure_clone();
+    let ixs = env.perp_funding_ixs(&q, &pos, &op.pubkey(), &quoter);
+    ok(env.send(&ixs, &op, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 124), 100_000, "funding_paid = 0.1 USDC");
+    assert_eq!(ppos_u64(&env, &pos, 108), margin - 100_000, "margin down by funding");
+    assert_eq!(book_u64(&env, 24), margin - 100_000, "book margin_held down");
+
+    // Alice settles at spot 170: intrinsic 20 USDC/token -> payout 1.0 USDC, plus 9.9 margin.
+    let q = env.perp_quote(2, &alice.pubkey(), 0, 0, 0, 0, 170 * USDC1, pos);
+    let ixs = env.perp_settle_ixs(&q, &pos, &alice.pubkey(), &quoter);
+    ok(env.send(&ixs, &alice, &[]));
+    assert_eq!(env.data(&pos)[2], 1, "state closed");
+    assert_eq!(usdc_of(&env, &alice), a0 - margin + 1_000_000 + (margin - 100_000), "payout + leftover margin");
+    assert_eq!(env.balance(&perp_book_usdc()), 500 * USDC1 + margin - 1_000_000 - (margin - 100_000));
+    assert_eq!(book_u64(&env, 16), 0, "reserved released");
+    assert_eq!(book_u64(&env, 24), 0, "margin cleared");
+    assert_eq!(u32_at(&env.data(&perp_book_pda()), 4), 0, "open_count 0");
+}
+
+#[test]
+fn perp_liquidation_when_margin_runs_out() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let bob = env.bob.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    // Tiny margin 0.05 USDC.
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    let ixs = env.perp_open_ixs(&q, 50_000, &quoter);
+    ok(env.send(&ixs, &alice, &[]));
+
+    // Liquidating an in-margin position fails.
+    expect_code(env.send(&[env.perp_liquidate_ix(&bob.pubkey(), &pos)], &bob, &[]), 6014);
+
+    // Funding at the money (spot 150, mark 12) drains the margin.
+    env.set_time(env.now() + 86_400);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, 12 * USDC1, 150 * USDC1, pos);
+    let op = env.operator.insecure_clone();
+    let ixs = env.perp_funding_ixs(&q, &pos, &op.pubkey(), &quoter);
+    ok(env.send(&ixs, &op, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 108), 0, "margin exhausted");
+
+    // Anyone can liquidate now; the book reclaims the reserve.
+    ok(env.send(&[env.perp_liquidate_ix(&bob.pubkey(), &pos)], &bob, &[]));
+    assert_eq!(env.data(&pos)[2], 2, "state liquidated");
+    assert_eq!(book_u64(&env, 16), 0, "reserved released");
+    assert_eq!(u32_at(&env.data(&perp_book_pda()), 4), 0, "open_count 0");
+}
+
+#[test]
+fn perp_open_needs_book_collateral() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(1 * USDC1); // only 1 USDC of free collateral
+
+    // reserved = cap*size = 2.5 USDC > 1 USDC free -> INSUFFICIENT_FUNDS (6027).
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let ixs = env.perp_open_ixs(&q, 10 * USDC1, &quoter);
+    expect_code(env.send(&ixs, &alice, &[]), 6027);
+}
+
+#[test]
+fn perp_funding_only_by_operator() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    ok(env.send(&env.perp_open_ixs(&q, 10 * USDC1, &quoter), &alice, &[]));
+
+    // Alice (not the operator) tries to run funding.
+    env.set_time(env.now() + 86_400);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, 12 * USDC1, 150 * USDC1, pos);
+    let ixs = env.perp_funding_ixs(&q, &pos, &alice.pubkey(), &quoter);
+    expect_code(env.send(&ixs, &alice, &[]), 6012);
+}
