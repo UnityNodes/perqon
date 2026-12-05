@@ -1,0 +1,49 @@
+# Render blueprint for the Perqon desk server (quotes + reads + keeper).
+# One-click: Render dashboard -> New -> Blueprint -> pick this repo.
+# Secrets (sync: false) are entered in the dashboard, never committed to git.
+#
+# The static web app is NOT here — deploy web/ to Vercel (web/vercel.json) or any
+# static host, built with VITE_API_URL pointing at this service's public URL.
+# See docs/DEPLOY.md for the full free-tier walkthrough.
+
+services:
+  - type: web
+    name: perqon-desk
+    runtime: docker
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 8790
+      # Program is public; the deployed devnet id is the default but pinned here for clarity.
+      - key: PROGRAM_ID
+        value: CwufjafBinx28bbJ6L9MzwmKyyXZ96Fky8YafXuSb82M
+      # Devnet mock-mint set (public addresses, committed as server/tokens.devnet.json).
+      - key: TOKENS_FILE
+        value: tokens.devnet.json
+      # Render terminates TLS and forwards the client IP here; the faucet rate-limit needs it.
+      - key: CLIENT_IP_HEADER
+        value: x-forwarded-for
+      # --- set these in the dashboard (Environment tab) ---
+      # A free devnet RPC with getProgramAccounts + websockets (public devnet RPC is unreliable).
+      # e.g. https://devnet.helius-rpc.com/?api-key=YOUR_KEY
+      - key: SOLANA_RPC_URL
+        sync: false
+      # The web app's public origin(s), comma-separated, e.g. https://perqon.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      # Signs quotes (holds no funds). Without it /api/quote answers 503.
+      - key: QUOTER_SECRET_KEY
+        sync: false
+      # Keeper wallet (~0.1 devnet SOL) that runs funding/settle. Without it the keeper is off.
+      - key: OPERATOR_SECRET_KEY
+        sync: false
+      # Mint authority of the mock mints — powers the in-app "Get test tokens" faucet.
+      - key: FAUCET_SECRET_KEY
+        sync: false
+      # Jupiter developer key for live prices. Without it spot answers 503.
+      - key: JUPITER_API_KEY
+        sync: false
