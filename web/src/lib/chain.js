@@ -1,10 +1,7 @@
 // Reads of the Vita program's accounts and of token balances, straight from Solana RPC.
 import * as rpc from './rpc.js';
-import { pdas, PROGRAMS, USDC_MINT, usdcAta, setErrorConfig } from './tx.js';
+import { pdas, PROGRAMS, USDC_MINT, setErrorConfig } from './tx.js';
 import { decodeConfig, decodePool, decodeMarket, decodePosition, decodeMember, decodeEpoch, SIZE } from './accounts.js';
-import { getBase58Decoder } from '@solana/kit';
-
-const b58dec = getBase58Decoder();
 
 const cache = new Map();
 function cached(key, ttlMs, fn) {
@@ -70,20 +67,6 @@ export async function loadPositions(wallet) {
   return list.map((a) => ({ address: a.pubkey, ...decodePosition(a.data) })).sort((a, b) => b.openedTs - a.openedTs);
 }
 
-/** Open positions across all wallets (state byte at offset 5 = 0). */
-export function loadOpenPositions() {
-  return cached('openpos', 30000, async () => {
-    const zero = b58dec.decode(Uint8Array.of(0));
-    const list = await rpc.getProgramAccounts(PROGRAMS.vita, [{ dataSize: SIZE.Position }, { memcmp: { offset: 5, bytes: zero } }]);
-    return list.map((a) => ({ address: a.pubkey, ...decodePosition(a.data) })).sort((a, b) => b.openedTs - a.openedTs);
-  });
-}
-
-export async function loadPosition(address) {
-  const a = await rpc.getAccount(address);
-  return a ? { address, ...decodePosition(a.data) } : null;
-}
-
 export async function loadMember(owner) {
   const pda = await pdas.member(owner);
   const a = await rpc.getAccount(pda.address);
@@ -114,8 +97,3 @@ export async function loadBalances(owner) {
   };
 }
 
-/** USDC in the pool vault (raw). */
-export async function poolUsdcBalance() {
-  const pool = await pdas.pool();
-  return rpc.getTokenAccountRaw(await usdcAta(pool.address));
-}

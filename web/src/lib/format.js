@@ -113,7 +113,6 @@ const fTime = new Intl.DateTimeFormat('en-US', { timeZone: NY, hour: 'numeric', 
 const fKyiv = new Intl.DateTimeFormat('en-GB', { timeZone: KYIV, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const fUtc = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const fDay = new Intl.DateTimeFormat('en-CA', { timeZone: NY, year: 'numeric', month: '2-digit', day: '2-digit' });
-const fFull = new Intl.DateTimeFormat('en-GB', { timeZone: NY, day: 'numeric', month: 'short', year: 'numeric' });
 
 const d = (ts) => new Date(ts * 1000);
 /** Fri 5 Dec */
@@ -126,8 +125,6 @@ export const timeKyiv = (ts) => (bad(ts) ? EMPTY : `${fKyiv.format(d(ts))} Kyiv`
 export const timeUTC = (ts) => (bad(ts) ? EMPTY : `${fUtc.format(d(ts))} UTC`);
 /** Fri 5 Dec, 4:00 PM ET */
 export const dateTimeET = (ts) => (bad(ts) ? EMPTY : `${dateET(ts)}, ${timeET(ts)}`);
-/** 5 Dec 2026 */
-export const fullDate = (ts) => (bad(ts) ? EMPTY : fFull.format(d(ts)));
 /** Same calendar day in New York. */
 export const sameDayET = (a, b) => fDay.format(d(a)) === fDay.format(d(b));
 /** Tooltip text: "3:00 PM ET, 22:00 Kyiv" */

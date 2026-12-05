@@ -98,17 +98,6 @@ export async function getTokenBalances(owner, programId) {
   return m;
 }
 
-/** Raw balance of one token account, or null if it does not exist. */
-export async function getTokenAccountRaw(address) {
-  try {
-    const r = await rpc('getTokenAccountBalance', [address, { commitment: 'confirmed' }]);
-    return r?.value ? BigInt(r.value.amount) : null;
-  } catch (e) {
-    if (e instanceof RpcError && !e.unreachable) return null; // "could not find account"
-    throw e;
-  }
-}
-
 export async function getSolBalance(owner) {
   const r = await rpc('getBalance', [owner, { commitment: 'confirmed' }]);
   return r?.value ?? 0;

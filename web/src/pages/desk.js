@@ -16,7 +16,6 @@ import * as W from '../lib/wallet.js';
 import { renderAdmin } from './desk-admin.js';
 
 mountShell();
-shell.setMetric('', '');
 // the static copy in desk.html says "mainnet"; a devnet build names its own network
 if (NETWORK === 'devnet') {
   const lead = document.querySelector('#progTitle + .lead');

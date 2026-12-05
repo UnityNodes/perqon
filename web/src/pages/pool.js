@@ -16,7 +16,6 @@ import { NETWORK } from '../lib/env.js';
 import { onBalances } from '../lib/faucet.js';
 
 mountShell();
-shell.setMetric('', '');
 
 const st = { mode: 'deposit', amtText: '', core: null, member: null, memberEpoch: null, epochs: null, markets: null, inventory: new Map(), est: null, estErr: false, bal: null, busy: false, rpcErr: false };
 
@@ -67,7 +66,6 @@ function renderHead() {
   } else note.innerHTML = '';
   if (p) {
     $('#epochLine').textContent = `Epoch ${p.epoch} runs to ${dateTimeET(p.epochEndTs)}.`;
-    shell.setMetric('Epoch', String(p.epoch));
   }
 }
 

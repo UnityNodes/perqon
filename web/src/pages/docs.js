@@ -3,7 +3,7 @@ import '../tokens.css';
 import '../components.css';
 import '../app.css';
 import '../docs.css';
-import { mountShell, shell } from '../lib/shell.js';
+import { mountShell } from '../lib/shell.js';
 import { loadCore } from '../lib/chain.js';
 import { PROGRAMS, USDC_MINT, usdcAta } from '../lib/tx.js';
 import { $, $$, fillWindow } from '../lib/ui.js';
@@ -11,7 +11,6 @@ import { esc, short } from '../lib/format.js';
 import { accountUrl, NETWORK } from '../lib/env.js';
 
 mountShell();
-shell.setMetric('', '');
 
 const link = (a) => `<a class="addr" href="${accountUrl(a)}" target="_blank" rel="noopener" title="${esc(a)}">${esc(short(a, 6))}</a>`;
 const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;

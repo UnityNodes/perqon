@@ -130,7 +130,6 @@ function renderChain() {
   const iv = st.chain?.iv, ivBid = st.chain?.ivBid;
   // two-sided: the pool sells to you at `iv` and buys from you at `ivBid`
   $('#ivLine').textContent = iv ? `IV ${volPct(iv)} buy${ivBid ? ` / ${volPct(ivBid)} sell` : ''}` : '';
-  shell.setMetric(iv ? 'Model IV' : '', iv ? `${volPct(iv)} / ${ivBid ? volPct(ivBid) : 'no bid'}` : '');
   if (st.chainErr) {
     t.innerHTML = `<caption class="state-note" style="padding:32px 16px;text-align:left">${esc(st.chainErr)}</caption>`;
     return;

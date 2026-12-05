@@ -38,8 +38,6 @@ export const PROGRAMS = {
 };
 // mainnet USDC unless the build sets VITE_USDC_MINT (devnet: the desk faucet's test mint)
 export { USDC_MINT };
-export const USDC_DECIMALS = 6;
-export const XSTOCK_DECIMALS = 8;
 
 export const IX = {
   InitConfig: 0,
@@ -208,7 +206,6 @@ export function bytesFrom(value, expectLen) {
 
 /* ------------------------------------------------------------------ Ed25519 verify instruction */
 
-export const ED25519_HEADER = 16;
 export const ED25519_PUBKEY_OFFSET = 16;
 export const ED25519_SIG_OFFSET = 48;
 export const ED25519_MSG_OFFSET = 112;

@@ -590,16 +590,7 @@ table.t tr:last-child td {
   background: var(--control);
 }
 
-/* ---------- number motion: flash and roll ---------- */
-.flash-up {
-  color: var(--pos) !important;
-}
-.flash-down {
-  color: var(--neg) !important;
-}
-.flashable {
-  transition: color 300ms var(--ease-sine);
-}
+/* ---------- number roll ---------- */
 .roll {
   display: inline-block;
   position: relative;

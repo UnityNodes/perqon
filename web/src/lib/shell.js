@@ -6,7 +6,7 @@ import '../wash.css';
 import * as W from './wallet.js';
 import { loadCore } from './chain.js';
 import { $, $$, modal, dropdown, copy, toast } from './ui.js';
-import { price, pct, usdc, short, left, now, esc, timeET, timeKyiv, timeUTC, etTs, fromRaw, setClockOffset } from './format.js';
+import { price, pct, short, now, esc, timeET, timeUTC, setClockOffset } from './format.js';
 import { accountUrl, API_URL, RPC_URL, NETWORK } from './env.js';
 import { faucetOn, claimTestTokens } from './faucet.js';
 import { flash } from './motion.js';
@@ -14,7 +14,7 @@ import { mountNav } from './nav.js';
 import { tickerReps } from './ticker.js';
 import '../motion.css';
 import '../aster.css';
-import { setFaviconSession, initFavicon } from './favicon.js';
+import { initFavicon } from './favicon.js';
 
 const subs = { market: new Set(), data: new Set() };
 const MKT_KEY = 'vita.market';
@@ -50,12 +50,6 @@ export const shell = {
     renderMarket();
     subs.market.forEach((cb) => cb(m));
     renderBanner();
-  },
-  /** Context metric right of the session pill: label and value. */
-  setMetric(label, value) {
-    const el = $('#ctxMetric');
-    if (!el) return;
-    el.innerHTML = label ? `<span class="meta">${esc(label)}</span> <span class="num">${esc(value)}</span>` : '';
   },
   /** Shows the wallet picker. Resolves with the address or null. */
   connect: openConnect,
@@ -315,58 +309,6 @@ function openMarketPicker() {
   });
 }
 
-/* ---------- session pill ---------- */
-
-/** Fills a session pill element from /api/session (also used by the landing header).
- *  The server has three sessions: open, extended (4:00 to 9:30 AM and 4:00 to 8:00 PM ET), closed. */
-export function paintSessionPill(el, s) {
-  if (!el) return;
-  if (!s) {
-    el.hidden = true;
-    return;
-  }
-  const t = now();
-  let label = s.label || 'Market closed';
-  let sub = null;
-  if (s.session === 'open' && s.closesAt) sub = `bell in ${left(s.closesAt - t)}`;
-  if (s.session === 'closed') {
-    if (s.day?.weekend) label = 'Weekend';
-    else if (s.day?.holiday) label = 'Holiday';
-    if (s.opensAt && s.opensAt > t) sub = `opens in ${left(s.opensAt - t)}`;
-  }
-  el.innerHTML = `<span class="dot${s.session === 'open' ? ' on' : ''}"></span><span>${esc(label)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}`;
-  const exp = s.day?.trading && s.day.expiryTs ? s.day.expiryTs : null;
-  const win = s.exerciseWindowS;
-  el.title = exp
-    ? `Today's expiry ${timeET(exp)} (${timeKyiv(exp)}).${win ? ` Exercise window to ${timeET(exp + win)}.` : ''}`
-    : 'No expiry today: US markets are closed.';
-  el.hidden = false;
-}
-
-function renderSession() {
-  const el = $('#sessionPill');
-  if (!el) return;
-  const s = shell.session;
-  paintSessionPill(el, s);
-  if (!s) return;
-  setFaviconSession(s.session);
-}
-
-/* ---------- side foot ---------- */
-
-function renderSide() {
-  const ds = $('#deskState'), nav = $('#sideNav');
-  if (!ds) return;
-  const c = shell.core;
-  if (c?.config?.deskPaused) ds.textContent = 'paused by our team';
-  else if (shell.deskReachable === false) ds.textContent = 'offline';
-  else if (shell.deskReachable === true) ds.innerHTML = '<span class="dot-on"></span>quoting';
-  else ds.textContent = 'checking';
-  if (!c) nav.innerHTML = '&nbsp;';
-  else if (!c.deployed) nav.textContent = 'Not live yet';
-  else nav.textContent = `${usdc(fromRaw(c.pool?.navStart ?? 0n, 6))} USDC`;
-}
-
 /* ---------- the one banner ---------- */
 
 function bannerState() {
@@ -405,7 +347,6 @@ async function refreshSession() {
   } catch {
     shell.session = null;
   }
-  renderSession();
   renderMbarStats();
   renderBanner();
   emitData();
@@ -433,7 +374,6 @@ async function refreshCore() {
   } catch {
     /* RPC unreachable: keep the last known state */
   }
-  renderSide();
   renderBanner();
   emitData();
 }
@@ -462,7 +402,6 @@ export function mountShell() {
 
   onReachability((ok) => {
     shell.deskReachable = ok;
-    renderSide();
     renderMarket();
     renderBanner();
     emitData();
@@ -489,6 +428,5 @@ export function mountShell() {
   setInterval(refreshSession, 30000);
   setInterval(refreshMarkets, 15000);
   setInterval(refreshCore, 60000);
-  setInterval(renderSession, 1000);
   return shell;
 }

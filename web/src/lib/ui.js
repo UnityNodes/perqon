@@ -32,22 +32,6 @@ export function loop(fn) {
 
 /* ---------- number motion ---------- */
 
-/** A changed price turns --pos or --neg for 300 ms, then back. No background flash. */
-export function setNumber(el, text, value) {
-  if (!el) return;
-  const prev = el.dataset.v != null ? Number(el.dataset.v) : null;
-  el.textContent = text;
-  if (value == null || !isFinite(value)) return;
-  el.dataset.v = String(value);
-  if (prev == null || prev === value || reducedMotion()) return;
-  el.classList.add('flashable');
-  el.classList.remove('flash-up', 'flash-down');
-  void el.offsetWidth;
-  el.classList.add(value > prev ? 'flash-up' : 'flash-down');
-  clearTimeout(el._flashT);
-  el._flashT = setTimeout(() => el.classList.remove('flash-up', 'flash-down'), 300);
-}
-
 /** The premium figure rolls over in 200 ms when a new quote arrives. */
 export function rollText(el, text) {
   if (!el) return;
