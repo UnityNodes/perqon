@@ -17,7 +17,7 @@ import * as P from '../lib/positions.js';
 import { ensureRisk } from '../lib/risk.js';
 import { calendarLink } from '../lib/ics.js';
 import { $, $$, txToast, reducedMotion } from '../lib/ui.js';
-import { usdc, signedUsdc, tokens, multiplier, left, dateET, timeET, now, esc, fromRaw, short } from '../lib/format.js';
+import { usdc, signedUsdc, tokens, multiplier, left, dateET, timeET, now, esc, fromRaw, short, sol } from '../lib/format.js';
 import { accountUrl, txUrl, NETWORK } from '../lib/env.js';
 import { onBalances } from '../lib/faucet.js';
 
@@ -94,6 +94,8 @@ function summary() {
   add('Options', !st.positions ? null : live.length === 0 ? 0 : mv.length === live.length ? mv.reduce((a, c) => a + Number(c), 0) : null, 'Model value from the desk bot, from your side of each option');
   const v = st.member && shell.core?.pool ? memberView(st.member, shell.core.pool, st.memberEpoch) : null;
   add('Pool', v ? fromRaw(v.valueAtLastRoll + v.pendingDeposit + v.claimable, 6) : st.member === null ? 0 : null, 'Pool shares at the last roll share price, plus pending and claimable USDC');
+  const solText = sol(st.bal?.sol);
+  out.push(`<div class="stat" title="Pays the network fee of every transaction. Not part of the total."><div class="k">SOL for fees</div><div class="v num">${solText == null ? '<span class="meta">—</span>' : `${solText} <span class="unit">SOL</span>`}</div></div>`);
   if (NETWORK !== 'devnet') out.push(`<div class="stat" title="Phoenix account values are not added to the total: their response shape is not verified"><div class="k">Perps</div><div class="v meta">See the Perps tab</div></div>`);
   const known = vals.filter((x) => x != null);
   const total = known.reduce((a, c) => a + c, 0);

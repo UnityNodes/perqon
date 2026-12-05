@@ -156,6 +156,14 @@ export function fromRaw(raw, decimals) {
   return neg ? -v : v;
 }
 
+/** Lamports as a short SOL amount: at most 4 decimals, no trailing zeros; null stays null (not loaded is not zero). */
+export function sol(lamports) {
+  if (lamports == null) return null;
+  const v = fromRaw(lamports, 9);
+  if (v > 0 && v < 0.0001) return '<0.0001';
+  return String(Number(v.toFixed(4)));
+}
+
 /** Decimal string or number to raw integer units, without float rounding. Returns null on bad input. */
 export function toRaw(value, decimals) {
   const s = String(value ?? '').trim().replace(',', '.');
