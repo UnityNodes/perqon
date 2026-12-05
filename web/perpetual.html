@@ -7,7 +7,7 @@
 <style>html{background:#060509;color-scheme:dark}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Perpetual | Perqon</title>
-<meta name="description" content="A call on a US stock that never expires. Post margin, pay daily funding, settle whenever you like for the capped intrinsic.">
+<meta name="description" content="Go long a US stock with leverage that never expires. Post margin, pay daily funding, close whenever you like.">
 <meta name="theme-color" content="#060509">
 <link rel="icon" href="/logo-128.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@
 <main id="main" tabindex="-1">
   <div class="page-head">
     <div>
-      <h1 class="page-title">Perpetual call</h1>
+      <h1 class="page-title">Perpetual</h1>
       <p class="page-sub" id="pSub"></p>
     </div>
     <div class="seg" id="mkts" role="group" aria-label="Market"></div>
@@ -27,46 +27,52 @@
 
   <div id="pageNote"></div>
 
-  <div class="earn-grid">
-    <section class="ticket" aria-label="Open a perpetual call">
+  <dl class="perp-stats" id="stats" aria-live="polite"></dl>
+
+  <div class="opt-grid">
+    <div class="opt-main">
+      <section class="chart-panel" aria-labelledby="chTitle">
+        <div class="head">
+          <h2 id="chTitle" class="panel-title">Price</h2>
+          <div class="tf"><div class="seg" id="tf" role="group" aria-label="Timeframe"></div></div>
+        </div>
+        <div id="chart"></div>
+        <p class="cap" id="chartCap"></p>
+      </section>
+    </div>
+
+    <aside class="ticket opt-ticket" aria-label="Open a perpetual position">
+      <div class="seg perp-side" role="group" aria-label="Direction" id="sideSeg">
+        <button type="button" data-side="long" aria-pressed="true">Long</button>
+        <button type="button" data-side="short" disabled aria-disabled="true" title="Short needs put options in the program — long only for now">Short</button>
+      </div>
+
       <p id="spotLine" class="muted">&nbsp;</p>
-
-      <div class="ticket-row">
-        <label class="lbl" for="strike">Strike</label>
-        <div>
-          <div class="field" id="strikeField">
-            <input id="strike" type="text" inputmode="decimal" autocomplete="off" aria-describedby="strikeNote">
-            <span class="unit">USD</span>
-          </div>
-          <p class="field-note" id="strikeNote" hidden></p>
-        </div>
-      </div>
-
-      <div class="ticket-row">
-        <label class="lbl" for="size">Size</label>
-        <div>
-          <div class="field" id="sizeField">
-            <input id="size" type="text" inputmode="decimal" autocomplete="off" value="0.05">
-            <span class="unit" id="sizeUnit">tokens</span>
-          </div>
-        </div>
-      </div>
 
       <div class="ticket-row">
         <label class="lbl" for="margin">Margin</label>
         <div>
           <div class="field" id="marginField">
-            <input id="margin" type="text" inputmode="decimal" autocomplete="off" value="5">
+            <input id="margin" type="text" inputmode="decimal" autocomplete="off" value="20">
             <span class="unit">USDC</span>
           </div>
           <p class="field-note" id="marginNote" hidden></p>
         </div>
       </div>
 
+      <div class="ticket-row">
+        <label class="lbl" for="lev">Leverage</label>
+        <div class="perp-lev">
+          <input id="lev" type="range" min="1" max="10" step="1" value="2" aria-describedby="levOut">
+          <output class="num" id="levOut" for="lev">2×</output>
+        </div>
+      </div>
+
       <div class="receive">
-        <div class="ticket-row"><span class="lbl">Reserve</span><div><span id="tReserve" class="num">—</span> <span class="unit">USDC</span></div></div>
+        <div class="ticket-row"><span class="lbl">Exposure</span><div><span id="tExp" class="num">—</span> <span class="unit">USDC</span></div></div>
+        <div class="ticket-row"><span class="lbl">Size</span><div><span id="tSize" class="num">—</span> <span class="unit" id="sizeUnit">tokens</span></div></div>
+        <div class="ticket-row"><span class="lbl">Entry</span><div><span id="tEntry" class="num">—</span></div></div>
         <div class="ticket-row"><span class="lbl">Funding / day</span><div><span id="tFunding" class="num">—</span> <span class="unit">USDC</span></div></div>
-        <div class="ticket-row"><span class="lbl">Counterparty</span><div><span class="unit">Perqon perp book</span></div></div>
       </div>
 
       <p class="field-error" id="formErr" hidden></p>
@@ -77,14 +83,14 @@
       </div>
 
       <div id="done" class="done-panel" hidden aria-live="polite"></div>
-    </section>
-
-    <aside class="panel" aria-labelledby="posTitle">
-      <h2 id="posTitle" class="panel-title">Your perpetual calls</h2>
-      <div id="positions"></div>
-      <p class="meta" id="bookLine">&nbsp;</p>
     </aside>
   </div>
+
+  <section class="perp-you" aria-labelledby="posTitle">
+    <h2 id="posTitle" class="section-title">Your positions</h2>
+    <div id="positions"></div>
+    <p class="meta" id="bookLine">&nbsp;</p>
+  </section>
 </main>
 <!-- shell-end:perpetual -->
 <script type="module" src="/src/pages/perpetual.js"></script>

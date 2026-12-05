@@ -1,4 +1,71 @@
-/* Perpetual-options page: the positions list. Rules and mono numbers, matching the desk terminal. */
+/* Perpetual page: a perp-style terminal on the everlasting capped-call book.
+   Rules and mono numbers, matching the desk terminal (docs/02_ДИЗАЙН.md). */
+
+/* ---------- market stats row ---------- */
+.perp-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border-radius: var(--r-panel);
+}
+.perp-stats > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.perp-stats dt {
+  font-size: 12px;
+  color: var(--meta);
+}
+.perp-stats dd {
+  margin: 0;
+  font: 600 15px/1.3 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- bigger chart on the terminal grid ---------- */
+.opt-main .chart-box {
+  height: 420px;
+}
+
+/* ---------- ticket: direction + leverage ---------- */
+.perp-side {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin-bottom: 4px;
+}
+.perp-side button[disabled] {
+  color: var(--meta);
+  cursor: not-allowed;
+}
+
+.perp-lev {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.perp-lev input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.perp-lev output {
+  min-width: 3ch;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- positions ---------- */
+.perp-you {
+  margin-top: 24px;
+}
+.perp-you .section-title {
+  margin-bottom: 14px;
+}
 
 #positions {
   display: flex;
@@ -20,6 +87,16 @@
   gap: 12px;
 }
 .perp-pos-head b { font-weight: 600; }
+
+.perp-dir {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--pos-bg);
+  color: var(--pos);
+  font: 600 12px/1.5 var(--font-ui);
+}
 
 .perp-pos-grid {
   display: grid;
