@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme='dark'</script>
+<meta name="color-scheme" content="dark">
+<style>html{background:#060509;color-scheme:dark}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Perpetual | Perqon</title>
+<meta name="description" content="A call on a US stock that never expires. Post margin, pay daily funding, settle whenever you like for the capped intrinsic.">
+<meta name="theme-color" content="#060509">
+<link rel="icon" href="/logo-128.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- shell-start:perpetual -->
+<main id="main" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Perpetual call</h1>
+      <p class="page-sub" id="pSub"></p>
+    </div>
+    <div class="seg" id="mkts" role="group" aria-label="Market"></div>
+  </div>
+
+  <div id="pageNote"></div>
+
+  <div class="earn-grid">
+    <section class="ticket" aria-label="Open a perpetual call">
+      <p id="spotLine" class="muted">&nbsp;</p>
+
+      <div class="ticket-row">
+        <label class="lbl" for="strike">Strike</label>
+        <div>
+          <div class="field" id="strikeField">
+            <input id="strike" type="text" inputmode="decimal" autocomplete="off" aria-describedby="strikeNote">
+            <span class="unit">USD</span>
+          </div>
+          <p class="field-note" id="strikeNote" hidden></p>
+        </div>
+      </div>
+
+      <div class="ticket-row">
+        <label class="lbl" for="size">Size</label>
+        <div>
+          <div class="field" id="sizeField">
+            <input id="size" type="text" inputmode="decimal" autocomplete="off" value="0.05">
+            <span class="unit" id="sizeUnit">tokens</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticket-row">
+        <label class="lbl" for="margin">Margin</label>
+        <div>
+          <div class="field" id="marginField">
+            <input id="margin" type="text" inputmode="decimal" autocomplete="off" value="5">
+            <span class="unit">USDC</span>
+          </div>
+          <p class="field-note" id="marginNote" hidden></p>
+        </div>
+      </div>
+
+      <div class="receive">
+        <div class="ticket-row"><span class="lbl">Reserve</span><div><span id="tReserve" class="num">—</span> <span class="unit">USDC</span></div></div>
+        <div class="ticket-row"><span class="lbl">Funding / day</span><div><span id="tFunding" class="num">—</span> <span class="unit">USDC</span></div></div>
+        <div class="ticket-row"><span class="lbl">Counterparty</span><div><span class="unit">Perqon perp book</span></div></div>
+      </div>
+
+      <p class="field-error" id="formErr" hidden></p>
+
+      <div class="ticket-foot">
+        <span id="ctaNote" class="meta"></span>
+        <button type="button" class="btn btn-primary" id="cta">Connect wallet</button>
+      </div>
+
+      <div id="done" class="done-panel" hidden aria-live="polite"></div>
+    </section>
+
+    <aside class="panel" aria-labelledby="posTitle">
+      <h2 id="posTitle" class="panel-title">Your perpetual calls</h2>
+      <div id="positions"></div>
+      <p class="meta" id="bookLine">&nbsp;</p>
+    </aside>
+  </div>
+</main>
+<!-- shell-end:perpetual -->
+<script type="module" src="/src/pages/perpetual.js"></script>
+</body>
+</html>

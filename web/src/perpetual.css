@@ -1,0 +1,49 @@
+/* Perpetual-options page: the positions list. Rules and mono numbers, matching the desk terminal. */
+
+#positions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perp-pos {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-field);
+  padding: 12px 14px;
+  background: var(--raised);
+}
+
+.perp-pos-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.perp-pos-head b { font-weight: 600; }
+
+.perp-pos-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  margin: 10px 0 12px;
+}
+.perp-pos-grid > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 4px;
+}
+.perp-pos-grid dt { color: var(--meta); font-size: var(--step-small); }
+.perp-pos-grid dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.perp-pos-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .perp-pos-grid { grid-template-columns: 1fr; }
+}

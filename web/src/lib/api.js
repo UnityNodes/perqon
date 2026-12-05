@@ -340,6 +340,14 @@ export const api = {
   perpsTpsl: (kind, params) => call('/api/perps/tpsl', { body: { kind, params }, timeout: 20000 }),
   perpsSent: (wallet, signature, kind) => call('/api/perps/sent', { body: { wallet, signature, kind } }),
 
+  /* perpetual options: the desk's own everlasting capped-call book (server/src/perpopt.ts) */
+  perpBook: () => call('/api/perp/book'),
+  /** { wallet, effectiveTenorDays, ready, positions: [...] }; positions carry live mark, intrinsic and funding owed. */
+  perpPositions: (wallet) => call(`/api/perp/positions${wallet ? `?${q({ wallet })}` : ''}`),
+  /** body: { wallet, market, strike, size, auth? } -> signed open quote + ed25519IxData + reserved/dailyFunding. */
+  perpOpenQuote: (body) => call('/api/perp/open-quote', { body, timeout: 15000 }),
+  /** body: { wallet, position, auth? } -> signed settle quote + payout + marginBack. */
+  perpSettleQuote: (body) => call('/api/perp/settle-quote', { body, timeout: 15000 }),
 
   /* leaderboard and referrals */
   leaderboard: ({ week, wallet } = {}) => call(`/api/leaderboard?${q({ week, wallet })}`),

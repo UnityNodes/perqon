@@ -6,7 +6,7 @@
 export const LOGO = `<img class="logo" src="/logo.png" width="28" height="28" alt="">`;
 
 export const NAV = [
-  { group: 'Trade', items: [['options', 'Options'], ['perps', 'Perps']] },
+  { group: 'Trade', items: [['options', 'Options'], ['perpetual', 'Perpetual'], ['perps', 'Perps']] },
   { group: 'Earn', items: [['earn', 'Covered calls and puts'], ['pool', 'Pool']] },
   { group: 'You', items: [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['invite', 'Invite']] },
   { group: 'Desk', items: [['desk', 'Transparency'], ['docs', 'Docs']] },
@@ -15,6 +15,7 @@ export const NAV = [
 // 24px line icons, drawn for Vita
 const ICON = {
   options: '<path d="M3 18h7l4-9h7"/><path d="M3 18l4-4"/>',
+  perpetual: '<path d="M8.5 12c0-1.9-1.3-3.2-2.8-3.2S3 10.1 3 12s1.2 3.2 2.7 3.2S8.5 13.9 8.5 12zm0 0c0 1.9 1.3 3.2 2.8 3.2S18 13.9 18 12s-1.2-3.2-2.7-3.2S8.5 10.1 8.5 12z"/>',
   perps: '<path d="M7 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><path d="M17 3v18"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>',
   earn: '<path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
   pool: '<path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/>',
@@ -29,6 +30,7 @@ const ico = (id) =>
 const MENUS = [
   { id: 'trade', label: 'Trade', items: [
     ['options', 'Options', 'Calls and puts on US stocks'],
+    ['perpetual', 'Perpetual', 'A call that never expires; you pay funding'],
     ['perps', 'Perps', 'Long or short with leverage'],
   ] },
   { id: 'earn', label: 'Earn', items: [
