@@ -308,6 +308,50 @@ section.sc {
   gap: 12px;
   margin-top: 36px;
   flex-wrap: wrap;
+  align-items: center;
+}
+.cta-alt {
+  color: var(--soft);
+  font-size: 15px;
+  text-decoration: none;
+  padding: 4px 2px;
+}
+.cta-alt:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 44px;
+  margin: 48px 0 0;
+}
+.hero-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.hero-stats dd {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.hero-stats dd small {
+  font-size: 0.5em;
+  font-weight: 600;
+  margin-left: 6px;
+  vertical-align: 0.35em;
+}
+.hero-stats dd small.up { color: var(--up, #35c66b); }
+.hero-stats dd small.down { color: var(--down, #e5564b); }
+.hero-stats dt {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mute);
 }
 
 /* earn */

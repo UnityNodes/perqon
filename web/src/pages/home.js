@@ -557,6 +557,21 @@ async function renderMore() {
   enter('#more a', '#more');
 }
 
+// hero: live NVDA price and the count of listed stocks, straight from the desk
+function renderHeroStats() {
+  const ms = st.markets;
+  const m = ms?.find((x) => x.symbol === SYM) || null;
+  const pr = $('#hsPrice');
+  if (pr && m) {
+    const up = (m.change ?? 0) >= 0;
+    pr.innerHTML = m.change != null
+      ? `${esc(price(m.price))}<small class="${up ? 'up' : 'down'}">${esc(pct(m.change))}</small>`
+      : esc(price(m.price));
+  }
+  const mk = $('#hsMkts');
+  if (mk && ms?.length) mk.textContent = String(ms.length);
+}
+
 function renderMarkets() {
   const ms = st.markets;
   if (!ms?.length) {
@@ -586,7 +601,7 @@ function enter(sel, trigger) {
 }
 if (G && ST && !RM) {
   G.registerPlugin(ST);
-  G.from('.hero h1, .hero .sub, .hero .cta', { y: 30, opacity: 0, filter: 'blur(6px)', duration: 1, ease: 'expo.out', stagger: 0.09, delay: 0.2 });
+  G.from('.hero h1, .hero .sub, .hero .cta, .hero .hero-stats', { y: 30, opacity: 0, filter: 'blur(6px)', duration: 1, ease: 'expo.out', stagger: 0.09, delay: 0.2 });
   $$('section.sc').forEach((sec) => {
     const rv = $$('.rv', sec);
     if (rv.length) G.from(rv, { y: 30, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 72%', once: true } });
@@ -615,6 +630,7 @@ async function boot() {
   st.markets = markets.status === 'fulfilled' ? markets.value : null;
   st.health = health.status === 'fulfilled' ? health.value : null;
   renderMarkets();
+  renderHeroStats();
   renderMore();
   loadReceipts();
 
@@ -637,7 +653,7 @@ boot();
 setInterval(() => {
   if (document.hidden) return;
   loadSession().then(() => { if (!st.exps.length) setCountdownTarget(); });
-  api.markets().then((m) => { st.markets = m; renderMarkets(); renderEarn(); }).catch(() => {});
+  api.markets().then((m) => { st.markets = m; renderMarkets(); renderHeroStats(); renderEarn(); }).catch(() => {});
 }, 60_000);
 setInterval(() => { if (!document.hidden) { moreRetry = 0; renderMore(); } }, 120_000);
 
