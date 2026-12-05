@@ -75,17 +75,19 @@ test('shell: the devnet label is there on devnet and nowhere on mainnet', () => 
   assert.equal(shellEnd('earn'), shellEnd('earn', { network: 'mainnet' }));
 });
 
-test('shell: Perpetual is the promoted tab; Phoenix Perps stays reachable on both networks', () => {
+test('shell: Perp options and Options are the two Trade tabs; Phoenix Perps is not in the nav', () => {
   const count = (html, href) => [...html.matchAll(new RegExp(`href="${href}"`, 'g'))].length;
   for (const opts of [undefined, { network: 'mainnet' }, { network: 'devnet' }]) {
     const top = shellStart('earn', opts);
     const end = shellEnd('earn', opts);
-    // Perpetual is promoted: a top-level link, plus the tab bar and the More sheet
-    assert.equal(count(top, '/perpetual'), 1); // the top-level Perp link
+    // the two Trade tabs are top-level links up top, plus the tab bar and the More sheet below
+    assert.equal(count(top, '/perpetual'), 1); // the top-level Perp options link
     assert.equal(count(end, '/perpetual'), 2); // tab bar and the More sheet
-    // Phoenix Perps is still reachable: the Trade menu up top and the More sheet below
-    assert.equal(count(top, '/perps'), 1); // the Trade menu
-    assert.equal(count(end, '/perps'), 1); // the More sheet
+    assert.equal(count(top, '/options'), 1); // the top-level Options link
+    assert.equal(count(end, '/options'), 2); // tab bar and the More sheet
+    // Phoenix linear perps is gone from the navigation on every network
+    assert.equal(count(top, '/perps'), 0);
+    assert.equal(count(end, '/perps'), 0);
   }
   const tabs = shellEnd('earn', { network: 'devnet' }).match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
   assert.equal([...tabs.matchAll(/<a /g)].length, 4);

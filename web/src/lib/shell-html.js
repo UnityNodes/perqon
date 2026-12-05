@@ -6,7 +6,7 @@
 export const LOGO = `<img class="logo" src="/logo.png" width="28" height="28" alt="">`;
 
 export const NAV = [
-  { group: 'Trade', items: [['options', 'Options'], ['perpetual', 'Perpetual'], ['perps', 'Perps']] },
+  { group: 'Trade', items: [['perpetual', 'Perp options'], ['options', 'Options']] },
   { group: 'Earn', items: [['earn', 'Covered calls and puts'], ['pool', 'Pool']] },
   { group: 'You', items: [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['invite', 'Invite']] },
   { group: 'Desk', items: [['desk', 'Transparency'], ['docs', 'Docs']] },
@@ -14,9 +14,6 @@ export const NAV = [
 
 // 24px line icons, drawn for Vita
 const ICON = {
-  options: '<path d="M3 18h7l4-9h7"/><path d="M3 18l4-4"/>',
-  perpetual: '<path d="M8.5 12c0-1.9-1.3-3.2-2.8-3.2S3 10.1 3 12s1.2 3.2 2.7 3.2S8.5 13.9 8.5 12zm0 0c0 1.9 1.3 3.2 2.8 3.2S18 13.9 18 12s-1.2-3.2-2.7-3.2S8.5 10.1 8.5 12z"/>',
-  perps: '<path d="M7 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><path d="M17 3v18"/><rect x="14.5" y="6" width="5" height="9" rx="1"/>',
   earn: '<path d="M12 21V11"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
   pool: '<path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/>',
   desk: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
@@ -28,10 +25,6 @@ const ico = (id) =>
 
 /** Menus of the top bar: id, label and [page, title, one-line note]. */
 const MENUS = [
-  { id: 'trade', label: 'Trade', items: [
-    ['options', 'Options', 'Calls and puts on US stocks'],
-    ['perps', 'Perps', 'Long or short with leverage'],
-  ] },
   { id: 'earn', label: 'Earn', items: [
     ['earn', 'Covered calls and puts', 'The premium lands now'],
     ['pool', 'Pool', 'Deposit USDC, weekly epochs'],
@@ -88,8 +81,9 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
   <header class="topbar">
     <a class="brand" href="/" aria-label="Perqon home">${LOGO}<span>Perqon</span></a>
     <nav class="main-nav" aria-label="App">
+      <a class="nav-a" href="/perpetual"${page === 'perpetual' ? ' aria-current="page"' : ''}>Perp options</a>
+      <a class="nav-a" href="/options"${page === 'options' ? ' aria-current="page"' : ''}>Options</a>
       ${menus.map((m) => menu(page, m)).join('\n      ')}
-      <a class="nav-a nav-perp" href="/perpetual"${page === 'perpetual' ? ' aria-current="page"' : ''}>Perp<span class="nav-badge">New</span></a>
       ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}
       ${menu(page, moreOf(network))}
     </nav>

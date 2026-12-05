@@ -545,13 +545,10 @@ let moreRetry = 0;
 async function renderMore() {
   const [pool, perp] = await Promise.allSettled([api.pool(), api.perpBook()]);
   if ((pool.status === 'rejected' || perp.status === 'rejected') && moreRetry++ < 4) setTimeout(renderMore, 15_000);
-  const ms = st.markets || [];
-  const h = st.health;
   const nav = pool.status === 'fulfilled' ? pool.value?.thisEpoch?.estimate?.navNow ?? pool.value?.navStart : null;
   const pb = perp.status === 'fulfilled' ? perp.value : null;
   $('#more').innerHTML = [
-    row('/perpetual', 'Perp', 'Perpetual options: long with leverage, no expiry, loss capped at your margin', pb?.exists ? `${usdc(pb.free)} USDC free` : '—', pb?.exists ? `${pb.openCount} open` : (pb?.ready ? 'Ready' : '—')),
-    row('/perps', 'Perps', 'Phoenix order book, through the Perqon builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—'),
+    row('/perpetual', 'Perp options', 'Long with leverage, no expiry, loss capped at your margin', pb?.exists ? `${usdc(pb.free)} USDC free` : '—', pb?.exists ? `${pb.openCount} open` : (pb?.ready ? 'Ready' : '—')),
     row('/pool', 'Pool', "The other side of every option; the team's money takes the first loss", nav != null ? `${usdc(nav)} USDC` : '—', pool.status === 'fulfilled' ? `epoch ${pool.value.epoch}` : '—'),
   ].filter(Boolean).join('');
   enter('#more a', '#more');
@@ -580,8 +577,8 @@ function renderMarkets() {
   }
   $('#mk').innerHTML = ms
     .map((m) => {
-      const tags = [m.opt.listed && m.opt.enabledOnChain ? 'Options' : null, m.perps ? 'Perps' : null].filter(Boolean);
-      const href = `/${m.opt.listed || !m.perps ? 'options' : 'perps'}?market=${encodeURIComponent(m.symbol)}`;
+      const tags = m.opt.listed && m.opt.enabledOnChain ? ['Options'] : [];
+      const href = `/options?market=${encodeURIComponent(m.symbol)}`;
       const up = (m.change ?? 0) >= 0;
       return `<a class="panel" href="${esc(href)}"><span class="t"><img src="${esc(iconUrl(m.symbol))}" alt="" width="30" height="30"><span>${esc(m.symbol)} <small>${esc(m.name)}</small><span class="tags">${tags.map((t) => `<span>${t}</span>`).join('')}</span></span></span><span class="p">${esc(price(m.price))}</span><span class="c ${m.change == null ? '' : up ? 'up' : 'down'}"><b>${esc(price(m.price))}</b>${esc(pct(m.change))}</span>${CHEV}</a>`;
     })
