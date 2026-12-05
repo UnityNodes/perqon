@@ -13,6 +13,7 @@ import { multiplierBlackout } from './mint.ts';
 import { volState } from './vol.ts';
 import { chainState, chainHealth, poolLimits, holdingReservations } from './risk.ts';
 import { optionChain, firmQuote, limitsView, quotableExpiries, modelValue, quoterPubkey, deskStats } from './quotes.ts';
+import { perpOpenQuote, perpSettleQuote, perpPositionsView, perpBookView, perpReady, PERP_EFF_DAYS } from './perpopt.ts';
 import { requireSession, sessionMessage, SESSION_S } from './session.ts';
 import * as phx from './phoenix.ts';
 import { spotOrder, spotExecute, swapEnabled, jupiterKeyed, tokenIcon, lendTokens, lendPosition, lendBody, lendBuild } from './jupiter.ts';
@@ -447,6 +448,30 @@ export function buildRoutes(ctx: ApiCtx) {
   route('GET', '/api/perps/user/:wallet/:what', async (r) => {
     const res = await phx.userData(r.params.what, r.params.wallet, r.query);
     return raw(res.status, res.text);
+  });
+
+  /* ---------------- perpetual options (everlasting capped calls on xStocks) ---------------- */
+  route('GET', '/api/perp/book', async () => perpBookView());
+  route('GET', '/api/perp/positions', async (r) => {
+    const w = r.query.get('wallet') || undefined;
+    if (w && !isPubkey(w)) throw new QuoteError('wallet is not a Solana address');
+    return { wallet: w ?? null, effectiveTenorDays: PERP_EFF_DAYS, ready: perpReady(), positions: await perpPositionsView(w) };
+  });
+  route('POST', '/api/perp/open-quote', async (r) => {
+    rateLimit(r.ip, 'perp', 30);
+    if (!perpReady()) throw new Unavailable('Perp desk is off: QUOTER_SECRET_KEY is not set on the server');
+    const b = r.body || {};
+    const wallet = String(b.wallet || '');
+    if (QUOTE_AUTH === 'required') await requireSession(wallet, b.auth);
+    return perpOpenQuote({ wallet, market: b.market, strike: b.strike, size: b.size });
+  });
+  route('POST', '/api/perp/settle-quote', async (r) => {
+    rateLimit(r.ip, 'perp', 30);
+    if (!perpReady()) throw new Unavailable('Perp desk is off: QUOTER_SECRET_KEY is not set on the server');
+    const b = r.body || {};
+    const wallet = String(b.wallet || '');
+    if (QUOTE_AUTH === 'required') await requireSession(wallet, b.auth);
+    return perpSettleQuote({ wallet, position: b.position });
   });
 
   /* ---------------- company logos ---------------- */

@@ -574,3 +574,162 @@ export const PROGRAM_ERRORS: Record<number, [string, string]> = {
 };
 export const deskPausedText = PROGRAM_ERRORS[6003][1];
 export const errText = (code: number, ticker = '') => (PROGRAM_ERRORS[code]?.[1] ?? '').replace('{TICKER}', ticker);
+
+/* ======================== perpetual options (everlasting) ======================== */
+// Self-contained perp book (tags 7/8, ix 20-24). See INTERFACE.md "Perpetual options".
+
+export const PERP_QUOTE_SIZE = 194;
+export const PERP_STATES = ['Open', 'Closed', 'Liquidated'] as const;
+export const PERP_KIND = { open: 0, funding: 1, settle: 2 } as const;
+export const PERP_FUNDING_PERIOD_S = 86_400;
+
+export const PERP_QUOTE_OFFSETS = {
+  version: 0, program: 1, mint: 33, kind: 65, strikePerToken: 66, capPerToken: 74, sizeRaw: 82,
+  markPerToken: 90, spotPerToken: 98, wallet: 106, validUntil: 138, quoteId: 146, position: 162,
+} as const;
+
+export type PerpQuote = {
+  version: number; program: string; mint: string; kind: number;
+  strikePerToken: bigint; capPerToken: bigint; sizeRaw: bigint; markPerToken: bigint; spotPerToken: bigint;
+  wallet: string; validUntil: bigint; quoteId: Uint8Array; position: string;
+};
+
+export function encodePerpQuote(q: PerpQuote): Uint8Array {
+  const b = new Uint8Array(PERP_QUOTE_SIZE);
+  const dv = new DataView(b.buffer);
+  if (q.quoteId.length !== 16) throw new Error('quote_id must be 16 bytes');
+  const o = PERP_QUOTE_OFFSETS;
+  dv.setUint8(o.version, q.version);
+  b.set(pk32(q.program, 'program'), o.program);
+  b.set(pk32(q.mint, 'mint'), o.mint);
+  dv.setUint8(o.kind, q.kind);
+  dv.setBigUint64(o.strikePerToken, q.strikePerToken, true);
+  dv.setBigUint64(o.capPerToken, q.capPerToken, true);
+  dv.setBigUint64(o.sizeRaw, q.sizeRaw, true);
+  dv.setBigUint64(o.markPerToken, q.markPerToken, true);
+  dv.setBigUint64(o.spotPerToken, q.spotPerToken, true);
+  b.set(pk32(q.wallet, 'wallet'), o.wallet);
+  dv.setBigInt64(o.validUntil, q.validUntil, true);
+  b.set(q.quoteId, o.quoteId);
+  b.set(pk32(q.position, 'position'), o.position);
+  return b;
+}
+
+/** Ed25519SigVerify instruction for a 194-byte perp quote; must sit right before PerpOpen/Funding/Settle. */
+export function perpEd25519IxData(pubkey: Uint8Array, signature: Uint8Array, message: Uint8Array): Uint8Array {
+  if (pubkey.length !== 32 || signature.length !== 64 || message.length !== PERP_QUOTE_SIZE) throw new Error('bad perp ed25519 ix sizes');
+  const b = new Uint8Array(16 + 32 + 64 + PERP_QUOTE_SIZE);
+  const dv = new DataView(b.buffer);
+  dv.setUint8(0, 1);
+  dv.setUint8(1, 0);
+  dv.setUint16(2, 48, true);
+  dv.setUint16(4, 0xffff, true);
+  dv.setUint16(6, 16, true);
+  dv.setUint16(8, 0xffff, true);
+  dv.setUint16(10, 112, true);
+  dv.setUint16(12, PERP_QUOTE_SIZE, true);
+  dv.setUint16(14, 0xffff, true);
+  b.set(pubkey, 16);
+  b.set(signature, 48);
+  b.set(message, 112);
+  return b;
+}
+export const perpEd25519Instruction = (pubkey: Uint8Array, signature: Uint8Array, message: Uint8Array): Instruction => ({
+  programAddress: address(ED25519_PROGRAM), accounts: [], data: perpEd25519IxData(pubkey, signature, message),
+});
+
+export const findPerpBook = (programId = PROGRAM_ID) => pda(programId, [utf8('perpbook')]);
+export const findPerpPosition = (quoteId: Uint8Array, programId = PROGRAM_ID) => {
+  if (quoteId.length !== 16) throw new Error('quote_id must be 16 bytes');
+  return pda(programId, [utf8('perp'), quoteId]);
+};
+export const perpBookUsdc = async (usdcMint = USDC_MINT, programId = PROGRAM_ID) => usdcAta(await findPerpBook(programId), usdcMint);
+
+export type PerpBookAcct = { bump: number; openCount: number; totalCount: bigint; collateralReserved: bigint; marginHeld: bigint; usdcVault: string; freeUsdc: (vaultAmount: bigint) => bigint };
+export function decodePerpBook(d: Uint8Array): PerpBookAcct {
+  if (d.length < 64 || d[0] !== 7) throw new Error('not a perp book account');
+  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  const collateralReserved = dv.getBigUint64(16, true);
+  const marginHeld = dv.getBigUint64(24, true);
+  return {
+    bump: dv.getUint8(1),
+    openCount: dv.getUint32(4, true),
+    totalCount: dv.getBigUint64(8, true),
+    collateralReserved,
+    marginHeld,
+    usdcVault: b58encode(d.slice(32, 64)),
+    freeUsdc: (v: bigint) => { const f = v - collateralReserved - marginHeld; return f > 0n ? f : 0n; },
+  };
+}
+
+export type PerpPositionAcct = {
+  bump: number; state: number; stateName: string; quoteId: Uint8Array; owner: string; mint: string;
+  strikePerToken: bigint; capPerToken: bigint; sizeRaw: bigint; margin: bigint; reserved: bigint;
+  fundingPaid: bigint; lastFundingTs: number; openedTs: number; closedTs: number;
+};
+export function decodePerpPosition(d: Uint8Array): PerpPositionAcct {
+  if (d.length < 156 || d[0] !== 8) throw new Error('not a perp position account');
+  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  const state = dv.getUint8(2);
+  return {
+    bump: dv.getUint8(1),
+    state,
+    stateName: PERP_STATES[state] ?? `State${state}`,
+    quoteId: d.slice(4, 20),
+    owner: b58encode(d.slice(20, 52)),
+    mint: b58encode(d.slice(52, 84)),
+    strikePerToken: dv.getBigUint64(84, true),
+    capPerToken: dv.getBigUint64(92, true),
+    sizeRaw: dv.getBigUint64(100, true),
+    margin: dv.getBigUint64(108, true),
+    reserved: dv.getBigUint64(116, true),
+    fundingPaid: dv.getBigUint64(124, true),
+    lastFundingTs: Number(dv.getBigInt64(132, true)),
+    openedTs: Number(dv.getBigInt64(140, true)),
+    closedTs: Number(dv.getBigInt64(148, true)),
+  };
+}
+
+/** PerpSeed (20): operator seeds the book with USDC; creates it on first call. */
+export async function perpSeedIx(a: { operator: string; amount: bigint }, c?: Ctx) {
+  const p = pid(c), u = usdc(c);
+  const book = await findPerpBook(p);
+  return ix(p, [
+    meta(a.operator, SW), meta(await findConfig(p), R), meta(book, W), meta(await usdcAta(book, u), W),
+    meta(await usdcAta(a.operator, u), W), meta(u, R), meta(TOKEN_PROGRAM, R), meta(ATA_PROGRAM, R), meta(SYSTEM_PROGRAM, R),
+  ], new Args(20).u64(a.amount).done());
+}
+
+/** PerpOpen (21): the quote travels in the preceding Ed25519 instruction. */
+export async function perpOpenIx(a: { owner: string; position: string; margin: bigint }, c?: Ctx) {
+  const p = pid(c), u = usdc(c);
+  const book = await findPerpBook(p);
+  return ix(p, [
+    meta(a.owner, SW), meta(await findConfig(p), R), meta(book, W), meta(a.position, W), meta(await usdcAta(book, u), W),
+    meta(await usdcAta(a.owner, u), W), meta(u, R), meta(TOKEN_PROGRAM, R), meta(SYSTEM_PROGRAM, R), meta(INSTRUCTIONS_SYSVAR, R),
+  ], new Args(21).u64(a.margin).done());
+}
+
+/** PerpFunding (22): operator only; signed mark travels in the preceding Ed25519 instruction. */
+export async function perpFundingIx(a: { operator: string; position: string }, c?: Ctx) {
+  const p = pid(c);
+  return ix(p, [
+    meta(a.operator, S), meta(await findConfig(p), R), meta(await findPerpBook(p), W), meta(a.position, W), meta(INSTRUCTIONS_SYSVAR, R),
+  ], new Uint8Array([22]));
+}
+
+/** PerpSettle (23): the holder closes and is paid; signed spot travels in the preceding Ed25519 instruction. */
+export async function perpSettleIx(a: { owner: string; position: string }, c?: Ctx) {
+  const p = pid(c), u = usdc(c);
+  const book = await findPerpBook(p);
+  return ix(p, [
+    meta(a.owner, SW), meta(await findConfig(p), R), meta(book, W), meta(a.position, W), meta(await usdcAta(book, u), W),
+    meta(await usdcAta(a.owner, u), W), meta(u, R), meta(TOKEN_PROGRAM, R), meta(INSTRUCTIONS_SYSVAR, R),
+  ], new Uint8Array([23]));
+}
+
+/** PerpLiquidate (24): permissionless; only when margin == 0. */
+export async function perpLiquidateIx(a: { caller: string; position: string }, c?: Ctx) {
+  const p = pid(c);
+  return ix(p, [meta(a.caller, S), meta(await findConfig(p), R), meta(await findPerpBook(p), W), meta(a.position, W)], new Uint8Array([24]));
+}

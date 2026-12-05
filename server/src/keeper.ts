@@ -13,8 +13,10 @@ import { DATA_DIR, MARKETS, PROGRAM_ID, EXERCISE_ITM_MIN, marketByMint } from '.
 import { getProgramAccounts, getMultipleAccounts } from './rpc.ts';
 import {
   decodePosition, decodeMarket, positionAccounts, exerciseIx, settleOrCollectIx, notePauseIx, poolRollIx, ACCOUNT_SIZES, f64FromBits,
+  perpFundingIx, perpLiquidateIx,
   type PositionAcct, type MarketAcct,
 } from './program.ts';
+import { perpReady, listOpenPositions, perpFundingSigned } from './perpopt.ts';
 import { chainState, refreshChain, positionsToServe } from './risk.ts';
 import { mintState, usdPriceAt, jupPrice, pollMints } from './prices.ts';
 import { effectiveMultiplier, parseMint } from './mint.ts';
@@ -25,7 +27,10 @@ import type { DB } from './db.ts';
 
 const nowS = () => Math.floor(Date.now() / 1000);
 export const SNAPSHOT_DIR = join(DATA_DIR, 'roll-snapshots');
-export const keeperHealth = { enabled: false, operator: '' as string, lastTickAt: 0, lastError: '', operatorMatchesConfig: null as boolean | null, rollStatus: '' as string, manual: [] as string[] };
+// How often the keeper charges funding on a perp position. The program computes dt from
+// last_funding_ts, so a longer gap just charges more at once — this only bounds tx volume.
+const PERP_FUNDING_MIN_S = 60;
+export const keeperHealth = { enabled: false, operator: '' as string, lastTickAt: 0, lastError: '', operatorMatchesConfig: null as boolean | null, rollStatus: '' as string, manual: [] as string[], perpOpen: 0 };
 
 /** End of the exercise window for a position, with the issuer-pause extension (INTERFACE.md "Exercise window").
  *  Infinity while paused and not resumed. resume_ts == 0 is read as "not resumed" (NOT VERIFIED against the program). */
@@ -159,7 +164,35 @@ export class Keeper {
         sendInstructions(this.signer, [settleOrCollectIx(9, this.signer.address, await positionAccounts({ position: pubkey, mint: p.mint, user: p.user, tokenVault: p.tokenVault, usdcVault: p.usdcVault }))]));
     }
 
+    await this.perpSweep(t);
     await this.maybeRoll(open.length + exercised.length);
+  }
+
+  /** Perpetual options: charge funding on every open position and liquidate drained ones.
+   *  The perp book is separate from the epoch pool, so this never affects the roll. */
+  async perpSweep(t: number) {
+    if (!perpReady()) return;
+    let positions: Awaited<ReturnType<typeof listOpenPositions>>;
+    try {
+      positions = await listOpenPositions();
+    } catch (e: any) {
+      keeperHealth.manual.push(`perp sweep failed: ${e.message}`);
+      return;
+    }
+    keeperHealth.perpOpen = positions.length;
+    for (const p of positions) {
+      if (p.margin === 0n) {
+        // margin exhausted: close it (permissionless), freeing the book's reserve
+        await this.attempt(`perpliq:${p.address}`, 'perp_liquidate', p.address, async () =>
+          sendInstructions(this.signer, [await perpLiquidateIx({ caller: this.signer.address, position: p.address })]));
+        continue;
+      }
+      if (t - p.lastFundingTs < PERP_FUNDING_MIN_S) continue;
+      const signed = await perpFundingSigned(p);
+      if (!signed) { keeperHealth.manual.push(`perp funding ${p.address}: no price sample`); continue; }
+      await this.attempt(`perpfund:${p.address}`, 'perp_funding', p.address, async () =>
+        sendInstructions(this.signer, [signed.ed25519Ix, await perpFundingIx({ operator: this.signer.address, position: p.address })]));
+    }
   }
 
   async maybeRoll(openOnChain: number) {
