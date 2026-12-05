@@ -5,12 +5,15 @@
 //   API_URL=http://127.0.0.1:8793 RPC_URL=https://api.devnet.solana.com TOKENS_FILE=tokens.devnet.json \
 //   KEYS_DIR=<devnet keys> node devnet-web-builders.mjs
 //
-// Devnet only (test tokens, test key). It opens one small covered call for alice and closes it again.
+// Devnet only (test tokens, test key). It opens one small covered call for alice and closes it again, makes a pool deposit,
+// and with EXERCISE=1 also buys an in-the-money put (quote signed with the devnet quoter key), waits for expiry and
+// exercises and settles it with the site's exerciseIx and settleIx (about 6 minutes).
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import nacl from 'tweetnacl';
 import { PublicKey } from '@solana/web3.js';
-import { conn, alice, USDC, NVDAX, TOKEN, T22, ata } from './lib.mjs';
+import crypto from 'node:crypto';
+import { conn, alice, quoter, USDC, NVDAX, TOKEN, T22, ata, now, sleep } from './lib.mjs';
 
 const API = process.env.API_URL || 'http://127.0.0.1:8793';
 const RPC_URL = process.env.RPC_URL || 'https://api.devnet.solana.com';
@@ -70,7 +73,11 @@ async function trade(body, kind) {
   return { resp, sig };
 }
 
+const chainMod = await vite.ssrLoadModule('/src/lib/chain.js');
+const ONLY = process.env.ONLY || ''; // 'exercise' or 'collect' skips steps 1 to 3 (fewer RPC calls on the public devnet endpoint)
+const ONLY_EXERCISE = ONLY === 'exercise';
 try {
+  if (!ONLY) {
   console.log('1. fill: sell a covered call, built by the site');
   const chain = await get('/api/chain?market=NVDAx&size=0.05');
   const row = chain.rows.filter((x) => x.call.sell.ok && x.strike > chain.sharePrice).at(0) ?? chain.rows.find((x) => x.call.sell.ok);
@@ -90,7 +97,6 @@ try {
   void closeQuote;
 
   console.log('3. pool deposit: 10 USDC into the senior tranche, built by the site');
-  const chainMod = await vite.ssrLoadModule('/src/lib/chain.js');
   const core = await chainMod.loadCore({ fresh: true });
   const member0 = await chainMod.loadMember(user);
   const epochRecord = await tx.epochRecordFor(member0, core.pool);
@@ -102,7 +108,61 @@ try {
   check(before - (await balOf(usdcAta)) === amount, 'alice paid 10 USDC into the pool vault');
   const member1 = await chainMod.loadMember(user);
   check(!!member1, 'member account exists');
-  console.log('  member:', JSON.stringify(member1, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));
+  console.log('  member:', JSON.stringify(member1, (k, v) => (typeof v === 'bigint' ? v.toString() : v)));  }
+  if (process.env.EXERCISE === '1' || ONLY_EXERCISE) {
+    console.log('4. exercise: alice buys an in-the-money put, waits for expiry, exercises and settles it with the site builders');
+    const core = await chainMod.loadCore({ fresh: true });
+    const cfg = core.config;
+    const t0 = await now();
+    const expiry = t0 + Number(cfg.minTenorS) + 30;
+    const quoteId = crypto.randomBytes(16);
+    const strike = 300_000_000n; // 300 USDC per token, far above the share price
+    const size = 5_000_000n; // 0.05 token
+    const quoteBytes = tx.encodeQuote({ mint: NVDAX.toBase58(), action: tx.ACTION.UserBuysPut, strikePerToken: strike, sizeRaw: size, expiryTs: expiry, premium: 500_000n, wallet: user, epoch: core.pool.epoch, validUntil: t0 + 120, quoteId });
+    const signature = nacl.sign.detached(quoteBytes, quoter.secretKey);
+    const { instructions, vitaIndex } = await tx.quoteTradeInstructions({ user, quoteBytes, signature, quoter: quoter.publicKey.toBase58(), kind: 'fill' });
+    const u0 = await balOf(usdcAta), n0 = await balOf(nvdaAta);
+    await tx.sendInstructions({ payer: user, instructions, sign, layout: { vitaIndex, edIndex: vitaIndex - 1 } });
+    const posAddr = (await tx.pdas.position(quoteId)).address;
+    let pos = await chainMod.loadPosition(posAddr);
+    check(pos && pos.state === 0 && pos.user === user, `put position open, user holds it (${pos?.stateName})`);
+    check(u0 - (await balOf(usdcAta)) === 500_000n, 'alice paid the 0.5 USDC premium');
+    const wait = expiry - (await now()) + 3;
+    console.log(`  waiting ${wait} s for expiry`);
+    await sleep(Math.max(0, wait) * 1000);
+    while ((await now()) <= expiry) await sleep(2000);
+    const exIx = await tx.exerciseIx({ signer: user, position: pos });
+    await tx.sendInstructions({ payer: user, instructions: [exIx], sign, layout: { vitaIndex: 0 } });
+    pos = await chainMod.loadPosition(posAddr);
+    check(pos.state === 1 || pos.state === 2, `exercised (${pos.stateName})`);
+    if (pos.state === 1) {
+      const stIx = await tx.settleIx({ caller: user, position: pos });
+      try {
+        await tx.sendInstructions({ payer: user, instructions: [stIx], sign, layout: { vitaIndex: 0 } });
+      } catch (e) {
+        // the desk's keeper settles exercised positions too and may get there first
+        pos = await chainMod.loadPosition(posAddr);
+        if (pos.state !== 2) throw e;
+      }
+      pos = await chainMod.loadPosition(posAddr);
+    }
+    check(pos.state === 2, `settled (${pos.stateName})`);
+    check((await balOf(usdcAta)) - u0 === 15_000_000n - 500_000n, 'alice got the 15 USDC strike for 0.05 token (minus the premium paid)');
+    check(n0 - (await balOf(nvdaAta)) === size, 'alice delivered 0.05 NVDAx');
+  }
+  if (process.env.COLLECT) {
+    console.log('5. collect: an option that expired unexercised, returned to the pool with the site builder');
+    const address = process.env.COLLECT;
+    const core = await chainMod.loadCore({ fresh: true });
+    let pos = await chainMod.loadPosition(address);
+    const windowEnd = Number(pos.expiryTs) + Number(core.config.exerciseWindowS);
+    check(pos.state === 0, `position is still open (${pos.stateName})`);
+    check((await now()) > windowEnd, 'the exercise window is over');
+    const ix = await tx.collectIx({ caller: user, position: pos });
+    await tx.sendInstructions({ payer: user, instructions: [ix], sign, layout: { vitaIndex: 0 } });
+    pos = await chainMod.loadPosition(address);
+    check(pos.state === 3, `collected (${pos.stateName})`);
+  }
 } catch (e) {
   failed++;
   console.log('  FAIL', e.message || e, e.logs ? `\n${e.logs.join('\n')}` : '');
