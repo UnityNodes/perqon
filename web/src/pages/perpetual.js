@@ -12,7 +12,7 @@ import { loadBalances } from '../lib/chain.js';
 import { quoteAuth } from '../lib/signin.js';
 import { ensureRisk } from '../lib/risk.js';
 import { txToast, $ } from '../lib/ui.js';
-import { now, esc, usdc, usdc4, price, tokens, fromRaw, toRaw, short } from '../lib/format.js';
+import { now, esc, usdc, usdc4, price, tokens, fromRaw, toRaw } from '../lib/format.js';
 import {
   decodePerpQuote, checkPerpQuote, bytesFrom, perpTradeInstructions, sendInstructions, ed25519Data,
   pdas, PERP_QUOTE_SIZE, PERP_KIND,

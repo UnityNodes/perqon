@@ -15,7 +15,6 @@ import {
 import { getAccount, getProgramAccounts, tokenAmount } from './rpc.ts';
 import { signBytes, b64encode, b58decode, hex, isPubkey, type Ed25519Key } from './keys.ts';
 
-const YEAR = 365 * 86400;
 const nowS = () => Math.floor(Date.now() / 1000);
 const toRaw = (usd: number) => BigInt(Math.max(0, Math.round(usd * 1e6)));
 const usd = (raw: bigint) => Number(raw) / 1e6;
@@ -51,7 +50,7 @@ function priceFor(m: MarketDef, strikeShare: number, t: number) {
   const spotPt = p.tokenPrice; // USDC per 1.0 token
   const strikePt = strikeShare * p.mult; // same per-token space
   const mark = bs(spotPt, strikePt, EFF_YEARS, iv.iv, true).price;
-  return { spotPt, strikePt, markPt: mark, mult: p.mult, usdPrice: p.usdPrice, iv: iv.iv };
+  return { spotPt, strikePt, markPt: mark, usdPrice: p.usdPrice, iv: iv.iv };
 }
 
 async function sign(pq: PerpQuote) {
@@ -241,7 +240,7 @@ export async function perpPositionsView(wallet?: string) {
       strike: Number(p.strikePerToken) / 1e6, cap: Number(p.capPerToken) / 1e6, size: Number(p.sizeRaw) / 1e8,
       margin: usd(p.margin), reserved: usd(p.reserved), fundingPaid: usd(p.fundingPaid),
       spot: live?.usdPrice ?? null, markPerToken: live ? Number(markPt) / 1e6 : null, spotPerToken: live ? Number(spotPt) / 1e6 : null,
-      intrinsicNow: usd(payout), payoutIfSettledNow: usd(payout),
+      payoutIfSettledNow: usd(payout),
       fundingOwedNow: usd(fundingOwed), fundingPerDay: usd(fundingDue(markPt, intrinsic, p.sizeRaw, PERP_FUNDING_PERIOD_S)),
       marginAfterOwed: usd(p.margin > fundingOwed ? p.margin - fundingOwed : 0n),
       openedTs: p.openedTs, lastFundingTs: p.lastFundingTs, closedTs: p.closedTs || null, iv: live?.iv ?? null,

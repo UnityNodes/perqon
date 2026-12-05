@@ -643,7 +643,6 @@ export const findPerpPosition = (quoteId: Uint8Array, programId = PROGRAM_ID) =>
   if (quoteId.length !== 16) throw new Error('quote_id must be 16 bytes');
   return pda(programId, [utf8('perp'), quoteId]);
 };
-export const perpBookUsdc = async (usdcMint = USDC_MINT, programId = PROGRAM_ID) => usdcAta(await findPerpBook(programId), usdcMint);
 
 export type PerpBookAcct = { bump: number; openCount: number; totalCount: bigint; collateralReserved: bigint; marginHeld: bigint; usdcVault: string; freeUsdc: (vaultAmount: bigint) => bigint };
 export function decodePerpBook(d: Uint8Array): PerpBookAcct {
@@ -690,42 +689,12 @@ export function decodePerpPosition(d: Uint8Array): PerpPositionAcct {
   };
 }
 
-/** PerpSeed (20): operator seeds the book with USDC; creates it on first call. */
-export async function perpSeedIx(a: { operator: string; amount: bigint }, c?: Ctx) {
-  const p = pid(c), u = usdc(c);
-  const book = await findPerpBook(p);
-  return ix(p, [
-    meta(a.operator, SW), meta(await findConfig(p), R), meta(book, W), meta(await usdcAta(book, u), W),
-    meta(await usdcAta(a.operator, u), W), meta(u, R), meta(TOKEN_PROGRAM, R), meta(ATA_PROGRAM, R), meta(SYSTEM_PROGRAM, R),
-  ], new Args(20).u64(a.amount).done());
-}
-
-/** PerpOpen (21): the quote travels in the preceding Ed25519 instruction. */
-export async function perpOpenIx(a: { owner: string; position: string; margin: bigint }, c?: Ctx) {
-  const p = pid(c), u = usdc(c);
-  const book = await findPerpBook(p);
-  return ix(p, [
-    meta(a.owner, SW), meta(await findConfig(p), R), meta(book, W), meta(a.position, W), meta(await usdcAta(book, u), W),
-    meta(await usdcAta(a.owner, u), W), meta(u, R), meta(TOKEN_PROGRAM, R), meta(SYSTEM_PROGRAM, R), meta(INSTRUCTIONS_SYSVAR, R),
-  ], new Args(21).u64(a.margin).done());
-}
-
 /** PerpFunding (22): operator only; signed mark travels in the preceding Ed25519 instruction. */
 export async function perpFundingIx(a: { operator: string; position: string }, c?: Ctx) {
   const p = pid(c);
   return ix(p, [
     meta(a.operator, S), meta(await findConfig(p), R), meta(await findPerpBook(p), W), meta(a.position, W), meta(INSTRUCTIONS_SYSVAR, R),
   ], new Uint8Array([22]));
-}
-
-/** PerpSettle (23): the holder closes and is paid; signed spot travels in the preceding Ed25519 instruction. */
-export async function perpSettleIx(a: { owner: string; position: string }, c?: Ctx) {
-  const p = pid(c), u = usdc(c);
-  const book = await findPerpBook(p);
-  return ix(p, [
-    meta(a.owner, SW), meta(await findConfig(p), R), meta(book, W), meta(a.position, W), meta(await usdcAta(book, u), W),
-    meta(await usdcAta(a.owner, u), W), meta(u, R), meta(TOKEN_PROGRAM, R), meta(INSTRUCTIONS_SYSVAR, R),
-  ], new Uint8Array([23]));
 }
 
 /** PerpLiquidate (24): permissionless; only when margin == 0. */
