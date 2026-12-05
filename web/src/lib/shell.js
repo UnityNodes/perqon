@@ -11,6 +11,7 @@ import { accountUrl, API_URL, RPC_URL, NETWORK } from './env.js';
 import { faucetOn, claimTestTokens } from './faucet.js';
 import { flash } from './motion.js';
 import { mountNav } from './nav.js';
+import { tickerReps } from './ticker.js';
 import '../motion.css';
 import '../aster.css';
 import { setFaviconSession, initFavicon } from './favicon.js';
@@ -231,20 +232,28 @@ function renderMbarStats() {
 
 /* ---------- ticker strip: every market with its price and day change, from the desk ---------- */
 
-function renderTicker() {
-  const track = $('#tkTrack'), st = $('#tkState');
-  if (!track || !st) return;
-  const ok = shell.deskReachable;
-  st.className = 'tk-state ' + (ok === true ? 'on' : ok === false ? 'off' : '');
-  st.lastElementChild.textContent = ok === true ? 'Live' : ok === false ? 'Offline' : 'Checking';
-  const list = shell.markets;
-  const sig = list.map((m) => m.symbol).join(',');
-  if (track.dataset.sig !== sig) {
-    track.dataset.sig = sig;
-    const one = (hidden) => `<div class="tk-run"${hidden ? ' aria-hidden="true"' : ''}>${list.map((m) => `<a href="/options?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden ? ' tabindex="-1"' : ''}><b>${esc(m.symbol)}</b><span class="num tk-p"></span><span class="num tk-c"></span></a>`).join('')}</div>`;
-    track.innerHTML = list.length ? one(false) + one(true) : '';
-    track.style.setProperty('--tk-n', String(list.length));
-  }
+/** Two identical runs of the market list, each repeating the list `reps` times (copies after the first are hidden from screen readers). */
+function buildTicker(track, list, reps) {
+  const run = (hidden) =>
+    `<div class="tk-run"${hidden ? ' aria-hidden="true"' : ''}>${Array.from({ length: reps }, (_, i) =>
+      list.map((m) => `<a href="/options?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden || i > 0 ? ' tabindex="-1" aria-hidden="true"' : ''}><b>${esc(m.symbol)}</b><span class="num tk-p"></span><span class="num tk-c"></span></a>`).join('')).join('')}</div>`;
+  track.innerHTML = list.length ? run(false) + run(true) : '';
+  track.dataset.reps = String(reps);
+  track.style.setProperty('--tk-n', String(list.length * reps)); // the scroll speed stays the same per market
+}
+
+/** A run narrower than the strip leaves an empty stretch at the right end: repeat the list until it is not. */
+function fitTicker(track, list) {
+  if (!list.length) return;
+  const reps = Number(track.dataset.reps) || 1;
+  const unit = track.firstElementChild ? track.firstElementChild.scrollWidth / reps : 0;
+  const want = tickerReps(unit, track.clientWidth);
+  if (want === reps) return;
+  buildTicker(track, list, want);
+  fillTickerPrices(track, list);
+}
+
+function fillTickerPrices(track, list) {
   for (const m of list) {
     const px = price(m.tokenPrice ?? m.price);
     const ch = m.change == null ? '' : pct(m.change);
@@ -256,6 +265,23 @@ function renderTicker() {
       c.className = cls;
     });
   }
+}
+
+function renderTicker() {
+  const track = $('#tkTrack'), st = $('#tkState');
+  if (!track || !st) return;
+  const ok = shell.deskReachable;
+  st.className = 'tk-state ' + (ok === true ? 'on' : ok === false ? 'off' : '');
+  st.lastElementChild.textContent = ok === true ? 'Live' : ok === false ? 'Offline' : 'Checking';
+  const list = shell.markets;
+  const sig = list.map((m) => m.symbol).join(',');
+  if (track.dataset.sig !== sig) {
+    track.dataset.sig = sig;
+    track.dataset.reps = '';
+    buildTicker(track, list, 1);
+  }
+  fillTickerPrices(track, list);
+  fitTicker(track, list); // measure one copy with its prices, then repeat the list until a run is as wide as the strip
 }
 
 function openMarketPicker() {
@@ -455,6 +481,11 @@ export function mountShell() {
       emitData();
     });
   }
+  let fitT = 0;
+  addEventListener('resize', () => {
+    clearTimeout(fitT);
+    fitT = setTimeout(() => { const t = $('#tkTrack'); if (t) fitTicker(t, shell.markets); }, 150);
+  });
   setInterval(refreshSession, 30000);
   setInterval(refreshMarkets, 15000);
   setInterval(refreshCore, 60000);
