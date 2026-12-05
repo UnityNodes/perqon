@@ -267,8 +267,8 @@ function formError() {
   if (st.bal && marginNum() > fromRaw(st.bal.usdc, 6)) return `You have ${usdc(fromRaw(st.bal.usdc, 6), 'down')} USDC.`;
   if (spot() == null) return 'Waiting for the price.';
   const d = derived();
-  if (!d || d.size < STEP) return 'Raise the margin or leverage — the size rounds to zero.';
-  if (st.book?.exists && d.notional > st.book.free + 1e-6) return `The desk book has ${usdc(st.book.free)} USDC free — lower leverage.`;
+  if (!d || d.size < STEP) return 'Raise the margin or leverage: the size rounds to zero.';
+  if (st.book?.exists && d.notional > st.book.free + 1e-6) return `The desk book has ${usdc(st.book.free)} USDC free. Lower the leverage.`;
   return null;
 }
 

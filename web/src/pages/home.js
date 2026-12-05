@@ -543,12 +543,14 @@ const row = (href, t, sub, p, c, cls = '') =>
 
 let moreRetry = 0;
 async function renderMore() {
-  const [pool] = await Promise.allSettled([api.pool()]);
-  if (pool.status === 'rejected' && moreRetry++ < 4) setTimeout(renderMore, 15_000);
+  const [pool, perp] = await Promise.allSettled([api.pool(), api.perpBook()]);
+  if ((pool.status === 'rejected' || perp.status === 'rejected') && moreRetry++ < 4) setTimeout(renderMore, 15_000);
   const ms = st.markets || [];
   const h = st.health;
   const nav = pool.status === 'fulfilled' ? pool.value?.thisEpoch?.estimate?.navNow ?? pool.value?.navStart : null;
+  const pb = perp.status === 'fulfilled' ? perp.value : null;
   $('#more').innerHTML = [
+    row('/perpetual', 'Perp', 'Perpetual options: long with leverage, no expiry, loss capped at your margin', pb?.exists ? `${usdc(pb.free)} USDC free` : '—', pb?.exists ? `${pb.openCount} open` : (pb?.ready ? 'Ready' : '—')),
     row('/perps', 'Perps', 'Phoenix order book, through the Perqon builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—'),
     row('/pool', 'Pool', "The other side of every option; the team's money takes the first loss", nav != null ? `${usdc(nav)} USDC` : '—', pool.status === 'fulfilled' ? `epoch ${pool.value.epoch}` : '—'),
   ].filter(Boolean).join('');
