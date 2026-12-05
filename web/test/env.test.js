@@ -86,3 +86,16 @@ test('shell: Perps is in every menu on mainnet and in none on devnet', () => {
   const tabs = shellEnd('earn', { network: 'devnet' }).match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
   assert.equal([...tabs.matchAll(/<a /g)].length, 3);
 });
+
+test('shell: devnet builds link to the Solana devnet faucet in the More menu and the phone sheet; mainnet has no faucet', () => {
+  const FAUCET = 'https://faucet.solana.com';
+  const top = shellStart('earn', { network: 'devnet' });
+  const more = top.slice(top.indexOf('id="menu-more"'), top.indexOf('</nav>'));
+  assert.match(more, new RegExp(`<a href="${FAUCET}" target="_blank" rel="noopener noreferrer">`));
+  assert.match(more, /<b>Faucet<\/b>/);
+  assert.equal(more.includes('aria-current'), false); // an outside link is never the current page
+  assert.match(shellEnd('earn', { network: 'devnet' }), new RegExp(`<a href="${FAUCET}" target="_blank" rel="noopener noreferrer">Faucet</a>`));
+  for (const html of [shellStart('earn'), shellEnd('earn'), shellStart('earn', { network: 'mainnet' }), shellEnd('earn', { network: 'mainnet' })]) {
+    assert.equal(/faucet/i.test(html), false);
+  }
+});

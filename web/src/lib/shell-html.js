@@ -20,6 +20,7 @@ const ICON = {
   pool: '<path d="M12 3c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z"/>',
   desk: '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   docs: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
+  faucet: '<circle cx="12" cy="12" r="8"/><path d="M12 8v6"/><path d="M9.5 11.5L12 14l2.5-2.5"/>',
 };
 const ico = (id) =>
   `<svg class="mi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id] || ''}</svg>`;
@@ -42,6 +43,11 @@ const MORE = { id: 'more', label: 'More', items: [
   ['docs', 'Docs', 'Reference and risks'],
 ] };
 
+/** Devnet only: where a wallet gets the SOL for fees (the desk's own faucet hands out test tokens, not SOL). */
+const FAUCET_URL = 'https://faucet.solana.com';
+const isOutside = (id) => /^https:\/\//.test(id);
+const moreOf = (network) => (network === 'devnet' ? { ...MORE, items: [...MORE.items, [FAUCET_URL, 'Faucet', 'Free devnet SOL for fees']] } : MORE);
+
 const TABBAR = [['earn', 'Earn'], ['options', 'Options'], ['perps', 'Perps'], ['portfolio', 'Portfolio']];
 
 /** Phoenix perps exist on mainnet only: on devnet the entry is left out of every menu. */
@@ -57,7 +63,9 @@ export const netTag = (network) =>
 const CHEV = '<svg class="chev" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const link = (page, id, label) =>
-  `<a href="/${id}"${page === id ? ' aria-current="page"' : ''}>${label}</a>`;
+  isOutside(id)
+    ? `<a href="${id}" target="_blank" rel="noopener noreferrer">${label}</a>`
+    : `<a href="/${id}"${page === id ? ' aria-current="page"' : ''}>${label}</a>`;
 
 const menu = (page, m) => {
   const on = m.items.some(([id]) => id === page);
@@ -66,7 +74,7 @@ const menu = (page, m) => {
   return `<div class="nav-grp" data-menu>
         <button class="nav-btn" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="menu-${m.id}"${on ? ' aria-current="page"' : ''}>${m.label}${CHEV}</button>
         <div class="mega" id="menu-${m.id}">
-          ${m.items.map(([id, title, note]) => `<a href="/${id}"${page === id ? ' aria-current="page"' : ''}><span class="mi-tile">${ico(id)}</span><span class="mi-txt"><b>${title}</b><span>${note}</span></span></a>`).join('')}
+          ${m.items.map(([id, title, note]) => `<a href="${isOutside(id) ? id : `/${id}`}"${isOutside(id) ? ' target="_blank" rel="noopener noreferrer"' : page === id ? ' aria-current="page"' : ''}><span class="mi-tile">${ico(isOutside(id) ? 'faucet' : id)}</span><span class="mi-txt"><b>${title}</b><span>${note}</span></span></a>`).join('')}
         </div>
       </div>`;
 };
@@ -81,7 +89,7 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
     <nav class="main-nav" aria-label="App">
       ${menus.map((m) => menu(page, m)).join('\n      ')}
       ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}
-      ${menu(page, MORE)}
+      ${menu(page, moreOf(network))}
     </nav>
     <span class="top-sp"></span>${netTag(network)}
     <div class="top-wallet">
@@ -106,6 +114,7 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
 export function shellEnd(page, { network = 'mainnet' } = {}) {
   const tabs = without(network, TABBAR);
   const nav = NAV.map((g) => ({ ...g, items: without(network, g.items) })).filter((g) => g.items.length);
+  if (network === 'devnet') nav.find((g) => g.group === 'Desk')?.items.push([FAUCET_URL, 'Faucet']);
   const more = !tabs.some(([id]) => id === page);
   return `
   </div>
