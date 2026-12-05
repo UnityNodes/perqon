@@ -6,7 +6,7 @@ import {
   MARKETS, PROGRAM_ID, QuoteError, Unavailable, SIZE_STEP_RAW, RAW_PER_TOKEN, MIN_PREMIUM, QUOTE_TTL_S, MAX_LIVE_QUOTES,
   TAKER_PREMIUM_24H, STRIKE_BAND, STRIKE_BAND_ACCEPT, findMarket, type MarketDef,
 } from './config.ts';
-import { deskPrice, premiumRaw, bs, type SpreadCtx } from './pricing.ts';
+import { deskPrice, premiumRaw, type SpreadCtx } from './pricing.ts';
 import { sessionAt, expiriesUntil } from './calendar.ts';
 import { marketPrice, type Quoteable } from './prices.ts';
 import { ivFor, ivMissing, twoSided } from './vol.ts';
@@ -24,7 +24,7 @@ const nowS = () => Math.floor(Date.now() / 1000);
 
 let db: DB | null = null;
 let quoter: Ed25519Key | null = null;
-export const deskStats = { lastQuoteAt: 0, quotes24h: [] as number[] };
+export const deskStats = { lastQuoteAt: 0 };
 export function initQuotes(d: DB, q: Ed25519Key | null) {
   db = d;
   quoter = q;
@@ -33,7 +33,7 @@ export const quoterPubkey = () => quoter?.address ?? null;
 
 /* ---------------- helpers ---------------- */
 export function strikeStep(spot: number) {
-  return spot < 100 ? 1 : spot < 200 ? 2.5 : spot < 400 ? 5 : 10; // same steps as Vita pricing.strikeGrid
+  return spot < 100 ? 1 : spot < 200 ? 2.5 : spot < 400 ? 5 : 10;
 }
 /** Strikes on the market step within ±band of the share price. */
 export function strikeList(spot: number, band = STRIKE_BAND): number[] {
@@ -214,8 +214,6 @@ async function respond(q: Quote, extra: Record<string, unknown>, mint: string, u
   const { msg, sig } = await sign(q);
   const acc = await positionAccounts({ position, mint, user });
   deskStats.lastQuoteAt = nowS();
-  deskStats.quotes24h.push(deskStats.lastQuoteAt);
-  while (deskStats.quotes24h.length && deskStats.quotes24h[0] < deskStats.lastQuoteAt - 86400) deskStats.quotes24h.shift();
   return {
     quote: b64encode(msg), signature: b64encode(sig), quoterPubkey: quoter!.address, quoteId: hex(q.quoteId),
     ed25519IxData: b64encode(ed25519IxData(quoter!.publicKey, sig, msg)),
@@ -429,4 +427,3 @@ export function modelValue(pos: { mint: string; isCall: boolean; strikePerToken:
   const g = twoSided(p.tokenPrice, Number(pos.strikePerToken) / 1e6, years, iv.iv, iv.ivBid, pos.isCall, spreadCtx(p));
   return { mark: g.mark * (Number(pos.sizeRaw) / 1e8), bid: g.bid * (Number(pos.sizeRaw) / 1e8), ask: g.ask * (Number(pos.sizeRaw) / 1e8), tokenPrice: p.tokenPrice, iv: iv.iv };
 }
-export { bs };

@@ -17,7 +17,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const SPACING_MS = RPC_IS_PUBLIC ? 150 : 0;
 let nextSlot = 0;
 let id = 0;
-export const rpcStats = { calls: 0, errors: 0, lastError: '' as string, lastOkAt: 0 };
+export const rpcStats = { calls: 0, errors: 0, lastError: '' as string };
 
 export async function rpcCall<T = any>(method: string, params: any[] = [], retries = 3): Promise<T> {
   for (let attempt = 0; ; attempt++) {
@@ -38,7 +38,6 @@ export async function rpcCall<T = any>(method: string, params: any[] = [], retri
       if (r.status === 429 || r.status >= 500) throw new RpcError(`HTTP ${r.status} from RPC`, r.status);
       const j: any = await r.json();
       if (j.error) throw new RpcError(j.error.message || 'RPC error', j.error.code ?? 0, j.error.data);
-      rpcStats.lastOkAt = Date.now();
       return j.result as T;
     } catch (e: any) {
       const retryable = !(e instanceof RpcError) || e.code === 429 || e.code >= 500;

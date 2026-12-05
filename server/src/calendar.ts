@@ -84,8 +84,6 @@ export function upcomingExpiries(nowMs: number, count = 10, minLeadS = 15 * 60):
 
 /** Years the holiday table above covers. Outside them every weekday counts as a trading day. */
 export const CALENDAR_YEARS = [2026, 2027];
-export const isHoliday = (key: string) => HOLIDAYS.has(key);
-export const isEarlyClose = (key: string) => EARLY_CLOSE.has(key);
 
 /** ET calendar date (y, m, d) shifted by `days`. Works on dates, so DST never skips or repeats a day. */
 function addDays(p: { y: number; m: number; d: number }, days: number) {

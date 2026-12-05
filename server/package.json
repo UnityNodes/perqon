@@ -2,7 +2,9 @@
   "name": "vita-solana-server",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "tsx src/index.ts",
     "dev": "tsx watch src/index.ts",
@@ -12,7 +14,6 @@
   },
   "dependencies": {
     "@noble/ed25519": "3.2.0",
-    "@noble/hashes": "2.4.0",
     "@solana/kit": "8.6.0"
   },
   "devDependencies": {

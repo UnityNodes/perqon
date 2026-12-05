@@ -59,7 +59,7 @@ async function main() {
 
   const db = openDb();
   initQuotes(db, quoter);
-  initPerp(quoter, operator?.address ?? null); // perp desk signs quotes with the quoter; keeper funds with the operator
+  initPerp(quoter); // perp desk signs quotes with the quoter
   const ctx = { db, startedAt: Math.floor(Date.now() / 1000), faucet: createFaucet({ db, key: faucetKey }) };
   const server = startApi(ctx, PORT);
   server.on('listening', () => info(`API on http://localhost:${PORT}/api/health`));

@@ -24,10 +24,8 @@ export const PERP_EFF_DAYS = 2;
 const EFF_YEARS = PERP_EFF_DAYS / 365;
 
 let quoter: Ed25519Key | null = null;
-let operatorAddr: string | null = null;
-export function initPerp(q: Ed25519Key | null, operator: string | null) {
+export function initPerp(q: Ed25519Key | null) {
   quoter = q;
-  operatorAddr = operator;
 }
 export const perpReady = () => !!quoter;
 

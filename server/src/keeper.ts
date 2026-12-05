@@ -259,4 +259,3 @@ export function findSnapshot(epoch: number, hashHex: string | null): { file: str
   }
   return null;
 }
-export { f64FromBits };

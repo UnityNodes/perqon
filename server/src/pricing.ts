@@ -25,13 +25,6 @@ export function bs(S: number, K: number, years: number, iv: number, isCall: bool
   };
 }
 
-/** Strike grid: 9 strikes around spot. */
-export function strikeGrid(spot: number) {
-  const step = spot < 100 ? 1 : spot < 200 ? 2.5 : spot < 400 ? 5 : 10;
-  const c = Math.round(spot / step) * step;
-  return Array.from({ length: 9 }, (_, i) => +(c + (i - 4) * step).toFixed(2));
-}
-
 export type SpreadCtx = { session: 'open' | 'extended' | 'closed'; stale: boolean };
 export function spreadMult(ctx: SpreadCtx) {
   let m = ctx.session === 'open' ? 1 : ctx.session === 'extended' ? 1.5 : 2;

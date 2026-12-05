@@ -121,10 +121,6 @@ export const markPrice = (symbol: string) => getJson(`/v1/market/${symbol}/mark-
 export const statsLatest = (symbol: string) => getJson(`/v1/market/${symbol}/stats/latest`, 15_000);
 /** NOT VERIFIED response shape (documented route). */
 export const fundingRates = (symbol: string) => getJson(`/v1/funding/${symbol}/rates`, 60_000);
-/** NOT VERIFIED response shape (documented route). */
-export const marketCalendar = (symbol: string) => getJson(`/v1/market/${symbol}/market-calendar`, 15 * 60_000);
-/** NOT VERIFIED response shape (documented route). */
-export const nextCalendarTransition = (symbol: string) => getJson(`/v1/market/${symbol}/next-market-calendar-transition`, 60_000);
 
 /* --------- candles --------- */
 export const TIMEFRAMES: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };

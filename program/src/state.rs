@@ -501,7 +501,7 @@ impl Member {
 
 // ---------------------------------------------------------------- Epoch record
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct EpochRecord {
     pub bump: u8,
     pub epoch: u32,
