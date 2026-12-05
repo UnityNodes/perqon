@@ -70,6 +70,7 @@ Carried over from Vita, an earlier EVM version of the options desk by the same a
   - the keeper exercises an in-the-money short call for the pool and settles it;
   - the keeper collects an out-of-the-money short put after the 30-minute window;
   - the indexer lists both in `/api/positions` and `/api/receipts`.
+- The same program and desk are deployed on **devnet** (2026-12-05, `docs/05_ДЕПЛОЙ.md` §7) and passed the same keeper end-to-end run there, in real time (`KEEPER E2E OK`). Devnet has no USDC, xStocks, Jupiter or Phoenix, so that deployment trades TEST tokens: a mock USDC and five mock xStocks that the desk's faucet (`POST /api/faucet`) mints to any wallet. Prices are real, read from Jupiter for the real mainnet mints. Perps are off there. It shows that the program, the desk, the keeper and the indexer work on a public cluster; it says nothing about liquidity or demand.
 
 **Not verified yet:**
 - the mainnet deployment;
