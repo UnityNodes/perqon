@@ -309,3 +309,115 @@ test('bytesFrom accepts base64, hex and base58', () => {
   assert.deepEqual(tx.bytesFrom(b64, 64), sig);
   assert.deepEqual(tx.bytesFrom(hex, 64), sig);
 });
+
+/* ------------------------------------------------------------------ perpetual options */
+
+// Build a 194-byte perp quote at the INTERFACE.md offsets (the server signs these; the client only decodes).
+const samplePerpQuote = (over = {}) => {
+  const q = {
+    version: 1, program: tx.PROGRAMS.vita, mint: NVDAX, kind: tx.PERP_KIND.open,
+    strikePerToken: 150_000_000n, capPerToken: 50_000_000n, sizeRaw: 5_000_000n,
+    markPerToken: 12_000_000n, spotPerToken: 160_000_000n, wallet: WALLET,
+    validUntil: 1_765_000_045, quoteId: qid, position: null, ...over,
+  };
+  const b = new Uint8Array(194);
+  const v = new DataView(b.buffer);
+  v.setUint8(0, q.version);
+  b.set(enc.encode(address(q.program)), 1);
+  b.set(enc.encode(address(q.mint)), 33);
+  v.setUint8(65, q.kind);
+  v.setBigUint64(66, q.strikePerToken, true);
+  v.setBigUint64(74, q.capPerToken, true);
+  v.setBigUint64(82, q.sizeRaw, true);
+  v.setBigUint64(90, q.markPerToken, true);
+  v.setBigUint64(98, q.spotPerToken, true);
+  b.set(enc.encode(address(q.wallet)), 106);
+  v.setBigInt64(138, BigInt(q.validUntil), true);
+  b.set(q.quoteId, 146);
+  if (q.position) b.set(enc.encode(address(q.position)), 162);
+  return b;
+};
+
+test('perp quote decodes the 194-byte layout, position zeros unless set', () => {
+  const d = tx.decodePerpQuote(samplePerpQuote());
+  assert.equal(d.version, 1);
+  assert.equal(d.program, tx.PROGRAMS.vita);
+  assert.equal(d.mint, NVDAX);
+  assert.equal(d.kind, 0);
+  assert.equal(d.strikePerToken, 150_000_000n);
+  assert.equal(d.capPerToken, 50_000_000n);
+  assert.equal(d.sizeRaw, 5_000_000n);
+  assert.equal(d.markPerToken, 12_000_000n);
+  assert.equal(d.spotPerToken, 160_000_000n);
+  assert.equal(d.wallet, WALLET);
+  assert.equal(d.validUntil, 1_765_000_045);
+  assert.deepEqual(d.quoteId, qid);
+  assert.equal(d.position, null);
+  const pos = key(55);
+  assert.equal(tx.decodePerpQuote(samplePerpQuote({ kind: 2, position: pos })).position, pos);
+  assert.throws(() => tx.decodePerpQuote(new Uint8Array(193)));
+});
+
+test('checkPerpQuote refuses a quote for another wallet, program, kind, size or position', () => {
+  const d = tx.decodePerpQuote(samplePerpQuote());
+  assert.doesNotThrow(() => tx.checkPerpQuote(d, { wallet: WALLET, kind: 0, mint: NVDAX, sizeRaw: 5_000_000n }));
+  assert.throws(() => tx.checkPerpQuote(d, { wallet: key(8) }), /another wallet/);
+  assert.throws(() => tx.checkPerpQuote(d, { kind: 2 }), /match the order/);
+  assert.throws(() => tx.checkPerpQuote(d, { sizeRaw: 6_000_000n }), /different size/);
+  const pos = key(55);
+  const s = tx.decodePerpQuote(samplePerpQuote({ kind: 2, position: pos }));
+  assert.throws(() => tx.checkPerpQuote(s, { position: key(56) }), /match the position/);
+});
+
+test('perp PDAs: perpbook and perp+quoteId seeds', async () => {
+  const P = address(tx.PROGRAMS.vita);
+  const [book] = await getProgramDerivedAddress({ programAddress: P, seeds: ['perpbook'] });
+  assert.equal((await tx.pdas.perpBook()).address, book);
+  const [pos] = await getProgramDerivedAddress({ programAddress: P, seeds: ['perp', qid] });
+  assert.equal((await tx.pdas.perpPosition(qid)).address, pos);
+});
+
+test('PerpOpen: 10 accounts in order with the right roles, margin arg', async () => {
+  const q = tx.decodePerpQuote(samplePerpQuote());
+  const ix = await tx.perpOpenIx({ user: WALLET, quote: q, margin: 10_000_000n });
+  assert.deepEqual(Array.from(ix.data), [21, 0x80, 0x96, 0x98, 0, 0, 0, 0, 0]); // tag 21 + u64 10_000_000
+  const W = R.WRITABLE, RO = R.READONLY;
+  assert.deepEqual(roles(ix), [R.WRITABLE_SIGNER, RO, W, W, W, W, RO, RO, RO, RO]);
+  const book = (await tx.pdas.perpBook()).address;
+  const pos = (await tx.pdas.perpPosition(qid)).address;
+  const a = addrs(ix);
+  assert.equal(a[0], WALLET);
+  assert.equal(a[1], (await tx.pdas.config()).address);
+  assert.equal(a[2], book);
+  assert.equal(a[3], pos);
+  assert.equal(a[4], await tx.usdcAta(book));
+  assert.equal(a[5], await tx.usdcAta(WALLET));
+  assert.deepEqual(a.slice(6), [tx.USDC_MINT, tx.PROGRAMS.token, tx.PROGRAMS.system, tx.PROGRAMS.instructionsSysvar]);
+});
+
+test('PerpSettle: 9 accounts, the position named in the quote', async () => {
+  const pos = key(55);
+  const q = tx.decodePerpQuote(samplePerpQuote({ kind: 2, position: pos }));
+  const ix = await tx.perpSettleIx({ user: WALLET, quote: q });
+  assert.deepEqual(Array.from(ix.data), [23]);
+  const W = R.WRITABLE, RO = R.READONLY;
+  assert.deepEqual(roles(ix), [R.WRITABLE_SIGNER, RO, W, W, W, W, RO, RO, RO]);
+  const a = addrs(ix);
+  assert.equal(a[3], pos);
+  assert.equal(a[4], await tx.usdcAta((await tx.pdas.perpBook()).address));
+  assert.equal(a[5], await tx.usdcAta(WALLET));
+  assert.deepEqual(a.slice(6), [tx.USDC_MINT, tx.PROGRAMS.token, tx.PROGRAMS.instructionsSysvar]);
+});
+
+test('perpTradeInstructions: create-USDC-ata, Ed25519 (msg 194), then the Vita instruction', async () => {
+  const bytes = samplePerpQuote();
+  const sig = Uint8Array.from({ length: 64 }, (_, i) => i);
+  const { instructions, vitaIndex } = await tx.perpTradeInstructions({ user: WALLET, quoteBytes: bytes, signature: sig, quoter: QUOTER, kind: 'open', margin: 10_000_000n });
+  assert.equal(instructions.length, 3);
+  assert.equal(instructions[0].programAddress, tx.PROGRAMS.ata);
+  assert.equal(instructions[1].programAddress, tx.PROGRAMS.ed25519);
+  assert.equal(new DataView(instructions[1].data.buffer).getUint16(12, true), 194, 'ed25519 message size = 194');
+  assert.equal(instructions[2].programAddress, tx.PROGRAMS.vita);
+  assert.equal(Array.from(instructions[2].data)[0], 21);
+  assert.equal(vitaIndex, 2);
+});

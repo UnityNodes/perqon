@@ -59,10 +59,18 @@ export const IX = {
   JuniorDeposit: 14,
   JuniorWithdrawRequest: 15,
   JuniorClaim: 16,
+  PerpSeed: 20,
+  PerpOpen: 21,
+  PerpFunding: 22,
+  PerpSettle: 23,
+  PerpLiquidate: 24,
 };
 export const ACTION = { UserSellsCall: 0, UserSellsPut: 1, UserBuysCall: 2, UserBuysPut: 3, Close: 4 };
 export const QUOTE_SIZE = 190;
 export const QUOTE_VERSION = 1;
+// Perpetual (everlasting) options: a 194-byte quote and its own book (INTERFACE.md "Perpetual options").
+export const PERP_QUOTE_SIZE = 194;
+export const PERP_KIND = { open: 0, funding: 1, settle: 2 };
 
 const R = AccountRole;
 const addrEnc = getAddressEncoder();
@@ -94,6 +102,8 @@ export const pdas = {
   position: (quoteId) => pda(['pos', Uint8Array.from(quoteId)]),
   member: (owner) => pda(['member', pk(owner)]),
   epoch: (n) => pda(['epoch', u32le(n)]),
+  perpBook: () => pda(['perpbook']),
+  perpPosition: (quoteId) => pda(['perp', Uint8Array.from(quoteId)]),
   /** ProgramData of the upgradeable program: seeds [program_id] under the BPF upgradeable loader. */
   programData: () => pda([pk(PROGRAMS.vita)], PROGRAMS.bpfLoader),
 };
@@ -611,6 +621,78 @@ export async function quoteTradeInstructions({ user, quoteBytes, signature, quot
   ];
   const verify = ed25519Ix(quoter, signature, quoteBytes);
   const main = kind === 'close' ? await closeIx({ user, quote }) : await fillIx({ user, quote });
+  const instructions = [...pre, verify, main];
+  return { instructions, vitaIndex: instructions.length - 1, quote };
+}
+
+/* ------------------------------------------------------------------ perpetual options (194-byte quote) */
+
+const PERP_OFF = { version: 0, program: 1, mint: 33, kind: 65, strikePerToken: 66, capPerToken: 74, sizeRaw: 82, markPerToken: 90, spotPerToken: 98, wallet: 106, validUntil: 138, quoteId: 146, position: 162 };
+
+export function decodePerpQuote(bytes) {
+  if (!bytes || bytes.length !== PERP_QUOTE_SIZE) throw new Error(`Perp quote must be ${PERP_QUOTE_SIZE} bytes, got ${bytes ? bytes.length : 0}`);
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const posBytes = bytes.subarray(162, 194);
+  const hasPos = posBytes.some((x) => x !== 0);
+  return {
+    version: v.getUint8(PERP_OFF.version),
+    program: addrDec.decode(bytes.subarray(1, 33)),
+    mint: addrDec.decode(bytes.subarray(33, 65)),
+    kind: v.getUint8(PERP_OFF.kind),
+    strikePerToken: v.getBigUint64(PERP_OFF.strikePerToken, true),
+    capPerToken: v.getBigUint64(PERP_OFF.capPerToken, true),
+    sizeRaw: v.getBigUint64(PERP_OFF.sizeRaw, true),
+    markPerToken: v.getBigUint64(PERP_OFF.markPerToken, true),
+    spotPerToken: v.getBigUint64(PERP_OFF.spotPerToken, true),
+    wallet: addrDec.decode(bytes.subarray(106, 138)),
+    validUntil: Number(v.getBigInt64(PERP_OFF.validUntil, true)),
+    quoteId: bytes.slice(146, 162),
+    position: hasPos ? addrDec.decode(posBytes) : null,
+  };
+}
+
+/** Checks a perp quote before the wallet signs it, so the user signs exactly what the screen shows. */
+export function checkPerpQuote(q, { wallet, kind, mint, sizeRaw, position } = {}) {
+  if (q.version !== QUOTE_VERSION) throw new Error('The desk sent a quote this site does not understand. Refresh and try again.');
+  if (q.program !== PROGRAMS.vita) throw new Error("This price wasn't made for the Perqon program.");
+  if (kind != null && q.kind !== kind) throw new Error("This price doesn't match the order. Get a new one.");
+  if (wallet && q.wallet !== wallet) throw new Error('This price was made for another wallet.');
+  if (mint && q.mint !== mint) throw new Error("This price is for a different token. Get a new one.");
+  if (sizeRaw != null && q.sizeRaw !== toBig(sizeRaw)) throw new Error("This price is for a different size. Get a new one.");
+  if (position && q.position !== position) throw new Error("This price doesn't match the position.");
+  return q;
+}
+
+/** PerpOpen (21): holder posts `margin` USDC; the signed quote travels in the preceding Ed25519 instruction. */
+export async function perpOpenIx({ user, quote, margin }) {
+  const [config, book] = await Promise.all([pdas.config(), pdas.perpBook()]);
+  const position = (await pdas.perpPosition(quote.quoteId)).address;
+  const [bookUsdc, userUsdc] = await Promise.all([usdcAta(book.address), usdcAta(user)]);
+  return vitaIx([
+    meta(user, R.WRITABLE_SIGNER), meta(config.address, R.READONLY), meta(book.address, R.WRITABLE), meta(position, R.WRITABLE),
+    meta(bookUsdc, R.WRITABLE), meta(userUsdc, R.WRITABLE), meta(USDC_MINT, R.READONLY),
+    meta(PROGRAMS.token, R.READONLY), meta(PROGRAMS.system, R.READONLY), meta(PROGRAMS.instructionsSysvar, R.READONLY),
+  ], dataU64(IX.PerpOpen, margin));
+}
+
+/** PerpSettle (23): the holder closes and is paid; the signed spot travels in the preceding Ed25519 instruction. */
+export async function perpSettleIx({ user, quote }) {
+  if (!quote.position) throw new Error('A settle quote must name its position.');
+  const [config, book] = await Promise.all([pdas.config(), pdas.perpBook()]);
+  const [bookUsdc, userUsdc] = await Promise.all([usdcAta(book.address), usdcAta(user)]);
+  return vitaIx([
+    meta(user, R.WRITABLE_SIGNER), meta(config.address, R.READONLY), meta(book.address, R.WRITABLE), meta(quote.position, R.WRITABLE),
+    meta(bookUsdc, R.WRITABLE), meta(userUsdc, R.WRITABLE), meta(USDC_MINT, R.READONLY),
+    meta(PROGRAMS.token, R.READONLY), meta(PROGRAMS.instructionsSysvar, R.READONLY),
+  ], dataNoArgs(IX.PerpSettle));
+}
+
+/** Open or settle a perpetual option: make the user's USDC account exist, Ed25519 verify, then the Vita instruction. */
+export async function perpTradeInstructions({ user, quoteBytes, signature, quoter, kind, margin }) {
+  const quote = decodePerpQuote(quoteBytes);
+  const pre = [await createAtaIdempotentIx({ payer: user, owner: user, mint: USDC_MINT, tokenProgram: PROGRAMS.token })];
+  const verify = ed25519Ix(quoter, signature, quoteBytes);
+  const main = kind === 'settle' ? await perpSettleIx({ user, quote }) : await perpOpenIx({ user, quote, margin });
   const instructions = [...pre, verify, main];
   return { instructions, vitaIndex: instructions.length - 1, quote };
 }
