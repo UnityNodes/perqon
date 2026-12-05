@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark">
 <style>html{background:#060509;color-scheme:dark}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Perpetual | Perqon</title>
-<meta name="description" content="Go long a US stock with leverage that never expires. Post margin, pay daily funding, close whenever you like.">
+<title>Perp options | Perqon</title>
+<meta name="description" content="Go long a US stock with a perp option: leverage that never expires, loss capped at the margin you post. Pay daily funding, close whenever you like.">
 <meta name="theme-color" content="#060509">
 <link rel="icon" href="/logo-128.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@
 <main id="main" tabindex="-1">
   <div class="page-head">
     <div>
-      <h1 class="page-title">Perpetual</h1>
+      <h1 class="page-title">Perp options</h1>
       <p class="page-sub" id="pSub"></p>
     </div>
     <div class="seg" id="mkts" role="group" aria-label="Market"></div>
@@ -73,6 +73,7 @@
         <div class="ticket-row"><span class="lbl">Size</span><div><span id="tSize" class="num">—</span> <span class="unit" id="sizeUnit">tokens</span></div></div>
         <div class="ticket-row"><span class="lbl">Entry</span><div><span id="tEntry" class="num">—</span></div></div>
         <div class="ticket-row"><span class="lbl">Funding / day</span><div><span id="tFunding" class="num">—</span> <span class="unit">USDC</span></div></div>
+        <div class="ticket-row"><span class="lbl">Funded for</span><div><span id="tRunway" class="num">—</span> <span class="unit">days</span></div></div>
       </div>
 
       <p class="field-error" id="formErr" hidden></p>

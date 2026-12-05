@@ -175,6 +175,11 @@ function renderTicket() {
   $('#tSize').textContent = d && d.size ? tokens(st.firm ? st.firm.size : d.size) : '—';
   $('#tEntry').textContent = st.firm ? price(st.firm.strike) : spot() != null ? price(spot()) : '—';
   $('#tFunding').textContent = st.firm ? usdc4(st.firm.dailyFundingAtOpen) : '—';
+  // the signature perp-option number: price never liquidates you, so this is how long the
+  // margin funds the daily funding at these terms (a real estimate, only once the desk has quoted).
+  const fundedDays = st.firm && st.firm.dailyFundingAtOpen > 0 && marginNum() != null
+    ? marginNum() / st.firm.dailyFundingAtOpen : null;
+  $('#tRunway').textContent = fundedDays != null ? (fundedDays < 1 ? '<1' : String(Math.floor(fundedDays))) : '—';
   updateCta();
 }
 

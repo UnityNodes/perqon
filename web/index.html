@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark">
 <style>html{background:#060509;color-scheme:dark}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Perqon | Stock perps and options on Solana</title>
-<meta name="description" content="Go long a stock perp with leverage and no expiry, where the most you can lose is the margin you post. Plus options and covered calls on the same tokenized stocks, each with its own vault on Solana.">
+<title>Perqon | Perp options on tokenized stocks</title>
+<meta name="description" content="Go long a perp option on a tokenized stock with leverage and no expiry, where the most you can lose is the margin you post. Plus options and covered calls on the same stocks, each with its own vault on Solana.">
 <meta name="theme-color" content="#060509">
 <link rel="icon" href="/logo-128.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,9 +31,9 @@
 <main id="main" tabindex="-1">
 <section class="hero wrap" data-shape="0" data-side="1" aria-labelledby="h1">
   <div>
-    <h1 id="h1">A stock perp that won't<br>liquidate on <span class="acc">price</span></h1>
+    <h1 id="h1">A stock perp option that<br>won't liquidate on <span class="acc">price</span></h1>
     <p class="sub">Long with leverage, no expiry, on tokenized stocks.</p>
-    <div class="cta"><a class="btn btn-acc" href="/perpetual">Trade the perp</a><a class="cta-alt" href="/earn">or earn on your stocks</a></div>
+    <div class="cta"><a class="btn btn-acc" href="/perpetual">Trade the perp option</a><a class="cta-alt" href="/earn">or earn on your stocks</a></div>
     <dl class="hero-stats" id="heroStats" aria-label="Live from the desk">
       <div><dt>NVDA, live</dt><dd id="hsPrice" class="num">&#8230;</dd></div>
       <div><dt>Leverage, no expiry</dt><dd class="num">up to 10&times;</dd></div>
@@ -49,7 +49,7 @@
       <li class="rv"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16"/><rect x="4.5" y="8" width="5" height="8" rx="1"/><path d="M17 3v18"/><rect x="14.5" y="6" width="5" height="9" rx="1"/></svg></span><h3>No price liquidation</h3><p>Go long with leverage and no expiry. A price drop never force closes you. Only funding draws your margin down, and that margin is all you can lose.</p></li>
       <li class="rv"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M5 19h14"/></svg></span><h3>Paid now</h3><p>Sell a covered call on your xStocks and the premium lands in your wallet right away.</p></li>
       <li class="rv"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10"/><path d="M9.5 3.5h5"/><path d="M12 3.5v3"/></svg></span><h3>Firm quotes</h3><p>Every price is signed by the desk and holds for 45 seconds.</p></li>
-      <li class="rv"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.6v1.2M12 14.2v1.2M8.6 12h1.2M14.2 12h1.2"/></svg></span><h3>A vault per position</h3><p>Each option and perp has its own vault on Solana, and one USDC pool is the other side.</p></li>
+      <li class="rv"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.6v1.2M12 14.2v1.2M8.6 12h1.2M14.2 12h1.2"/></svg></span><h3>A vault per position</h3><p>Every position has its own vault on Solana, and one USDC pool is the other side.</p></li>
     </ul>
   </div>
 </section>
@@ -137,7 +137,7 @@
   <h2 class="h2" id="roadT">Roadmap</h2>
   <div class="roadgrid">
     <div class="panel"><span class="when now">Built</span><h3>The desk</h3><ul>
-      <li>Program: fill, exercise, settle, collect, close</li><li>Perp: open, funding, settle, liquidate, live on devnet</li><li>Weekly pool with the team's first-loss tranche</li><li>Signed 45-second quotes and a keeper bot</li></ul></div>
+      <li>Program: fill, exercise, settle, collect, close</li><li>Perp option: open, funding, settle, liquidate, live on devnet</li><li>Weekly pool with the team's first-loss tranche</li><li>Signed 45-second quotes and a keeper bot</li></ul></div>
     <div class="panel"><span class="when">Next</span><h3>Mainnet</h3><ul>
       <li>The program deployed on Solana mainnet</li><li>200 USDC of team money in the first-loss tranche</li><li>Two full option cycles with receipts on Solscan</li><li>Builder code registered</li></ul></div>
     <div class="panel"><span class="when">Then</span><h3>Trust</h3><ul>
