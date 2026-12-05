@@ -99,3 +99,11 @@ test('shell: devnet builds link to the Solana devnet faucet in the More menu and
     assert.equal(/faucet/i.test(html), false);
   }
 });
+
+test('shell: devnet builds have a Get test tokens button in the top bar (hidden until the desk says the faucet is on); mainnet builds have none', () => {
+  const dev = shellStart('portfolio', { network: 'devnet' });
+  assert.match(dev, /<button id="faucetBtn"[^>]*\bhidden\b[^>]*>Get test tokens<\/button>/);
+  assert.ok(dev.indexOf('id="faucetBtn"') < dev.indexOf('id="walletBtn"'), 'it sits before the wallet button');
+  assert.equal(shellStart('portfolio').includes('faucetBtn'), false);
+  assert.equal(shellStart('portfolio', { network: 'mainnet' }).includes('faucetBtn'), false);
+});

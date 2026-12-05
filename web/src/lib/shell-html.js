@@ -60,6 +60,10 @@ export const netTag = (network) =>
     ? '<span class="pill warn net-tag" title="Solana devnet. These are test tokens and have no value."><span class="net-text">Devnet</span></span>'
     : '';
 
+/** Devnet only: where a wallet asks the desk for test tokens. Stays hidden until /api/config says the faucet is on. */
+export const faucetButton = (network) =>
+  network === 'devnet' ? '<button id="faucetBtn" class="btn btn-secondary btn-sm faucet-btn" type="button" hidden>Get test tokens</button>' : '';
+
 const CHEV = '<svg class="chev" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const link = (page, id, label) =>
@@ -91,7 +95,7 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
       ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}
       ${menu(page, moreOf(network))}
     </nav>
-    <span class="top-sp"></span>${netTag(network)}
+    <span class="top-sp"></span>${netTag(network)}${faucetButton(network)}
     <div class="top-wallet">
       <button id="walletBtn" class="btn btn-secondary btn-sm wallet-btn" type="button">Connect wallet</button>
     </div>

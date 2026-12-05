@@ -107,6 +107,11 @@
   margin-right: 4px;
   line-height: 18px;
 }
+.faucet-btn {
+  flex: none;
+  margin-right: 8px;
+  white-space: nowrap;
+}
 .net-text {
   --net-a: var(--warn);
   --net-b: #d17c12;

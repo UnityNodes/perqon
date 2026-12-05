@@ -107,6 +107,27 @@ function openConnect() {
   });
 }
 
+/** Test tokens for `a`, with a toast for each outcome (the wallet menu and the top bar button both use it). */
+function claimWithToast(a) {
+  let t = null;
+  claimTestTokens(a, {
+    busy: (on) => { if (on) t = toast({ title: 'Getting test tokens' }); },
+    say: (text, err) => t.update(err ? { title: text, kind: 'fail' } : { title: 'Test tokens added', body: text, kind: 'ok' }).autoClose(err ? 8000 : 6000),
+  });
+}
+
+/** The top bar button (devnet builds): shown once the desk's faucet is on; without a wallet it opens the wallet list. */
+function renderFaucetButton() {
+  const b = $('#faucetBtn');
+  if (!b) return;
+  b.hidden = !shell.faucet;
+  b.onclick = () => {
+    const a = W.address();
+    if (!a) return openConnect();
+    claimWithToast(a);
+  };
+}
+
 function renderWallet() {
   const b = $('#walletBtn');
   if (!b) return;
@@ -131,11 +152,7 @@ function renderWallet() {
         if (gift) {
           gift.onclick = () => {
             close();
-            let t = null;
-            claimTestTokens(a, {
-              busy: (on) => { if (on) t = toast({ title: 'Getting test tokens' }); },
-              say: (text, err) => t.update(err ? { title: text, kind: 'fail' } : { title: 'Test tokens added', body: text, kind: 'ok' }).autoClose(err ? 8000 : 6000),
-            });
+            claimWithToast(a);
           };
         }
         m.querySelector('[data-a="copy"]').onclick = async () => {
@@ -400,6 +417,7 @@ export function mountShell() {
   initFavicon();
   mountNav();
   renderWallet();
+  renderFaucetButton();
   W.onWallet(() => { renderWallet(); renderBanner(); });
   W.autoConnect();
   $('#mktBtn')?.addEventListener('click', openMarketPicker);
@@ -433,6 +451,7 @@ export function mountShell() {
     faucetOn().then((on) => {
       if (on === shell.faucet) return;
       shell.faucet = on;
+      renderFaucetButton();
       emitData();
     });
   }
