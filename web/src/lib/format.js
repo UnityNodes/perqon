@@ -177,20 +177,6 @@ export const setClockOffset = (s) => {
 };
 export const now = () => Math.floor(Date.now() / 1000) + clockOffset;
 
-const fParts = new Intl.DateTimeFormat('en-US', { timeZone: NY, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
-const etParts = (ts) => Object.fromEntries(fParts.formatToParts(d(ts)).map((p) => [p.type, Number(p.value)]));
-/** Unix time of hour:minute New York time on the New York calendar day of `ts` (DST aware). */
-export function etTs(ts, hour, minute = 0) {
-  const p = etParts(ts);
-  const guess = Date.UTC(p.year, p.month - 1, p.day, hour, minute) / 1000;
-  for (const off of [4, 5]) {
-    const t = guess + off * 3600;
-    const q = etParts(t);
-    if (q.day === p.day && q.hour === hour && q.minute === minute) return t;
-  }
-  return guess + 5 * 3600;
-}
-
 /** Volatility 0.9 -> "90%". */
 export const volPct = (x) => (bad(x) ? EMPTY : `${Math.round(x * 100)}%`);
 
