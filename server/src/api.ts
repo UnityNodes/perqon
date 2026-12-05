@@ -150,7 +150,7 @@ export function buildRoutes(ctx: ApiCtx) {
         paused: ms?.info.paused ?? null, transferHook: ms ? ms.info.hookProgram : null, multiplierBlackout: bo?.blackout ?? null, blackoutResumesAt: bo?.resumesAt ?? null,
         options: m.options ? { listed: true, enabledOnChain: st ? !!st.markets[m.mint]?.acct?.enabled : null, quoting: p.ok && !!st && !!st.markets[m.mint]?.acct?.enabled && !st.config.deskPaused, reason: p.ok ? null : p.reason } : { listed: false },
         perps: perps ? perps.has(m.ticker) : null, perpsError,
-        spot: true,
+        spot: swapEnabled(),
       };
     });
   });
