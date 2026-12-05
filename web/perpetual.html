@@ -61,10 +61,10 @@
       </div>
 
       <div class="ticket-row">
-        <label class="lbl" for="lev">Leverage</label>
+        <span class="lbl">Leverage</span>
         <div class="perp-lev">
-          <input id="lev" type="range" min="1" max="10" step="1" value="2" aria-describedby="levOut">
-          <output class="num" id="levOut" for="lev">2×</output>
+          <div class="seg perp-lev-chips" role="group" aria-label="Leverage" id="levChips"></div>
+          <output class="num perp-lev-out" id="levOut">2×</output>
         </div>
       </div>
 

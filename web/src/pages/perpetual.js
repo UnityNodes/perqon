@@ -28,6 +28,7 @@ mountShell();
 
 const LOCK_S = 4; // the last seconds are not enough to sign and land
 const STEP = 0.01; // size rounds to whole cents of a token, like the options desk
+const LEVELS = [1, 2, 3, 5, 10]; // leverage presets
 const addrBytes = (a) => Uint8Array.from(getAddressEncoder().encode(address(a)));
 const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -133,6 +134,20 @@ function renderMarkets() {
     }));
 }
 
+function renderLev() {
+  const el = $('#levChips');
+  if (!el) return;
+  el.innerHTML = LEVELS.map((l) => `<button type="button" data-lev="${l}" aria-pressed="${l === st.lev}">${l}×</button>`).join('');
+  el.querySelectorAll('button').forEach((b) =>
+    b.addEventListener('click', () => {
+      st.lev = Number(b.dataset.lev) || 1;
+      clearFlow();
+      renderLev();
+      renderTicket();
+    }));
+  $('#levOut') && ($('#levOut').textContent = `${st.lev}×`);
+}
+
 function statItem(k, v, cls = '') {
   return `<div><dt>${esc(k)}</dt><dd class="num ${cls}">${v}</dd></div>`;
 }
@@ -155,8 +170,6 @@ function renderTicket() {
   if (sl) sl.innerHTML = m() ? `${esc(sym())} <span class="num">${price(spot())}</span>` : '&nbsp;';
   $('#sizeUnit') && ($('#sizeUnit').textContent = sym());
   $('#levOut') && ($('#levOut').textContent = `${st.lev}×`);
-  const lev = $('#lev');
-  if (lev && document.activeElement !== lev) lev.value = String(st.lev);
   const d = derived();
   $('#tExp').textContent = d && d.notional ? usdc(st.firm ? st.firm.reserved : d.notional) : '—';
   $('#tSize').textContent = d && d.size ? tokens(st.firm ? st.firm.size : d.size) : '—';
@@ -406,8 +419,8 @@ function ensurePoll() {
 }
 
 function bindInputs() {
+  renderLev();
   $('#margin')?.addEventListener('input', (e) => { st.marginText = e.target.value.trim(); clearFlow(); renderTicket(); });
-  $('#lev')?.addEventListener('input', (e) => { st.lev = Math.max(1, Math.round(Number(e.target.value) || 1)); clearFlow(); renderTicket(); });
   $('#cta')?.addEventListener('click', async () => {
     if (st.phase === 'fetching' || st.phase === 'sending') return;
     if (!W.address()) { await shell.connect(); return; }

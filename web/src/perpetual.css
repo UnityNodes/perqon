@@ -46,16 +46,18 @@
 .perp-lev {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
-.perp-lev input[type='range'] {
+.perp-lev-chips {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   flex: 1;
-  accent-color: var(--accent);
 }
-.perp-lev output {
-  min-width: 3ch;
+.perp-lev-out {
+  min-width: 2.6ch;
   text-align: right;
-  font-weight: 600;
+  font: 600 18px/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 

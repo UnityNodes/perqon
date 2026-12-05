@@ -75,11 +75,17 @@ test('shell: the devnet label is there on devnet and nowhere on mainnet', () => 
   assert.equal(shellEnd('earn'), shellEnd('earn', { network: 'mainnet' }));
 });
 
-test('shell: Perps is in every menu on both networks (on devnet the page is read-only)', () => {
-  const links = (html) => [...html.matchAll(/href="\/perps"/g)].length;
+test('shell: Perpetual is the promoted tab; Phoenix Perps stays reachable on both networks', () => {
+  const count = (html, href) => [...html.matchAll(new RegExp(`href="${href}"`, 'g'))].length;
   for (const opts of [undefined, { network: 'mainnet' }, { network: 'devnet' }]) {
-    assert.equal(links(shellStart('earn', opts)), 1); // the Trade menu
-    assert.equal(links(shellEnd('earn', opts)), 2); // tab bar and the More sheet
+    const top = shellStart('earn', opts);
+    const end = shellEnd('earn', opts);
+    // Perpetual is promoted: a top-level link, plus the tab bar and the More sheet
+    assert.equal(count(top, '/perpetual'), 1); // the top-level Perp link
+    assert.equal(count(end, '/perpetual'), 2); // tab bar and the More sheet
+    // Phoenix Perps is still reachable: the Trade menu up top and the More sheet below
+    assert.equal(count(top, '/perps'), 1); // the Trade menu
+    assert.equal(count(end, '/perps'), 1); // the More sheet
   }
   const tabs = shellEnd('earn', { network: 'devnet' }).match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
   assert.equal([...tabs.matchAll(/<a /g)].length, 4);

@@ -30,7 +30,6 @@ const ico = (id) =>
 const MENUS = [
   { id: 'trade', label: 'Trade', items: [
     ['options', 'Options', 'Calls and puts on US stocks'],
-    ['perpetual', 'Perpetual', 'A call that never expires; you pay funding'],
     ['perps', 'Perps', 'Long or short with leverage'],
   ] },
   { id: 'earn', label: 'Earn', items: [
@@ -50,7 +49,7 @@ const FAUCET_URL = 'https://faucet.solana.com';
 const isOutside = (id) => /^https:\/\//.test(id);
 const moreOf = (network) => (network === 'devnet' ? { ...MORE, items: [...MORE.items, [FAUCET_URL, 'Faucet', 'Free devnet SOL for fees']] } : MORE);
 
-const TABBAR = [['earn', 'Earn'], ['options', 'Options'], ['perps', 'Perps'], ['portfolio', 'Portfolio']];
+const TABBAR = [['earn', 'Earn'], ['options', 'Options'], ['perpetual', 'Perp'], ['portfolio', 'Portfolio']];
 
 /** The permanent label that tells devnet apart from the real thing. Nothing on mainnet. */
 export const netTag = (network) =>
@@ -90,6 +89,7 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
     <a class="brand" href="/" aria-label="Perqon home">${LOGO}<span>Perqon</span></a>
     <nav class="main-nav" aria-label="App">
       ${menus.map((m) => menu(page, m)).join('\n      ')}
+      <a class="nav-a nav-perp" href="/perpetual"${page === 'perpetual' ? ' aria-current="page"' : ''}>Perp<span class="nav-badge">New</span></a>
       ${LINKS.map(([id, l]) => `<a class="nav-a" href="/${id}"${page === id ? ' aria-current="page"' : ''}>${l}</a>`).join('\n      ')}
       ${menu(page, moreOf(network))}
     </nav>
