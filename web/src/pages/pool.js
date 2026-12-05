@@ -7,7 +7,7 @@ import { api } from '../lib/api.js';
 import * as W from '../lib/wallet.js';
 import { loadCore, loadMember, loadEpochs, loadAllMarkets, loadBalances } from '../lib/chain.js';
 import { getAccounts } from '../lib/rpc.js';
-import { memberView } from '../lib/accounts.js';
+import { memberView, depositRoom } from '../lib/accounts.js';
 import { poolDepositIx, poolRequestWithdrawIx, poolClaimIx, epochRecordFor, createAtaIdempotentIx, sendInstructions, USDC_MINT, PROGRAMS } from '../lib/tx.js';
 import { ensureRisk } from '../lib/risk.js';
 import { $, $$, txToast, reducedMotion } from '../lib/ui.js';
@@ -31,14 +31,8 @@ const rolling = () => !!(pool() && now() >= pool().epochEndTs);
 function rooms() {
   const p = pool(), c = cfg();
   if (!p || !c) return null;
-  const capByJunior = BigInt(c.seniorRatio) * p.juniorNav;
-  const cap = c.seniorCapTotal < capByJunior ? c.seniorCapTotal : capByJunior;
-  const used = p.seniorNav + p.pendingUsdc;
-  const poolRoom = cap > used ? cap - used : 0n;
   const v = view();
-  const mine = (v ? v.valueAtLastRoll + v.pendingDeposit : 0n);
-  const walletRoom = c.seniorCapWallet > mine ? c.seniorCapWallet - mine : 0n;
-  return { poolRoom, walletRoom, walletCap: c.seniorCapWallet };
+  return depositRoom(p, c, v ? v.valueAtLastRoll + v.pendingDeposit : 0n);
 }
 
 function amountError() {

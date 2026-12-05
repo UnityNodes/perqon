@@ -191,3 +191,21 @@ test('share math', () => {
   assert.equal(acc.sharesToUsdc(49_390_000n, 1_012_400_000_000n), 50_002_436n);
   assert.equal(acc.usdcToShares(50_000_000n, 1_000_000_000_000n), 50_000_000n);
 });
+
+// program/src/pool.rs pool_deposit: wallet <= senior_cap_wallet, senior <= senior_cap_total, and
+// senior <= senior_ratio x (junior_nav + junior_pending). The page must offer exactly the room the program allows.
+test('depositRoom counts the team tranche that is still pending, like the program does', () => {
+  const pool = { seniorNav: 0n, pendingUsdc: 0n, juniorNav: 1000n, juniorPending: 500n };
+  const config = { seniorRatio: 5, seniorCapTotal: 1_000_000n, seniorCapWallet: 100_000n };
+  assert.equal(acc.depositRoom(pool, config, 0n).poolRoom, 7500n); // 5 x (1000 + 500)
+  assert.equal(acc.depositRoom({ ...pool, juniorPending: 0n }, config, 0n).poolRoom, 5000n);
+});
+
+test('depositRoom: total cap, senior already in the pool, wallet cap', () => {
+  const config = { seniorRatio: 5, seniorCapTotal: 6000n, seniorCapWallet: 100_000n };
+  const pool = { seniorNav: 2000n, pendingUsdc: 500n, juniorNav: 10_000n, juniorPending: 0n };
+  assert.equal(acc.depositRoom(pool, config, 0n).poolRoom, 3500n); // 6000 total cap minus 2500 used
+  assert.equal(acc.depositRoom(pool, { ...config, seniorCapWallet: 800n }, 300n).walletRoom, 500n);
+  assert.equal(acc.depositRoom(pool, { ...config, seniorCapWallet: 800n }, 900n).walletRoom, 0n);
+  assert.equal(acc.depositRoom({ ...pool, seniorNav: 90_000n }, config, 0n).poolRoom, 0n);
+});

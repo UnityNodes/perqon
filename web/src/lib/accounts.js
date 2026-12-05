@@ -247,3 +247,19 @@ export function memberView(member, pool, epochRec) {
 export function sides(pos) {
   return pos.poolIsWriter ? { holder: 'user', writer: 'pool' } : { holder: 'pool', writer: 'user' };
 }
+
+/**
+ * Room left for a senior deposit, as program/src/pool.rs pool_deposit checks it: the pool side is the smaller of
+ * senior_cap_total and senior_ratio x (junior_nav + junior_pending), minus senior NAV and pending USDC; the wallet side
+ * is senior_cap_wallet minus what the wallet already holds (`held`: its shares at the last roll plus its pending deposit).
+ */
+export function depositRoom(pool, config, held) {
+  const capByJunior = BigInt(config.seniorRatio) * (pool.juniorNav + pool.juniorPending);
+  const cap = config.seniorCapTotal < capByJunior ? config.seniorCapTotal : capByJunior;
+  const used = pool.seniorNav + pool.pendingUsdc;
+  return {
+    poolRoom: cap > used ? cap - used : 0n,
+    walletRoom: config.seniorCapWallet > held ? config.seniorCapWallet - held : 0n,
+    walletCap: config.seniorCapWallet,
+  };
+}
