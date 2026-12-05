@@ -113,32 +113,7 @@
   white-space: nowrap;
 }
 .net-text {
-  --net-a: var(--warn);
-  --net-b: #d17c12;
-  color: var(--net-a);
-  background-image: linear-gradient(100deg, var(--net-a) 0%, var(--net-a) 38%, var(--net-b) 50%, var(--net-a) 62%, var(--net-a) 100%);
-  background-size: 260% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: net-shimmer 3.2s linear infinite;
-}
-html[data-theme="dark"] .net-text {
-  --net-b: #ffe3b8;
-}
-@keyframes net-shimmer {
-  from {
-    background-position: 130% 0;
-  }
-  to {
-    background-position: -130% 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .net-text {
-    animation: none;
-    background-position: 50% 0;
-  }
+  color: var(--warn);
 }
 .top-wallet {
   display: flex;

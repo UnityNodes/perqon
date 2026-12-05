@@ -1103,25 +1103,6 @@ section.sc + section.sc {
 }
 
 /* ---------- headings and cards stand out from the ground ---------- */
-/* heading text itself shimmers: a pale violet-to-emerald gradient slides slowly through the letters */
-html[data-theme='dark'] :is(.h2, .hero h1) {
-  width: fit-content;
-  background: linear-gradient(100deg, #ffffff 0%, #d4c6ff 16%, #8ea2ff 34%, #7fe3c2 50%, #8ea2ff 66%, #d4c6ff 84%, #ffffff 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation: head-shimmer 9s ease-in-out infinite alternate;
-}
-@keyframes head-shimmer {
-  from {
-    background-position: 0% 0;
-  }
-  to {
-    background-position: 100% 0;
-  }
-}
 /* cards: a lighter surface, a violet-to-emerald hairline edge and a faint light underneath */
 html[data-theme='dark'] :is(.panel, .built-grid li) {
   position: relative;
