@@ -21,7 +21,6 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 if (!PERPS) {
-  $('#fPerps')?.closest('div')?.remove();
   $('.kinds a[href="/perps"]')?.remove();
   $$('li').filter((li) => /Perps too|Phoenix/.test(li.textContent) && /Perps/.test(li.textContent)).forEach((li) => li.remove());
 }
@@ -482,7 +481,6 @@ function setCountdownTarget() {
   cdLast = -1;
   $('#how').classList.toggle('no-exp', !e);
   $('#howTime').textContent = e ? timeET(e.ts) : '3:00 PM ET';
-  $('#fSettle').textContent = $('#howTime').textContent;
   if (!e) {
     $('#cd').innerHTML = '<span class="dash">&mdash;</span>';
     $('#cdFor').textContent = st.session ? 'The next expiry shows here once the desk lists it.' : 'The desk calendar is unavailable right now.';
@@ -565,9 +563,6 @@ async function renderMore() {
 
 function renderMarkets() {
   const ms = st.markets;
-  $('#fMk').textContent = ms?.length ? String(ms.length) : '—';
-  const fPerps = $('#fPerps'); // gone on a devnet build
-  if (fPerps) fPerps.textContent = ms?.length ? String(ms.filter((m) => m.perps).length) : '—';
   if (!ms?.length) {
     $('#mk').innerHTML = '';
     return;
