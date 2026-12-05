@@ -66,7 +66,9 @@ test('the devnet chain id alone is enough to know the network; anything else is 
 
 test('shell: the devnet label is there on devnet and nowhere on mainnet', () => {
   const dev = shellStart('earn', { network: 'devnet' });
-  assert.match(dev, /class="pill warn net-tag"[^>]*>Devnet<span class="net-more"> · test tokens<\/span>/);
+  assert.match(dev, /class="pill warn net-tag"[^>]*><span class="net-text">Devnet<\/span><\/span>/); // the gradient lives on the inner text, so the pill keeps its background
+  assert.equal(dev.includes('net-more'), false);
+  assert.match(dev, /title="[^"]*test/); // the explanation moves into the tooltip
   assert.equal(shellStart('earn').includes('net-tag'), false);
   assert.equal(shellStart('earn', { network: 'mainnet' }).includes('net-tag'), false);
   assert.equal(shellStart('earn'), shellStart('earn', { network: 'mainnet' }));

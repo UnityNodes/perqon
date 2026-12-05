@@ -51,7 +51,7 @@ const without = (network, items) => items.filter(([id]) => !offHere(network, id)
 /** The permanent label that tells devnet apart from the real thing. Nothing on mainnet. */
 export const netTag = (network) =>
   network === 'devnet'
-    ? '<span class="pill warn net-tag" title="Solana devnet. These tokens are for testing and have no value.">Devnet<span class="net-more"> · test tokens</span></span>'
+    ? '<span class="pill warn net-tag" title="Solana devnet. These are test tokens and have no value."><span class="net-text">Devnet</span></span>'
     : '';
 
 const CHEV = '<svg class="chev" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
