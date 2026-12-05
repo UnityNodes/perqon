@@ -17,7 +17,8 @@ import { sendInstructions, compileExact } from '../lib/tx.js';
 import { ensureRisk } from '../lib/risk.js';
 import { $, $$, txToast, toast } from '../lib/ui.js';
 import { usdc, price, pct, tokens, dateTimeET, esc } from '../lib/format.js';
-import { readMarket, loadAccount, renderList, accountText, BUILDER_OFF, INVITE_ONLY, fundingText } from '../lib/perps.js';
+import { readMarket, loadAccount, renderList, accountText, BUILDER_OFF, INVITE_ONLY, fundingText, ordersOffReason } from '../lib/perps.js';
+import { NETWORK } from '../lib/env.js';
 import * as PX from '../lib/perps-ix.js';
 import * as COLL from '../lib/perps-collateral.js';
 
@@ -25,6 +26,8 @@ mountShell();
 // the market stats live in the market bar, one row with the market and its price
 $('.mbar')?.append($('#stats'));
 
+// devnet builds show the live Phoenix markets but never place orders (Phoenix trades on mainnet only)
+const OFF_REASON = ordersOffReason(NETWORK);
 const VITA_BPS = 5; // Vita's Flight builder fee, docs/01_ВКЛАДКИ.md §7
 const V = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -272,7 +275,10 @@ function updateTicket() {
   let text = c.sizeBase > 0 ? `${verb} ${tokens(c.sizeBase)} ${st.symbol}` : `${verb} ${st.symbol || ''}`.trim();
   let disabled = false;
   let reason = '';
-  if (st.builderOn === false) {
+  if (OFF_REASON) {
+    disabled = true;
+    reason = OFF_REASON;
+  } else if (st.builderOn === false) {
     disabled = true;
     reason = BUILDER_OFF;
   } else if (st.builderOn === null) {
@@ -293,6 +299,7 @@ function updateTicket() {
 }
 
 $('#cta').addEventListener('click', () => {
+  if (OFF_REASON) return;
   if (!W.address()) return shell.connect();
   if (st.acc && !st.acc.exists && !st.acc.error) return register();
   placeOrder();
@@ -422,6 +429,15 @@ $('#wdBtn').addEventListener('click', () => moveCollateral('withdraw'));
 /* ---------- the wallet's Phoenix account ---------- */
 
 async function loadUser() {
+  if (OFF_REASON) {
+    // a devnet address has no Phoenix account: do not ask Phoenix about it
+    st.acc = null;
+    $('#coll').hidden = true;
+    $('#acct').textContent = 'Phoenix accounts live on Solana mainnet.';
+    updateTicket();
+    renderTab();
+    return;
+  }
   const w = W.address();
   if (!w) {
     st.acc = null;
@@ -447,6 +463,10 @@ function renderTab(quiet = false) {
   const pane = $('#ppane');
   pane.setAttribute('aria-labelledby', `pt-${st.tab}`);
   const w = W.address();
+  if (OFF_REASON) {
+    pane.innerHTML = `<p class="empty">Your Phoenix positions show here on mainnet.</p>`;
+    return;
+  }
   if (!w) {
     pane.innerHTML = `<p class="empty">Connect a wallet to see your perps.</p>`;
     return;

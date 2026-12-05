@@ -75,16 +75,14 @@ test('shell: the devnet label is there on devnet and nowhere on mainnet', () => 
   assert.equal(shellEnd('earn'), shellEnd('earn', { network: 'mainnet' }));
 });
 
-test('shell: Perps is in every menu on mainnet and in none on devnet', () => {
+test('shell: Perps is in every menu on both networks (on devnet the page is read-only)', () => {
   const links = (html) => [...html.matchAll(/href="\/perps"/g)].length;
-  assert.equal(links(shellStart('earn')), 1); // the Trade menu
-  assert.equal(links(shellEnd('earn')), 2); // tab bar and the More sheet
-  assert.equal(links(shellStart('earn', { network: 'devnet' })), 0);
-  assert.equal(links(shellEnd('earn', { network: 'devnet' })), 0);
-  // the Trade menu keeps Options as a plain link, and the tab bar keeps its other three tabs
-  assert.match(shellStart('earn', { network: 'devnet' }), /<a class="nav-a" href="\/options">Options<\/a>/);
+  for (const opts of [undefined, { network: 'mainnet' }, { network: 'devnet' }]) {
+    assert.equal(links(shellStart('earn', opts)), 1); // the Trade menu
+    assert.equal(links(shellEnd('earn', opts)), 2); // tab bar and the More sheet
+  }
   const tabs = shellEnd('earn', { network: 'devnet' }).match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
-  assert.equal([...tabs.matchAll(/<a /g)].length, 3);
+  assert.equal([...tabs.matchAll(/<a /g)].length, 4);
 });
 
 test('shell: devnet builds link to the Solana devnet faucet in the More menu and the phone sheet; mainnet has no faucet', () => {

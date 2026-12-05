@@ -50,10 +50,6 @@ const moreOf = (network) => (network === 'devnet' ? { ...MORE, items: [...MORE.i
 
 const TABBAR = [['earn', 'Earn'], ['options', 'Options'], ['perps', 'Perps'], ['portfolio', 'Portfolio']];
 
-/** Phoenix perps exist on mainnet only: on devnet the entry is left out of every menu. */
-const offHere = (network, id) => network === 'devnet' && id === 'perps';
-const without = (network, items) => items.filter(([id]) => !offHere(network, id));
-
 /** The permanent label that tells devnet apart from the real thing. Nothing on mainnet. */
 export const netTag = (network) =>
   network === 'devnet'
@@ -85,7 +81,7 @@ const menu = (page, m) => {
 
 /** `network` is 'mainnet' (default) or 'devnet'; vite.config.js passes the build's VITE_NETWORK. */
 export function shellStart(page, { network = 'mainnet' } = {}) {
-  const menus = MENUS.map((m) => ({ ...m, items: without(network, m.items) })).filter((m) => m.items.length);
+  const menus = MENUS;
   return `<a class="skip" href="#main">Skip to content</a>
 <div class="shell" data-page="${page}">
   <header class="topbar">
@@ -116,8 +112,8 @@ export function shellStart(page, { network = 'mainnet' } = {}) {
 }
 
 export function shellEnd(page, { network = 'mainnet' } = {}) {
-  const tabs = without(network, TABBAR);
-  const nav = NAV.map((g) => ({ ...g, items: without(network, g.items) })).filter((g) => g.items.length);
+  const tabs = TABBAR;
+  const nav = NAV.map((g) => ({ ...g, items: [...g.items] }));
   if (network === 'devnet') nav.find((g) => g.group === 'Desk')?.items.push([FAUCET_URL, 'Faucet']);
   const more = !tabs.some(([id]) => id === page);
   return `

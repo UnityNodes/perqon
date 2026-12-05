@@ -14,6 +14,9 @@ import { txUrl } from './env.js';
 
 export const NO_ACCOUNT = 'No Phoenix account for this wallet yet.';
 export const INVITE_ONLY = 'Phoenix is invite-only right now. Get an invite at phoenix.trade, then trade here.';
+export const DEVNET_READONLY = 'Phoenix trades on Solana mainnet. This devnet build shows its live markets; orders are placed on mainnet.';
+/** Why orders are off for this network's build, or '' when the network is not the reason. */
+export const ordersOffReason = (network) => (network === 'devnet' ? DEVNET_READONLY : '');
 export const BUILDER_OFF = 'Perps trading opens once the Perqon builder code is registered with Phoenix.';
 
 export const isNoAccount = (e) => e instanceof ApiError && e.status === 404 && /user not found/i.test(e.message || '');
