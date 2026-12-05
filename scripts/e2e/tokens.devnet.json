@@ -1,0 +1,11 @@
+{
+  "network": "devnet",
+  "usdc": "3wjzjqrYV9PymoAb1v8eujzUdcwr349pxGuf9bguQ98f",
+  "markets": {
+    "NVDAx": "r26EfZyVbHPYdP2fP95u26NTttpT7oemS4JConbDhwD",
+    "AAPLx": "3xMyjZqQqZ3z9DBUEasUTaQVeSunrpsyuwz4T4kDXJSR",
+    "TSLAx": "BfaiBupTv1ULwnoEdpwDZLWMdE2RXcmkwpcuFY3FMYGr",
+    "SPYx": "xJj697gpJZ2TYcJPx6QKNtAJgdmH6uHkRyR1rbW9pGr",
+    "QQQx": "FjgYMTiaNzSeeUipKDczhrkRxTHiSrFtizYdZGNKzwLA"
+  }
+}
