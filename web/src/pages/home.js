@@ -4,7 +4,7 @@
 import '../wash.css';
 import '../home.css';
 import { api } from '../lib/api.js';
-import { API_URL, RPC_URL, PROGRAM_ID, txUrl, accountUrl } from '../lib/env.js';
+import { API_URL, RPC_URL, PROGRAM_ID, NETWORK, txUrl, accountUrl } from '../lib/env.js';
 import { initFavicon, setFaviconSession } from '../lib/favicon.js';
 import { onTheme, theme } from '../lib/theme.js';
 import { usdc, price, strike as fmtK, tokens, pct, timeET, esc, short, setClockOffset } from '../lib/format.js';
@@ -13,11 +13,18 @@ const SYM = 'NVDAx';
 const TICK = 'NVDA';
 const SIZE = 0.05;
 const QUOTE_S = 45; // the desk's signed quotes hold for 45 s; the price on this page refreshes as often
+// Phoenix runs on mainnet only: a devnet build never mentions perps
+const PERPS = NETWORK !== 'devnet';
 const LOCAL = /^(https?:\/\/)?(127\.0\.0\.1|localhost|\[::1\])/.test(RPC_URL);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+if (!PERPS) {
+  $('#fPerps')?.closest('div')?.remove();
+  $('.kinds a[href="/perps"]')?.remove();
+  $$('li').filter((li) => /Perps too|Phoenix/.test(li.textContent) && /Perps/.test(li.textContent)).forEach((li) => li.remove());
+}
 const lerp = (a, b, t) => a + (b - a) * t;
 const pad = (n) => String(n).padStart(2, '0');
 const iconUrl = (sym) => `${API_URL}/api/icon/${encodeURIComponent(sym)}`;
@@ -550,24 +557,25 @@ async function renderMore() {
   const h = st.health;
   const nav = pool.status === 'fulfilled' ? pool.value?.thisEpoch?.estimate?.navNow ?? pool.value?.navStart : null;
   $('#more').innerHTML = [
-    row('/perps', 'Perps', 'Phoenix order book, through the Perqon builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—'),
+    PERPS ? row('/perps', 'Perps', 'Phoenix order book, through the Perqon builder code', ms.length ? `${ms.filter((m) => m.perps).length} markets` : '—', h ? (h.phoenix?.builderConfigured ? 'Trading' : 'Charts only') : '—') : null,
     row('/pool', 'Pool', "The other side of every option; the team's money takes the first loss", nav != null ? `${usdc(nav)} USDC` : '—', pool.status === 'fulfilled' ? `epoch ${pool.value.epoch}` : '—'),
-  ].join('');
+  ].filter(Boolean).join('');
   enter('#more a', '#more');
 }
 
 function renderMarkets() {
   const ms = st.markets;
   $('#fMk').textContent = ms?.length ? String(ms.length) : '—';
-  $('#fPerps').textContent = ms?.length ? String(ms.filter((m) => m.perps).length) : '—';
+  const fPerps = $('#fPerps'); // gone on a devnet build
+  if (fPerps) fPerps.textContent = ms?.length ? String(ms.filter((m) => m.perps).length) : '—';
   if (!ms?.length) {
     $('#mk').innerHTML = '';
     return;
   }
   $('#mk').innerHTML = ms
     .map((m) => {
-      const tags = [m.opt.listed && m.opt.enabledOnChain ? 'Options' : null, m.perps ? 'Perps' : null].filter(Boolean);
-      const href = `/${m.opt.listed || !m.perps ? 'options' : 'perps'}?market=${encodeURIComponent(m.symbol)}`;
+      const tags = [m.opt.listed && m.opt.enabledOnChain ? 'Options' : null, PERPS && m.perps ? 'Perps' : null].filter(Boolean);
+      const href = `/${m.opt.listed || !(PERPS && m.perps) ? 'options' : 'perps'}?market=${encodeURIComponent(m.symbol)}`;
       const up = (m.change ?? 0) >= 0;
       return `<a class="panel" href="${esc(href)}"><span class="t"><img src="${esc(iconUrl(m.symbol))}" alt="" width="30" height="30"><span>${esc(m.symbol)} <small>${esc(m.name)}</small><span class="tags">${tags.map((t) => `<span>${t}</span>`).join('')}</span></span></span><span class="p">${esc(price(m.price))}</span><span class="c ${m.change == null ? '' : up ? 'up' : 'down'}"><b>${esc(price(m.price))}</b>${esc(pct(m.change))}</span>${CHEV}</a>`;
     })

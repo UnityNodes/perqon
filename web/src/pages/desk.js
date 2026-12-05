@@ -17,6 +17,13 @@ import { renderAdmin } from './desk-admin.js';
 
 mountShell();
 shell.setMetric('', '');
+// the static copy in desk.html says "mainnet"; a devnet build names its own network
+if (NETWORK === 'devnet') {
+  const lead = document.querySelector('#progTitle + .lead');
+  if (lead) lead.textContent = 'Its accounts on devnet (test tokens).';
+  const rc = document.getElementById('rcTitle');
+  if (rc) rc.textContent = 'Receipts on devnet';
+}
 
 const addrDec = getAddressDecoder();
 const st = { core: null, coreErr: false, markets: null, inventory: new Map(), epochs: null, upgrade: null, desk: null, deskErr: false, epochApi: null, receipts: null, receiptsErr: false, poolVault: null };
