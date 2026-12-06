@@ -482,6 +482,28 @@ section.sc {
   color: var(--soft);
 }
 
+/* perp option: margin + leverage, then the capped-payoff picture */
+.perp .panel {
+  padding: 30px 32px;
+  margin-top: 36px;
+}
+.perp-fig {
+  margin: 26px 0 2px;
+}
+.perp-fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.perp-fig figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--soft);
+  max-width: 58ch;
+}
+
 /* options */
 .trade .panel {
   padding: 22px;
@@ -1132,7 +1154,8 @@ footer .copy {
 }
 .trade .panel.is-off .seg,
 .trade .panel.is-off .tg,
-.earn .panel.is-off :is(.chips, .recv, .outs, .go-row) {
+.earn .panel.is-off :is(.chips, .recv, .outs, .go-row),
+.perp .panel.is-off :is(.chips, .recv, .perp-fig, .outs, .go-row) {
   display: none;
 }
 .no-exp .track {

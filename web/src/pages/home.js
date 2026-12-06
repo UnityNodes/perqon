@@ -68,6 +68,8 @@ initFavicon();
 if (!LOCAL) $('#progLink').href = accountUrl(PROGRAM_ID);
 $('#eIcon').src = iconUrl(SYM);
 $('#eIcon').addEventListener('load', () => { $('#eIcon').hidden = false; }, { once: true });
+$('#pIcon').src = iconUrl(SYM);
+$('#pIcon').addEventListener('load', () => { $('#pIcon').hidden = false; }, { once: true });
 
 const note = (text) => { $('#note').textContent = text || ''; };
 
@@ -76,6 +78,7 @@ const note = (text) => { $('#note').textContent = text || ''; };
 const st = {
   session: null,
   markets: null,
+  perpBook: null,
   health: null,
   exps: [], // [{ ts, key, label, earlyClose }]
   earnExp: null,
@@ -199,6 +202,133 @@ $('#eChips').addEventListener('keydown', (e) => {
   setEarn(Number(all[j].dataset.k), true);
 });
 $('#eGo').addEventListener('click', (e) => { if ($('#eGo').getAttribute('aria-disabled') === 'true') e.preventDefault(); });
+
+/* ---------- Perp option: pick leverage, see the capped payoff (illustrative margin, live spot) ----------
+   The one figure the desk cannot quote without a wallet is the daily funding, so this panel shows only
+   what is honest off a public read: the live NVDA price is the entry, exposure and the max payout are
+   margin × leverage (exactly the notional the book reserves, server/src api perpBookView + the perp
+   ticket's own arithmetic), and the loss floor is the margin. No funding number is invented here. */
+
+const PMARGIN = 100; // the illustrative margin, the way the Earn panel uses a fixed 0.05 NVDAx
+const PLEV = [1, 2, 3, 5, 10];
+let pLev = 2;
+let pExpShown = null, pExpTarget = null;
+const pExpEl = $('#pExp');
+CB.hooks.push(() => {
+  if (pExpTarget == null || pExpShown === pExpTarget) return;
+  pExpShown = RM || pExpShown == null || Math.abs(pExpShown - pExpTarget) < 0.5 ? pExpTarget : lerp(pExpShown, pExpTarget, 0.14);
+  pExpEl.innerHTML = `${usdc(pExpShown, 'down')}<small>USDC</small>`;
+});
+
+function perpDerived() {
+  const m = mkt();
+  const s = m?.price ?? null;
+  if (s == null || s <= 0) return null;
+  const mult = m.multiplier || 1;
+  const exposure = PMARGIN * pLev;
+  const size = Number((exposure / (s * mult)).toFixed(2));
+  return { entry: s, exposure, size };
+}
+
+function perpOff(text) {
+  $('#perpPanel').classList.add('is-off');
+  $('#perpOffP').textContent = text;
+  const m = mkt();
+  $('#pMk').textContent = m?.price != null ? `${TICK} now ${price(m.price)}` : 'Reading the desk';
+  $('#perpOff').hidden = false;
+  $('#pLev').innerHTML = '';
+  pExpEl.innerHTML = '&nbsp;';
+  pExpShown = pExpTarget = null;
+  $('#pFig').innerHTML = '';
+  $('#pGo').setAttribute('aria-disabled', 'true');
+  $('#pSrc').innerHTML = `<span class="off">${esc(text)}</span>`;
+}
+
+function pLevChips() {
+  $('#pLev').innerHTML = PLEV.map((l) =>
+    `<button type="button" class="chip" role="radio" data-lev="${l}" aria-checked="${l === pLev}" tabindex="${l === pLev ? 0 : -1}"><b>${l}&times;</b></button>`,
+  ).join('');
+}
+
+// the capped-call payoff: flat until the entry, then rises with NVDA, then plateaus at the max payout;
+// a band below zero shows the margin, the only thing a price fall can cost (through funding, over time).
+function perpPayoff(entry, exposure, margin) {
+  const s = $('#pFig');
+  s.innerHTML = '';
+  const plotL = 76, plotR = 508, yTop = 22, y0 = 112, yBot = 150;
+  const xEntry = plotL + (plotR - plotL) * 0.3;
+  const xCap = plotL + (plotR - plotL) * 0.72;
+  el('rect', { x: plotL, y: y0, width: plotR - plotL, height: yBot - y0, rx: 4, style: 'fill:var(--acc);opacity:.1' }, s);
+  el('line', { x1: plotL, y1: y0, x2: plotR, y2: y0, style: 'stroke:var(--ink);opacity:.26' }, s);
+  el('line', { x1: xEntry, y1: yTop - 4, x2: xEntry, y2: yBot, style: 'stroke:var(--mute)', 'stroke-dasharray': '3 4' }, s);
+  const txt = (x, y, str, anchor, fill, size) => {
+    const n = el('text', { x, y, 'font-family': 'Geist Mono', 'font-size': size || 11, 'text-anchor': anchor || 'start', style: `fill:${fill || 'var(--soft)'}` }, s);
+    n.textContent = str;
+    return n;
+  };
+  txt(xEntry, yTop - 9, `entry ${price(entry)}`, 'middle', 'var(--ink)');
+  txt(plotR, yTop - 9, `max payout ${usdc(exposure)}`, 'end', 'var(--acc)');
+  txt(plotL, yBot - 8, `−${usdc(margin)} margin`, 'start', 'var(--soft)');
+  txt(plotR, y0 + 24, 'NVDA price →', 'end', 'var(--mute)', 10.5);
+  return el('path', {
+    d: `M${plotL} ${y0} L${xEntry} ${y0} L${xCap} ${yTop} L${plotR} ${yTop}`,
+    fill: 'none', style: 'stroke:var(--acc)', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+    pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 0,
+  }, s);
+}
+
+function renderPerpTicket(animate) {
+  const d = perpDerived();
+  if (!d) return;
+  pExpTarget = d.exposure;
+  if (pExpShown == null) pExpShown = 0;
+  $('#pCap').textContent = `${usdc(d.exposure)} USDC`;
+  $('#pMarginOut').textContent = String(PMARGIN);
+  const path = perpPayoff(d.entry, d.exposure, PMARGIN);
+  if (animate && !RM && path.animate) path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: 'cubic-bezier(.19,1,.22,1)', fill: 'forwards' });
+}
+
+function renderPerp() {
+  const m = mkt();
+  if (!m || m.price == null) return perpOff('Desk prices are unavailable right now. Try again in a minute.');
+  $('#perpPanel').classList.remove('is-off');
+  $('#perpOff').hidden = true;
+  $('#pGo').removeAttribute('aria-disabled');
+  $('#pMk').textContent = `${TICK} ${price(m.price)}${m.change != null ? `, ${pct(m.change)} in 24 h` : ''}`;
+  if (!$('#pLev').children.length) pLevChips();
+  renderPerpTicket(false);
+  const pb = st.perpBook;
+  $('#pSrc').textContent = pb?.exists ? `desk book ${usdc(pb.free)} USDC free · ${pb.openCount} open` : pb?.ready ? 'desk book ready' : '';
+}
+
+function setPerpLev(l, user) {
+  pLev = l;
+  $$('#pLev .chip').forEach((b) => {
+    const on = Number(b.dataset.lev) === l;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  renderPerpTicket(user);
+  if (user) CB.pulse = 1;
+}
+
+$('#pLev').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (b) setPerpLev(Number(b.dataset.lev), true);
+});
+$('#pLev').addEventListener('keydown', (e) => {
+  const all = $$('#pLev .chip');
+  const i = all.indexOf(document.activeElement);
+  if (i < 0) return;
+  let j = null;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % all.length;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i + all.length - 1) % all.length;
+  if (j == null) return;
+  e.preventDefault();
+  all[j].focus();
+  setPerpLev(Number(all[j].dataset.lev), true);
+});
+$('#pGo').addEventListener('click', (e) => { if ($('#pGo').getAttribute('aria-disabled') === 'true') e.preventDefault(); });
 
 /* ---------- Options: expiry tabs, desk ask per strike, ticket ---------- */
 
@@ -604,6 +734,7 @@ if (G && ST && !RM) {
     if (rv.length) G.from(rv, { y: 30, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: sec, start: 'top 72%', once: true } });
   });
   ST.create({ trigger: '#trade', start: 'top 62%', once: true, onEnter: () => drawTicket(true) });
+  ST.create({ trigger: '#perp', start: 'top 62%', once: true, onEnter: () => renderPerpTicket(true) });
 }
 
 /* ---------- load ---------- */
@@ -623,11 +754,13 @@ function tradeOff(reachable) {
 }
 
 async function boot() {
-  const [, markets, info, health] = await Promise.allSettled([loadSession(), api.markets(), api.expiryInfo(SYM), api.health()]);
+  const [, markets, info, health, perpBook] = await Promise.allSettled([loadSession(), api.markets(), api.expiryInfo(SYM), api.health(), api.perpBook()]);
   st.markets = markets.status === 'fulfilled' ? markets.value : null;
   st.health = health.status === 'fulfilled' ? health.value : null;
+  st.perpBook = perpBook.status === 'fulfilled' ? perpBook.value : null;
   renderMarkets();
   renderHeroStats();
+  renderPerp();
   renderMore();
   loadReceipts();
 
@@ -650,7 +783,14 @@ boot();
 setInterval(() => {
   if (document.hidden) return;
   loadSession().then(() => { if (!st.exps.length) setCountdownTarget(); });
-  api.markets().then((m) => { st.markets = m; renderMarkets(); renderHeroStats(); renderEarn(); }).catch(() => {});
+  Promise.allSettled([api.markets(), api.perpBook()]).then(([m, b]) => {
+    if (m.status === 'fulfilled') st.markets = m.value;
+    if (b.status === 'fulfilled') st.perpBook = b.value;
+    renderMarkets();
+    renderHeroStats();
+    renderEarn();
+    renderPerp();
+  });
 }, 60_000);
 setInterval(() => { if (!document.hidden) { moreRetry = 0; renderMore(); } }, 120_000);
 

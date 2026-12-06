@@ -63,6 +63,27 @@
   <div class="mk" id="mk"></div>
 </section>
 
+<section class="sc wrap perp" id="perp" data-shape="5" data-side="1" aria-labelledby="perpT">
+  <div class="half">
+    <h2 class="h2 rv" id="perpT">Perp option: long, <span class="acc">no liquidation price</span></h2>
+    <div class="panel rv" id="perpPanel">
+      <p class="mkline"><img id="pIcon" alt="" width="24" height="24" hidden><b>NVDAx</b><span id="pMk">Reading the desk</span></p>
+      <p class="off-line" id="perpOff" hidden><span id="perpOffP"></span></p>
+      <div class="chips" role="radiogroup" aria-label="Leverage" id="pLev"></div>
+      <p class="recv"><span id="pLine">100 USDC margin, long exposure of</span><span class="amt" id="pExp">&nbsp;<small>USDC</small></span></p>
+      <figure class="perp-fig">
+        <svg viewBox="0 0 560 168" id="pFig" aria-hidden="true"></svg>
+        <figcaption>Your profit against the NVDA price, from the entry above. The upside is capped; a price fall only burns funding, so your margin is the floor &mdash; there is no price that liquidates you.</figcaption>
+      </figure>
+      <div class="outs">
+        <div><b>NVDA rises</b>You gain with it, up to the max payout <span class="num" id="pCap"></span></div>
+        <div><b>NVDA falls</b>You only pay funding. Your <span class="num" id="pMarginOut">100</span> USDC margin is all you can lose.</div>
+      </div>
+      <div class="go-row"><a class="btn btn-acc" id="pGo" href="/perpetual">Open a perp option</a><span class="src" id="pSrc"></span></div>
+    </div>
+  </div>
+</section>
+
 <section class="sc wrap earn" id="earn" data-shape="1" data-side="-1" aria-labelledby="earnT">
   <div class="half r">
     <h2 class="h2 rv" id="earnT">Earn: sell a covered call</h2>
