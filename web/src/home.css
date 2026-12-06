@@ -595,6 +595,13 @@ table.chain {
 .chain td.k {
   text-align: center;
 }
+/* Call hugs the strike from the left, Put from the right, so both frame the centered strike symmetrically. */
+.chain th:last-child {
+  text-align: left;
+}
+.chain td:last-child button {
+  text-align: left;
+}
 .chain td {
   padding: 1px 0;
 }
