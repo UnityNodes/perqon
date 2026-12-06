@@ -1362,7 +1362,12 @@ html[data-theme='dark'] .mk a.panel {
    A soft label with a hairline under it, then a full-bleed row of stock logos that drift slowly past, each
    with its ticker and a muted live price. No boxes, no dividers: the logos carry it, like a brand strip. */
 .strip {
-  margin: clamp(26px, 5vw, 64px) 0;
+  width: 100vw;
+  position: relative;
+  left: 50%;
+  margin-left: -50vw;
+  margin-top: auto; /* pin to the bottom of the hero: under the text, below the dotted mark */
+  padding-top: clamp(20px, 3vw, 36px);
 }
 .strip-head {
   border-bottom: 1px solid var(--line);
