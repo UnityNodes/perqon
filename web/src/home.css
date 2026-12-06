@@ -265,6 +265,28 @@ section.sc {
 .half.r {
   margin-left: auto;
 }
+/* Wide screens: each two-column section is a balanced split — the content column centered
+   in one half of the viewport, the dotted picture (home-gl.js places it at ~0.48 of the
+   half-width, i.e. the centre of the other half) opposite it. Pinning the content to the
+   narrow .wrap instead left a wide, uneven gap between the panel and the picture that grew
+   with the viewport. Below this the panel keeps the full .wrap width (two columns would
+   cramp it), and below 900px the halves stack. */
+@media (min-width: 1200px) {
+  section.sc:has(> .half) {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  section.sc:has(> .half) > .half {
+    grid-column: 1;
+    justify-self: center;
+    margin: 0;
+  }
+  section.sc:has(> .half) > .half.r {
+    grid-column: 2;
+  }
+}
 .h2 {
   font-size: clamp(34px, 3.6vw, 52px);
   line-height: 1;
