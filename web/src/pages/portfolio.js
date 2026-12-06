@@ -4,7 +4,7 @@
 import '../tokens.css';
 import '../components.css';
 import '../app.css';
-import { mountShell, shell, iconHTML } from '../lib/shell.js';
+import { mountShell, shell } from '../lib/shell.js';
 import { api } from '../lib/api.js';
 import { renderPerpsTab } from '../lib/perps.js';
 import '../p1.css';

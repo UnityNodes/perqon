@@ -134,8 +134,10 @@ export async function perpFundingSigned(acct: PerpPositionAcct) {
   const t = nowS();
   const p = marketPrice(m, t);
   if (!p.ok) return null;
+  const iv = ivFor(m);
+  if (!iv) return null; // no funding charge off a fabricated vol; wait for a real estimate (same refusal as opening, priceFor)
   const spotPerToken = toRaw(p.tokenPrice);
-  const markPerToken = toRaw(bs(p.tokenPrice, Number(acct.strikePerToken) / 1e6, EFF_YEARS, (ivFor(m)?.iv ?? 0.5), true).price);
+  const markPerToken = toRaw(bs(p.tokenPrice, Number(acct.strikePerToken) / 1e6, EFF_YEARS, iv.iv, true).price);
   const pq: PerpQuote = {
     version: 1, program: PROGRAM_ID, mint: acct.mint, kind: PERP_KIND.funding,
     strikePerToken: acct.strikePerToken, capPerToken: acct.capPerToken, sizeRaw: acct.sizeRaw,
@@ -217,8 +219,9 @@ function markNow(mint: string, strikePerToken: bigint, t: number) {
   if (!m) return null;
   const p = marketPrice(m, t);
   if (!p.ok) return null;
-  const iv = ivFor(m)?.iv ?? 0.5;
-  return { spotPt: toRaw(p.tokenPrice), markPt: toRaw(bs(p.tokenPrice, Number(strikePerToken) / 1e6, EFF_YEARS, iv, true).price), usdPrice: p.usdPrice, iv, symbol: m.symbol };
+  const iv = ivFor(m);
+  const markPt = iv ? toRaw(bs(p.tokenPrice, Number(strikePerToken) / 1e6, EFF_YEARS, iv.iv, true).price) : null;
+  return { spotPt: toRaw(p.tokenPrice), markPt, usdPrice: p.usdPrice, iv: iv ? iv.iv : null, symbol: m.symbol };
 }
 
 /** Positions for the UI: live intrinsic, mark, funding owed since last charge, and the payout if settled now. */
@@ -228,19 +231,19 @@ export async function perpPositionsView(wallet?: string) {
   return rows.map((p) => {
     const live = markNow(p.mint, p.strikePerToken, t);
     const spotPt = live?.spotPt ?? 0n;
-    const markPt = live?.markPt ?? 0n;
+    const markPt = live?.markPt ?? null; // null when there is no fresh vol: show mark and funding as unknown, never off a fabricated vol
     const intrinsic = intrinsicPt(spotPt, p.strikePerToken, p.capPerToken);
     const dtOwed = p.state === 0 ? Math.max(0, t - p.lastFundingTs) : 0;
-    const fundingOwed = fundingDue(markPt, intrinsic, p.sizeRaw, dtOwed);
-    const payout = strikeUsdcOf(intrinsic, p.sizeRaw);
+    const fundingOwed = markPt == null ? null : fundingDue(markPt, intrinsic, p.sizeRaw, dtOwed);
+    const payout = strikeUsdcOf(intrinsic, p.sizeRaw); // intrinsic is spot-only, so the payout is honest even without vol
     return {
       position: p.address, market: live?.symbol ?? null, mint: p.mint, state: p.stateName,
       strike: Number(p.strikePerToken) / 1e6, cap: Number(p.capPerToken) / 1e6, size: Number(p.sizeRaw) / 1e8,
       margin: usd(p.margin), reserved: usd(p.reserved), fundingPaid: usd(p.fundingPaid),
-      spot: live?.usdPrice ?? null, markPerToken: live ? Number(markPt) / 1e6 : null, spotPerToken: live ? Number(spotPt) / 1e6 : null,
+      spot: live?.usdPrice ?? null, markPerToken: markPt == null ? null : Number(markPt) / 1e6, spotPerToken: live ? Number(spotPt) / 1e6 : null,
       payoutIfSettledNow: usd(payout),
-      fundingOwedNow: usd(fundingOwed), fundingPerDay: usd(fundingDue(markPt, intrinsic, p.sizeRaw, PERP_FUNDING_PERIOD_S)),
-      marginAfterOwed: usd(p.margin > fundingOwed ? p.margin - fundingOwed : 0n),
+      fundingOwedNow: fundingOwed == null ? null : usd(fundingOwed), fundingPerDay: markPt == null ? null : usd(fundingDue(markPt, intrinsic, p.sizeRaw, PERP_FUNDING_PERIOD_S)),
+      marginAfterOwed: fundingOwed == null ? usd(p.margin) : usd(p.margin > fundingOwed ? p.margin - fundingOwed : 0n),
       openedTs: p.openedTs, lastFundingTs: p.lastFundingTs, closedTs: p.closedTs || null, iv: live?.iv ?? null,
     };
   });

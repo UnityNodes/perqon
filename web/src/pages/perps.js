@@ -210,7 +210,7 @@ function calc() {
     sizeBase = Math.floor(base / lot + 1e-9) * lot;
     sizeBase = +sizeBase.toFixed(decimals);
     if (sizeBase <= 0) errs.push(['size', `The smallest size is ${lot.toFixed(decimals)} ${st.symbol}.`]);
-  }
+  } else if (st.type !== 'limit') errs.push(['size', 'Waiting for the mark price.']); // market order with no mark yet: block instead of sending size 0
   if (st.type === 'limit' && !(entry > 0)) errs.push(['limit', 'Enter a limit price.']);
   const lev = Number($('#lev').value) || 1;
   const notional = sizeBase && entry ? sizeBase * entry : null;

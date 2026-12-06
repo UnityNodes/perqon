@@ -12,6 +12,11 @@ version      = "0.1.0"
 [lib]
 crate-type = ["cdylib", "lib"]
 
+# cargo build-sbf builds the release profile, where overflow-checks default OFF. Turn them on so a +/-/*
+# that would wrap panics (fail-closed) in the deployed binary instead of silently producing wrong numbers.
+[profile.release]
+overflow-checks = true
+
 [dependencies]
 pinocchio = "0.9.3"
 pinocchio-pubkey = "0.3.0"

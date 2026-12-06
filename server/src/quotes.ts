@@ -298,14 +298,16 @@ export async function firmQuote(req: QuoteReq) {
     if (fromIp + premium > cap) throw new QuoteError('Too many open quotes from this connection. Wait for them to lapse.');
   }
   const poolPays = userBuys ? 0n : premium - fee;
+  // Derive the position PDA up front so there is no await between the limit check and the reservation that follows it:
+  // two concurrent quotes for the same pool must not both pass the check against a ledger that excludes the other.
+  const quoteId = new Uint8Array(randomBytes(16));
+  const position = await findPosition(quoteId);
   const breach = limitBreach(poolLimits(st, holdingReservations(t, st.slot)), {
     action, mint: m.mint, poolPays, locked: userBuys ? notional : 0n, tokens: action === 2 ? sizeRaw : 0n, notional,
     seriesOpenNotional: seriesNotional(m.mint, expiry, K),
   }, m.symbol);
   if (breach) throw new QuoteError(breach);
 
-  const quoteId = new Uint8Array(randomBytes(16));
-  const position = await findPosition(quoteId);
   const q: Quote = {
     version: 1, program: PROGRAM_ID, mint: m.mint, action, strikePerToken: spt, sizeRaw, expiryTs: BigInt(expiry), premium, wallet,
     epoch: st.pool.epoch, validUntil: BigInt(t + QUOTE_TTL_S), quoteId, position: ZERO_PUBKEY,
@@ -314,13 +316,19 @@ export async function firmQuote(req: QuoteReq) {
     id: hex(quoteId), wallet, ip: req.ip, mint: m.mint, action, position, until: t + QUOTE_TTL_S, poolPays,
     walletPremium: userBuys ? 0n : premium, locked: userBuys ? notional : 0n, tokens: action === 2 ? sizeRaw : 0n, notional, series, size: sizeRaw,
   };
-  const out = await respond(q, {
-    market: m.symbol, mint: m.mint, strike: K, size: sizeTokens, premium: usd(premium), fee: usd(fee),
-    receive: userBuys ? 0 : usd(premium - fee), pay: userBuys ? usd(premium) : 0, pricePerToken: px, tokenPrice: p.tokenPrice, sharePrice: p.usdPrice,
-    multiplier: p.mult, iv: userBuys ? iv.iv : iv.ivBid, notional: usd(notional), counterparty: 'Perqon pool',
-  }, m.mint, wallet, position);
+  reserve(res); // hold the capacity now, synchronously right after the check; roll it back if signing fails
+  let out;
+  try {
+    out = await respond(q, {
+      market: m.symbol, mint: m.mint, strike: K, size: sizeTokens, premium: usd(premium), fee: usd(fee),
+      receive: userBuys ? 0 : usd(premium - fee), pay: userBuys ? usd(premium) : 0, pricePerToken: px, tokenPrice: p.tokenPrice, sharePrice: p.usdPrice,
+      multiplier: p.mult, iv: userBuys ? iv.iv : iv.ivBid, notional: usd(notional), counterparty: 'Perqon pool',
+    }, m.mint, wallet, position);
+  } catch (e) {
+    dropReservation(res.id);
+    throw e;
+  }
   res.out = out;
-  reserve(res);
   openBySeries.set(seriesKey, res.id);
   audit(q, position, req.ip, userBuys ? iv.iv : iv.ivBid, p.tokenPrice, fee);
   return out;
@@ -373,13 +381,19 @@ export async function closeQuote(req: QuoteReq) {
     poolPays, walletPremium: 0n, locked: 0n, tokens: 0n, notional: 0n, series: `close:${req.position}`, size: pos.sizeRaw,
   };
   const mult0 = f64FromBits(pos.multBits) || 1;
-  const out = await respond(q, {
-    market: m.symbol, mint: pos.mint, strike: Number(pos.strikePerToken) / 1e6 / mult0, size: sizeTokens, closeSide: userHolds ? 'pool buys back' : 'pool sells back',
-    premium: usd(premium), fee: usd(fee), receive: userHolds ? usd(premium - fee) : 0, pay: userHolds ? 0 : usd(premium),
-    pricePerToken: px, tokenPrice: p.tokenPrice, iv: userHolds ? iv.ivBid : iv.iv,
-  }, pos.mint, pos.user, req.position!);
+  reserve(res); // hold the capacity now, synchronously right after the check; roll it back if signing fails
+  let out;
+  try {
+    out = await respond(q, {
+      market: m.symbol, mint: pos.mint, strike: Number(pos.strikePerToken) / 1e6 / mult0, size: sizeTokens, closeSide: userHolds ? 'pool buys back' : 'pool sells back',
+      premium: usd(premium), fee: usd(fee), receive: userHolds ? usd(premium - fee) : 0, pay: userHolds ? 0 : usd(premium),
+      pricePerToken: px, tokenPrice: p.tokenPrice, iv: userHolds ? iv.ivBid : iv.iv,
+    }, pos.mint, pos.user, req.position!);
+  } catch (e) {
+    dropReservation(res.id);
+    throw e;
+  }
   res.out = out;
-  reserve(res);
   audit(q, req.position!, req.ip, userHolds ? iv.ivBid : iv.iv, p.tokenPrice, fee);
   return out;
 }

@@ -754,13 +754,6 @@ table.chain tr.spot span {
   pointer-events: none;
   overflow: hidden;
 }
-.chart-band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  background: var(--raised);
-}
 .chart-handle {
   position: absolute;
   right: 64px;

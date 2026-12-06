@@ -131,7 +131,3 @@ export async function getSignatureStatus(sig) {
   const r = await rpc('getSignatureStatuses', [[sig], { searchTransactionHistory: false }]);
   return r?.value?.[0] || null;
 }
-
-export async function getSignaturesForAddress(address, limit = 20) {
-  return (await rpc('getSignaturesForAddress', [address, { limit, commitment: 'confirmed' }])) || [];
-}

@@ -224,9 +224,6 @@ export async function copy(text) {
   }
 }
 
-/** Skeleton block of a given size. */
-export const skel = (w = '100%', h = 14) => `<span class="skel" style="width:${w};height:${h}px"></span>`;
-
 /**
  * Static pages say "3:00 PM ET" plus the exercise window, whose length the admin sets on chain
  * (1800 to 7200 s). The HTML carries the live value at build time; this rewrites

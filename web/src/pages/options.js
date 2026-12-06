@@ -11,7 +11,7 @@ import { payoffSvg, breakeven } from '../lib/payoff.js';
 import { mountChart } from '../lib/chart.js';
 import { calendarLink } from '../lib/ics.js';
 import { $, $$ } from '../lib/ui.js';
-import { usdc, price, strike as fmtStrike, tokens, left, dateET, timeET, dateTimeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, volPct, MINUS } from '../lib/format.js';
+import { usdc, price, strike as fmtStrike, tokens, left, dateET, timeET, sameDayET, now, esc, fromRaw, toRaw, short, etKyiv, volPct, MINUS } from '../lib/format.js';
 import { ACTION, tokenAta, usdcAta, pdas } from '../lib/tx.js';
 import { accountUrl, NETWORK } from '../lib/env.js';
 import { onBalances } from '../lib/faucet.js';
@@ -46,6 +46,7 @@ const cfg = () => shell.core?.config;
 // from the on-chain Config, else the desk's session answer; null until one of them loads
 const winS = () => cfg()?.exerciseWindowS ?? shell.session?.exerciseWindowS ?? null;
 const cutoffS = () => cfg()?.closeCutoffS ?? null;
+const tenorS = () => cfg()?.minTenorS ?? null; // opening a new position needs at least this long to expiry (program error 6010)
 const row = () => st.chain?.rows.find((r) => r.strike === st.K) || null;
 const leg = () => (row() ? row()[st.type] : null);
 const action = () => (st.type === 'call' ? ACTION.UserBuysCall : ACTION.UserBuysPut);
@@ -92,7 +93,7 @@ function block() {
   if (st.chainErr || !st.chain) return 'Quotes unavailable';
   if (!leg() || leg().ask == null) return 'Pick an ask in the chain';
   if (!leg().buy.ok) return leg().buy.reason || 'The desk is not selling this strike';
-  if (st.exp && cutoffS() != null && now() >= st.exp - cutoffS()) return 'Too close to expiry';
+  if (st.exp && tenorS() != null && now() >= st.exp - tenorS()) return 'Too close to expiry';
   if (sizeError()) return 'Check the size';
   return null;
 }

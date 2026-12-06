@@ -75,11 +75,14 @@ export async function refreshVol(m: MarketDef) {
   const to = Math.floor(Date.now() / 1000);
   const prev = state.get(m.ticker);
   try {
-    const bars = await candles(m.ticker, '1h', to - WINDOW_DAYS * 86400, to, 8);
+    const { bars, stale } = await candles(m.ticker, '1h', to - WINDOW_DAYS * 86400, to, 8);
     const final = bars.filter((b) => b.isFinal !== false);
     const r = realizedVol(final);
     if (!r) throw new Error(`only ${final.length} hourly bars`);
-    state.set(m.ticker, { rv: r.rv, bv: r.bv, bars: r.n, days: r.days, computedAt: to, error: '' });
+    // When Phoenix served stale candles (429/outage), keep the previous computedAt so the 2 h freshness gate (ivMissing)
+    // still measures from the last real fetch and eventually trips, instead of masking an outage as fresh vol.
+    const computedAt = stale && prev?.computedAt ? prev.computedAt : to;
+    state.set(m.ticker, { rv: r.rv, bv: r.bv, bars: r.n, days: r.days, computedAt, error: stale ? 'phoenix served stale candles' : '' });
   } catch (e: any) {
     // keep the last good estimate if there is one; it is labeled with its time
     state.set(m.ticker, { rv: prev?.rv ?? null, bv: prev?.bv ?? null, bars: prev?.bars ?? 0, days: prev?.days ?? 0, computedAt: prev?.computedAt ?? 0, error: e.message });

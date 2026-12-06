@@ -496,9 +496,6 @@ function drawTicket(animate) {
   const p = leg?.askPremium;
   const kind = st.call ? 'call' : 'put';
   $('#tWhat').innerHTML = `Buy ${esc(fmtK(r.strike))} ${kind}<small>${TICK}, ${esc(e.label)}, ${SIZE} ${SYM}</small>`;
-  const E = e.ts, W = win();
-  const when = `from ${timeET(E)} to ${timeET(E + W)}, or close before ${timeET(E - 900)}`;
-  const how = st.call ? `pay ${usdc(r.notional)} USDC` : `deliver ${SIZE} ${SYM}`;
   if (p == null || !leg.buy.ok) {
     $('#tPrice').textContent = '';
     $('#tBe').textContent = '';

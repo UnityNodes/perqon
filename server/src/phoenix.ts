@@ -128,7 +128,7 @@ const CANDLE_TTL: Record<string, number> = { '1m': 10_000, '5m': 30_000, '15m': 
 export type Bar = { time: number; open: number; high: number; low: number; close: number; markClose?: number; volume?: number; isFinal?: boolean };
 
 /** Candles between two unix-second times; Phoenix takes milliseconds. Follows page.hasMore by moving `from` forward. */
-export async function candles(symbol: string, tf: string, fromS: number, toS: number, maxPages = 6): Promise<Bar[]> {
+export async function candles(symbol: string, tf: string, fromS: number, toS: number, maxPages = 6): Promise<{ bars: Bar[]; stale: boolean }> {
   const step = TIMEFRAMES[tf];
   if (!step) throw new QuoteError('timeframe must be one of ' + Object.keys(TIMEFRAMES).join(' '));
   if (!(toS > fromS)) throw new QuoteError('`to` must be after `from`');
@@ -136,8 +136,12 @@ export async function candles(symbol: string, tf: string, fromS: number, toS: nu
   let from = Math.floor(fromS / step) * step;
   const to = Math.ceil(toS / step) * step;
   const out: Bar[] = [];
+  let stale = false; // a page was served from the last-good cache because Phoenix errored (429/outage)
   for (let page = 0; page < maxPages; page++) {
-    const j = await getJson(`/v1/candles_v2/${symbol}?timeframe=${tf}&from=${from * 1000}&to=${to * 1000}`, CANDLE_TTL[tf]);
+    const r = await cachedGet(`/v1/candles_v2/${symbol}?timeframe=${tf}&from=${from * 1000}&to=${to * 1000}`, CANDLE_TTL[tf]);
+    if (r.status !== 200) throw new PhoenixError(r.status, r.text);
+    if (r.stale) stale = true;
+    const j = JSON.parse(r.text);
     const bars: any[] = Array.isArray(j?.bars) ? j.bars : [];
     for (const b of bars) {
       out.push({ time: Math.floor(Number(b.time) / 1000), open: b.open, high: b.high, low: b.low, close: b.close, markClose: b.markClose, volume: b.volume, isFinal: b.isFinal });
@@ -149,7 +153,8 @@ export async function candles(symbol: string, tf: string, fromS: number, toS: nu
     if (from >= to) break;
   }
   const seen = new Set<number>();
-  return out.filter((b) => (seen.has(b.time) ? false : (seen.add(b.time), true))).sort((a, b) => a.time - b.time);
+  const deduped = out.filter((b) => (seen.has(b.time) ? false : (seen.add(b.time), true))).sort((a, b) => a.time - b.time);
+  return { bars: deduped, stale };
 }
 
 /* --------- user data (5 s cache) --------- */

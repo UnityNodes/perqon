@@ -1,7 +1,7 @@
 // Candlestick chart on TradingView Lightweight Charts (Apache-2.0; the TradingView
 // attribution logo stays on). Ported from gno-stocks deskchart.js: timeframes, static
 // price lines (strike, breakeven, entry, liquidation), draggable lines (TP/SL) with pointer
-// and keyboard, and a tinted band (the weekend ±5% corridor on perps).
+// and keyboard.
 import { createChart, CandlestickSeries } from 'lightweight-charts';
 import { api } from './api.js';
 import { loop } from './ui.js';
@@ -19,7 +19,7 @@ const fmtP = (p) => '$' + p.toFixed(2);
 
 /**
  * el: container. opts: { symbol, tf, tfEl (container for timeframe buttons), statusEl }
- * Returns { setSymbol, setTf, setLines, setDraggable, setBand, refresh, destroy }.
+ * Returns { setSymbol, setTf, setLines, setDraggable, refresh, destroy }.
  */
 export function mountChart(el, opts = {}) {
   let symbol = opts.symbol || null;
@@ -124,17 +124,12 @@ export function mountChart(el, opts = {}) {
     setLines(lastList);
   }));
 
-  /* overlay for draggable handles and the band */
+  /* overlay for draggable handles */
   const overlay = document.createElement('div');
   overlay.className = 'chart-overlay';
   el.appendChild(overlay);
   let drags = [];
-  let band = null;
   let commit = null;
-  const bandEl = document.createElement('div');
-  bandEl.className = 'chart-band';
-  bandEl.hidden = true;
-  overlay.appendChild(bandEl);
 
   function place() {
     for (const d of drags) {
@@ -144,16 +139,7 @@ export function mountChart(el, opts = {}) {
       d.el.hidden = false;
       d.el.style.transform = `translateY(${y}px) translateY(-50%)`;
     }
-    if (band) {
-      const a = series.priceToCoordinate(band.hi), b = series.priceToCoordinate(band.lo);
-      if (a == null || b == null) bandEl.hidden = true;
-      else {
-        bandEl.hidden = false;
-        bandEl.style.transform = `translateY(${Math.min(a, b)}px)`;
-        bandEl.style.height = `${Math.abs(b - a)}px`;
-      }
-    }
-    return drags.length > 0 || !!band;
+    return drags.length > 0;
   }
   let stopLoop = null;
   const ensureLoop = () => {
@@ -235,13 +221,6 @@ export function mountChart(el, opts = {}) {
     if (drags.length) ensureLoop();
   }
 
-  /** Tinted horizontal band between two prices, or null to hide. */
-  function setBand(b) {
-    band = b && b.lo > 0 && b.hi > b.lo ? b : null;
-    bandEl.hidden = !band;
-    if (band) ensureLoop();
-  }
-
   const api_ = {
     setSymbol(s) {
       if (s === symbol) return;
@@ -258,7 +237,6 @@ export function mountChart(el, opts = {}) {
     },
     setLines,
     setDraggable,
-    setBand,
     refresh: () => load(false),
     get last() { return data[data.length - 1] || null; },
     destroy() {

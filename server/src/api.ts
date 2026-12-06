@@ -432,7 +432,8 @@ export function buildRoutes(ctx: ApiCtx) {
     const from = r.query.get('from') ? sec(r.query.get('from')) : to - 300 * (phx.TIMEFRAMES[tf] || 3600);
     if (!Number.isFinite(from) || !Number.isFinite(to)) throw new QuoteError('from/to must be unix times');
     if ((to - from) / (phx.TIMEFRAMES[tf] || 3600) > 5000) throw new QuoteError('range too long for this timeframe');
-    return { symbol, tf, from, to, unit: 'time in unix seconds; Phoenix candles_v2 (perp trade and mark prices)', bars: await phx.candles(symbol, tf, from, to) };
+    const c = await phx.candles(symbol, tf, from, to);
+    return { symbol, tf, from, to, unit: 'time in unix seconds; Phoenix candles_v2 (perp trade and mark prices)', stale: c.stale, bars: c.bars };
   });
   route('GET', '/api/perps/market/:symbol', async (r) => {
     const symbol = phx.assertSymbol(r.params.symbol);
