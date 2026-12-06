@@ -292,14 +292,14 @@ section.sc {
 
 /* hero */
 .hero {
-  min-height: calc(100vh - 110px);
+  min-height: calc(100svh - 72px); /* header is 72px and sticky: header + hero = one screen, so the strip lands on the fold */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   gap: 88px;
   padding-top: 40px;
-  padding-bottom: 72px;
+  padding-bottom: 0;
 }
 .hero h1 {
   font-size: clamp(44px, 5vw, 76px);
@@ -1102,6 +1102,9 @@ footer .copy {
   .hero {
     min-height: calc(100svh - 110px);
   }
+  .strip {
+    margin-top: clamp(24px, 6vw, 40px); /* on a phone the strip just follows the content, not pinned to the fold */
+  }
   .endstage {
     height: 44vh;
   }
@@ -1358,48 +1361,21 @@ html[data-theme='dark'] .mk a.panel {
   }
 }
 
-/* ---------- market strip: a calm, airy marquee of the stocks on the desk, right under the hero ----------
-   A soft label with a hairline under it, then a full-bleed row of stock logos that drift slowly past, each
-   with its ticker and a muted live price. No boxes, no dividers: the logos carry it, like a brand strip. */
+/* ---------- market strip: a calm, airy marquee of the stocks on the desk, pinned to the foot of the hero ----------
+   A full-bleed row of stock logos that drift slowly past, each with its ticker and a muted live price. No label,
+   no boxes: the logos carry it. A single hairline tops it off, and it sits flush at the bottom of the first screen. */
 .strip {
   width: 100vw;
   position: relative;
   left: 50%;
   margin-left: -50vw;
-  margin-top: auto; /* pin to the bottom of the hero: under the text, below the dotted mark */
-  padding-top: clamp(20px, 3vw, 36px);
-}
-.strip-head {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 14px;
-}
-.tp-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font: 500 14px/1 var(--sans);
-  letter-spacing: 0.01em;
-  color: var(--mute);
-}
-.tp-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--mute);
-}
-.tp-state.on .tp-dot {
-  background: var(--up, #1fcb87);
-}
-.tp-state.off {
-  color: var(--down, #f0546a);
-}
-.tp-state.off .tp-dot {
-  background: var(--down, #f0546a);
+  margin-top: auto; /* pin to the bottom edge of the hero, on any screen height */
+  border-top: 1px solid var(--line);
+  padding: clamp(18px, 2.6vw, 30px) 0 clamp(14px, 2vw, 22px);
 }
 .tp-track {
   display: flex;
   min-width: 0;
-  margin-top: clamp(22px, 3.4vw, 40px);
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 90px, #000 calc(100% - 90px), transparent);
   mask-image: linear-gradient(90deg, transparent, #000 90px, #000 calc(100% - 90px), transparent);

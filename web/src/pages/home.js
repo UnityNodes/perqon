@@ -719,7 +719,7 @@ function renderMarkets() {
    Each item is the stock's logo, its ticker and a muted live price. Two identical runs scroll one after the
    other for a seamless loop (copies after the first are hidden from screen readers). The track is rebuilt
    only when the set of markets changes, so prices refresh without the scroll jumping. Nothing here is sample
-   data: with no desk the strip shows "Desk offline" and no prices. */
+   data: with no desk the strip is empty, never sample prices. */
 
 function tapeRun(ms, reps, hidden) {
   const items = Array.from({ length: reps }, (_, i) =>
@@ -766,17 +766,10 @@ function tapeFit(ms) {
 }
 let tapeSig = '';
 function renderTape() {
-  const track = $('#tapeTrack'),
-    state = $('#tapeState');
+  const track = $('#tapeTrack');
   if (!track) return;
   const ms = st.markets;
-  const ok = !!ms?.length;
-  if (state) {
-    state.className = 'tp-state ' + (ok ? 'on' : 'off');
-    const lab = state.querySelector('.tp-lab');
-    if (lab) lab.textContent = ok ? 'Live on the desk' : 'Desk offline';
-  }
-  if (!ok) {
+  if (!ms?.length) {
     track.innerHTML = '';
     tapeSig = '';
     return;
