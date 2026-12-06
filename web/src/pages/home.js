@@ -8,6 +8,7 @@ import { API_URL, RPC_URL, PROGRAM_ID, txUrl, accountUrl } from '../lib/env.js';
 import { initFavicon, setFaviconSession } from '../lib/favicon.js';
 import { onTheme, theme } from '../lib/theme.js';
 import { usdc, price, strike as fmtK, tokens, pct, timeET, esc, short, setClockOffset } from '../lib/format.js';
+import { tickerReps } from '../lib/ticker.js';
 
 const SYM = 'NVDAx';
 const TICK = 'NVDA';
@@ -714,6 +715,83 @@ function renderMarkets() {
   enter('#mk a', '#mk');
 }
 
+/* ---------- bottom market tape: every listed stock's price and day change, live from the desk ----------
+   Two identical runs scroll one after the other for a seamless loop (copies after the first are hidden from
+   screen readers). The track is rebuilt only when the set of markets changes, so prices refresh without the
+   scroll jumping. Nothing here is sample data: with no desk the tape shows "Desk offline" and no prices. */
+
+function tapeRun(ms, reps, hidden) {
+  const items = Array.from({ length: reps }, (_, i) =>
+    ms
+      .map(
+        (m) =>
+          `<a href="/options?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden || i > 0 ? ' tabindex="-1" aria-hidden="true"' : ''}><b>${esc(m.symbol)}</b><span class="tp-p num"></span><span class="tp-c num"></span></a>`,
+      )
+      .join(''),
+  ).join('');
+  return `<div class="tp-run"${hidden ? ' aria-hidden="true"' : ''}>${items}</div>`;
+}
+function tapeFill(ms) {
+  const track = $('#tapeTrack');
+  if (!track) return;
+  for (const m of ms) {
+    const up = (m.change ?? 0) >= 0;
+    const px = price(m.price);
+    const ch = m.change == null ? '' : pct(m.change);
+    track.querySelectorAll(`[data-s="${CSS.escape(m.symbol)}"]`).forEach((a) => {
+      a.querySelector('.tp-p').textContent = px;
+      const c = a.querySelector('.tp-c');
+      c.textContent = ch;
+      c.className = 'tp-c num ' + (m.change == null ? '' : up ? 'up' : 'down');
+    });
+  }
+}
+function tapeBuild(ms, reps) {
+  const track = $('#tapeTrack');
+  track.innerHTML = tapeRun(ms, reps, false) + tapeRun(ms, reps, true);
+  track.dataset.reps = String(reps);
+  track.style.setProperty('--tp-n', String(ms.length * reps)); // scroll speed stays constant per market
+}
+function tapeFit(ms) {
+  const track = $('#tapeTrack');
+  if (!track || !ms?.length) return;
+  const reps = Number(track.dataset.reps) || 1;
+  const unit = track.firstElementChild ? track.firstElementChild.scrollWidth / reps : 0;
+  const want = tickerReps(unit, track.clientWidth);
+  if (want === reps) return;
+  tapeBuild(ms, want);
+  tapeFill(ms);
+}
+let tapeSig = '';
+function renderTape() {
+  const track = $('#tapeTrack'),
+    state = $('#tapeState');
+  if (!track) return;
+  const ms = st.markets;
+  const ok = !!ms?.length;
+  if (state) {
+    state.className = 'tp-state ' + (ok ? 'on' : 'off');
+    state.lastElementChild.textContent = ok ? 'Live' : 'Desk offline';
+  }
+  if (!ok) {
+    track.innerHTML = '';
+    tapeSig = '';
+    return;
+  }
+  const sig = ms.map((m) => m.symbol).join(',');
+  if (sig !== tapeSig) {
+    tapeSig = sig;
+    tapeBuild(ms, 1);
+  }
+  tapeFill(ms);
+  tapeFit(ms); // measure one copy, then repeat the list until a run is as wide as the strip
+}
+let tapeRz;
+addEventListener('resize', () => {
+  clearTimeout(tapeRz);
+  tapeRz = setTimeout(() => tapeFit(st.markets), 150);
+});
+
 /* ---------- entrances (the first Vita's: one rise per section, once) ---------- */
 
 const ST = window.ScrollTrigger;
@@ -757,6 +835,7 @@ async function boot() {
   st.perpBook = perpBook.status === 'fulfilled' ? perpBook.value : null;
   renderMarkets();
   renderHeroStats();
+  renderTape();
   renderPerp();
   renderMore();
   loadReceipts();
@@ -785,6 +864,7 @@ setInterval(() => {
     if (b.status === 'fulfilled') st.perpBook = b.value;
     renderMarkets();
     renderHeroStats();
+    renderTape();
     renderEarn();
     renderPerp();
   });
