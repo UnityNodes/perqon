@@ -715,10 +715,10 @@ function renderMarkets() {
   enter('#mk a', '#mk');
 }
 
-/* ---------- bottom market tape: every listed stock's price and day change, live from the desk ----------
+/* ---------- market tape: a full-width band under the hero, every listed stock's price and day change ----------
    Two identical runs scroll one after the other for a seamless loop (copies after the first are hidden from
    screen readers). The track is rebuilt only when the set of markets changes, so prices refresh without the
-   scroll jumping. Nothing here is sample data: with no desk the tape shows "Desk offline" and no prices. */
+   scroll jumping. Nothing here is sample data: with no desk the band shows "Desk offline" and no prices. */
 
 function tapeRun(ms, reps, hidden) {
   const items = Array.from({ length: reps }, (_, i) =>
@@ -771,7 +771,8 @@ function renderTape() {
   const ok = !!ms?.length;
   if (state) {
     state.className = 'tp-state ' + (ok ? 'on' : 'off');
-    state.lastElementChild.textContent = ok ? 'Live' : 'Desk offline';
+    const lab = state.querySelector('.tp-lab');
+    if (lab) lab.textContent = ok ? 'Live' : 'Desk offline';
   }
   if (!ok) {
     track.innerHTML = '';
