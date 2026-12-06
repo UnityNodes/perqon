@@ -1067,6 +1067,45 @@ fn deposit_roll_withdraw_claim() {
 }
 
 #[test]
+fn two_seniors_withdrawing_together_share_only_the_reserved_usdc() {
+    // Each member converts their withdrawal lazily in sync_member, but the roll reserves a
+    // single capped total (withdraw_usdc) for the whole senior withdrawal. The members' claims
+    // must sum to no more than that reserve; otherwise the first claimers would take USDC that
+    // backs the pending/junior buckets. Guards the pro-rata conversion across more than one member.
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let bob = env.bob.insecure_clone();
+
+    ok(env.send(&[env.member_ix(11, &alice.pubkey(), &(60 * USDC1).to_le_bytes(), None)], &alice, &[]));
+    ok(env.send(&[env.member_ix(11, &bob.pubkey(), &(40 * USDC1).to_le_bytes(), None)], &bob, &[]));
+    let e1 = env.epoch();
+    let end = i64_at(&env.pool(), 16);
+    env.set_time(end + 1);
+    ok(env.roll()); // epoch 2: senior shares 100, nav 100, price 1.0
+
+    // Both ask to withdraw everything in the same epoch (sync converts the deposit using e1).
+    ok(env.send(&[env.member_ix(12, &alice.pubkey(), &(60 * USDC1).to_le_bytes(), Some(epoch_pda(e1)))], &alice, &[]));
+    ok(env.send(&[env.member_ix(12, &bob.pubkey(), &(40 * USDC1).to_le_bytes(), Some(epoch_pda(e1)))], &bob, &[]));
+    let e2 = env.epoch();
+    let end = i64_at(&env.pool(), 16);
+    env.set_time(end + 1);
+    ok(env.roll()); // epoch 3: the roll sets aside withdraw_usdc for the 100 shares
+
+    let reserved = u64_at(&env.pool(), 72); // claimable_usdc the roll set aside
+    let a0 = usdc_of(&env, &alice);
+    let b0 = usdc_of(&env, &bob);
+    ok(env.send(&[env.member_ix(13, &alice.pubkey(), &[], Some(epoch_pda(e2)))], &alice, &[]));
+    ok(env.send(&[env.member_ix(13, &bob.pubkey(), &[], Some(epoch_pda(e2)))], &bob, &[]));
+    let got_a = usdc_of(&env, &alice) - a0;
+    let got_b = usdc_of(&env, &bob) - b0;
+
+    assert_eq!(got_a, 60 * USDC1, "alice gets her pro-rata share");
+    assert_eq!(got_b, 40 * USDC1, "bob gets his pro-rata share");
+    assert!(got_a + got_b <= reserved, "members never claim more than the roll reserved");
+    assert_eq!(u64_at(&env.pool(), 72), 0, "claimable fully drained, nothing stuck or overdrawn");
+}
+
+#[test]
 fn a_roll_cannot_hand_out_more_usdc_than_the_vault_holds() {
     // NAV counts xStock inventory at the operator's price, but a claim is paid in USDC. With most of the pool's USDC
     // swapped for tokens, redeeming everyone at NAV would promise USDC the vault does not hold: the first claimants

@@ -32,7 +32,18 @@ fn sync_member(m: &mut Member, epoch_record: &AccountInfo, pool: &Pool) -> Resul
         m.pending_deposit = 0;
     }
     if m.pending_withdraw_shares > 0 {
-        let usdc = mul_div(m.pending_withdraw_shares, price, PRICE_ONE)?;
+        // Pay each member a pro-rata slice of the USDC the epoch actually set
+        // aside for withdrawals (`withdraw_usdc`, already capped at senior NAV in
+        // `roll`), not the raw share price. In a near-total wipeout the share-price
+        // floor (`.max(1_000_000)`) over-prices shares; converting each member at
+        // that raw price with no cap could make the members' claims sum to more
+        // than the pool reserved, letting the first claimers take from other
+        // buckets. Pro-rata keeps Σ(members) <= withdraw_usdc by floor-subadditivity.
+        let usdc = if ep.withdraw_shares > 0 {
+            mul_div(m.pending_withdraw_shares, ep.withdraw_usdc, ep.withdraw_shares as u128)?
+        } else {
+            0
+        };
         m.claimable = add(m.claimable, usdc)?;
         m.pending_withdraw_shares = 0;
     }
