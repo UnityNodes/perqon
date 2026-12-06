@@ -715,17 +715,18 @@ function renderMarkets() {
   enter('#mk a', '#mk');
 }
 
-/* ---------- market tape: a full-width band under the hero, every listed stock's price and day change ----------
-   Two identical runs scroll one after the other for a seamless loop (copies after the first are hidden from
-   screen readers). The track is rebuilt only when the set of markets changes, so prices refresh without the
-   scroll jumping. Nothing here is sample data: with no desk the band shows "Desk offline" and no prices. */
+/* ---------- market strip: a calm logo marquee of the stocks on the desk, right under the hero ----------
+   Each item is the stock's logo, its ticker and a muted live price. Two identical runs scroll one after the
+   other for a seamless loop (copies after the first are hidden from screen readers). The track is rebuilt
+   only when the set of markets changes, so prices refresh without the scroll jumping. Nothing here is sample
+   data: with no desk the strip shows "Desk offline" and no prices. */
 
 function tapeRun(ms, reps, hidden) {
   const items = Array.from({ length: reps }, (_, i) =>
     ms
       .map(
         (m) =>
-          `<a href="/options?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden || i > 0 ? ' tabindex="-1" aria-hidden="true"' : ''}><b>${esc(m.symbol)}</b><span class="tp-p num"></span><span class="tp-c num"></span></a>`,
+          `<a href="/options?market=${encodeURIComponent(m.symbol)}" data-s="${esc(m.symbol)}"${hidden || i > 0 ? ' tabindex="-1" aria-hidden="true"' : ''}><img class="tp-ic" src="${esc(iconUrl(m.symbol))}" alt="" width="38" height="38"><b>${esc(m.symbol)}</b><span class="tp-p num"></span><span class="tp-c num"></span></a>`,
       )
       .join(''),
   ).join('');
@@ -751,6 +752,7 @@ function tapeBuild(ms, reps) {
   track.innerHTML = tapeRun(ms, reps, false) + tapeRun(ms, reps, true);
   track.dataset.reps = String(reps);
   track.style.setProperty('--tp-n', String(ms.length * reps)); // scroll speed stays constant per market
+  track.querySelectorAll('.tp-ic').forEach((i) => i.addEventListener('error', () => i.remove(), { once: true }));
 }
 function tapeFit(ms) {
   const track = $('#tapeTrack');
@@ -772,7 +774,7 @@ function renderTape() {
   if (state) {
     state.className = 'tp-state ' + (ok ? 'on' : 'off');
     const lab = state.querySelector('.tp-lab');
-    if (lab) lab.textContent = ok ? 'Live' : 'Desk offline';
+    if (lab) lab.textContent = ok ? 'Live on the desk' : 'Desk offline';
   }
   if (!ok) {
     track.innerHTML = '';
