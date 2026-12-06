@@ -260,7 +260,7 @@ section.sc {
   padding-bottom: 110px;
 }
 .half {
-  width: min(100%, 640px);
+  width: min(100%, 760px);
 }
 .half.r {
   margin-left: auto;
@@ -1305,12 +1305,15 @@ html[data-theme='dark'] .mk a.panel {
   }
 }
 
-/* Trade every xStock: the words on the left, the live list on the right */
-.mkts {
-  gap: 80px;
+/* Trade every xStock: the words above the live list, the whole block the same width as the other sections */
+section.mkts {
+  max-width: calc(760px + 2 * var(--m));
+  flex-direction: column;
+  align-items: stretch;
+  gap: 28px;
 }
 .mk-copy {
-  flex: 0 0 min(100%, 380px);
+  flex: none;
 }
 .mkts .mk {
   flex: 1 1 auto;
