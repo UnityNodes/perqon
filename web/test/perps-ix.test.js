@@ -91,9 +91,10 @@ const ATA = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 const hostile = (programId) => [{ programId, keys: [{ pubkey: W, isSigner: true, isWritable: true }], data: [2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] }];
 
 test('readBuilt: Phoenix, compute budget and the associated token program are allowed', () => {
-  for (const id of [PHOENIX, 'ComputeBudget111111111111111111111111111111', ATA]) {
+  for (const id of [PHOENIX, ATA]) {
     assert.equal(PX.readBuilt(hostile(id), { keepBudget: true }).instructions.length, 1);
   }
+  assert.equal(PX.readBuilt([{ programId: 'ComputeBudget111111111111111111111111111111', keys: [], data: [2, 0x40, 0x0d, 0x03, 0x00] }], { keepBudget: true }).instructions.length, 1);
 });
 
 test('readBuilt: a system transfer or token instruction in a builder answer is refused before anything is signed', () => {
@@ -130,4 +131,41 @@ test('readBuilt: a serialized transaction is decoded and its programs checked', 
 
 test('readBuilt: a serialized transaction that cannot be decoded is refused', () => {
   assert.throws(() => PX.readBuilt({ transaction: 'A'.repeat(64) }), /Nothing was signed|shape/);
+});
+
+const budget = (data) => [{ programId: 'ComputeBudget111111111111111111111111111111', keys: [], data }];
+const u64le = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n), true); return [3, ...b]; };
+
+test('readBuilt: a normal compute unit limit and price pass with keepBudget', () => {
+  assert.equal(PX.readBuilt([...budget([2, 0x40, 0x0d, 0x03, 0x00]), ...budget(u64le(5000))], { keepBudget: true }).instructions.length, 2);
+});
+
+test('readBuilt: a compute unit price above the cap is refused even with keepBudget', () => {
+  assert.throws(() => PX.readBuilt(budget(u64le(1_000_000_000_000)), { keepBudget: true }), /Nothing was signed/);
+  assert.throws(() => PX.readBuilt(budget(u64le(1_000_000_000_000))), /Nothing was signed/);
+});
+
+test('readBuilt: a compute unit limit above the runtime maximum is refused', () => {
+  assert.throws(() => PX.readBuilt(budget([2, 0xff, 0xff, 0xff, 0x7f]), { keepBudget: true }), /Nothing was signed/);
+});
+
+test('readBuilt: an unknown compute budget instruction is refused', () => {
+  assert.throws(() => PX.readBuilt(budget([4, 0, 0, 0, 0]), { keepBudget: true }), /Nothing was signed/);
+});
+
+test('readBuilt: a serialized transaction with a huge compute price is refused', () => {
+  const m = pipe(
+    createTransactionMessage({ version: 0 }),
+    (x) => setTransactionMessageFeePayer(address(W), x),
+    (x) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi', lastValidBlockHeight: 1n }, x),
+    (x) => appendTransactionMessageInstruction({ programAddress: address('ComputeBudget111111111111111111111111111111'), accounts: [], data: Uint8Array.from(u64le(1_000_000_000_000)) }, x),
+    (x) => appendTransactionMessageInstruction({ programAddress: address(PHOENIX), accounts: [], data: Uint8Array.from([1]) }, x),
+  );
+  assert.throws(() => PX.readBuilt({ transaction: b64(getTransactionEncoder().encode(compileTransaction(m))) }), /Nothing was signed/);
+});
+
+test('readBuilt: a builder answer that creates many token accounts is refused', () => {
+  const one = hostile(ATA)[0];
+  assert.equal(PX.readBuilt([one, one, one]).instructions.length, 3);
+  assert.throws(() => PX.readBuilt([one, one, one, one]), /Nothing was signed/);
 });

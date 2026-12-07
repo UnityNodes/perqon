@@ -21,3 +21,18 @@ test('compressed IPv6 expands before the /64 cut', () => {
   assert.equal(ipKey('2001:db8::1'), '2001:db8:0:0::/64');
   assert.equal(ipKey('::1'), '0:0:0:0::/64');
 });
+
+test('hex-mapped IPv4 in IPv6 collapses to the IPv4 address', () => {
+  assert.equal(ipKey('::ffff:cb00:7107'), '203.0.113.7');
+  assert.equal(ipKey('0:0:0:0:0:ffff:203.0.113.7'), '203.0.113.7');
+});
+
+test('a port or brackets do not make a new key', () => {
+  assert.equal(ipKey('203.0.113.7:51234'), '203.0.113.7');
+  assert.equal(ipKey('[2001:db8:1:2::1]:443'), ipKey('2001:db8:1:2::9'));
+});
+
+test('an oversized or garbage value is bounded', () => {
+  assert.ok(ipKey('x'.repeat(5000)).length <= 64);
+  assert.equal(ipKey(''), 'unknown');
+});

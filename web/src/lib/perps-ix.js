@@ -81,29 +81,52 @@ export const orderKind = ({ type, tp, sl }) => (type === 'limit' ? (tp || sl ? '
 
 const COMPUTE_BUDGET = 'ComputeBudget111111111111111111111111111111';
 const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
-/** The only programs a Phoenix builder answer may call. System and Token are left out on purpose: a transfer or an approve in a builder answer would move the wallet's funds without a Perqon screen for it. */
+/**
+ * What a Phoenix builder answer may ask the wallet to sign. This is a screen on the program level plus two hard limits, not
+ * a proof that the accounts and data are the ones the user asked for: the order service is a trusted party, and the wallet's
+ * own simulation is the other check. It stops a wrong answer from calling a program Perqon never uses (System or Token
+ * transfers, an unknown program), from setting a priority fee that would drain the wallet, and from creating many token
+ * accounts (each costs rent from the payer).
+ */
 export const ALLOWED_PROGRAMS = new Set([String(PHOENIX), COMPUTE_BUDGET, ATA_PROGRAM]);
+const MAX_BUDGET_PRICE = 1_000_000; // micro-lamports per CU, the same ceiling the site's own sender uses (tx.js MAX_PRICE)
+const MAX_BUDGET_UNITS = 1_400_000; // runtime maximum
+const MAX_ATA_INSTRUCTIONS = 3;
 
 const short = (id) => `${String(id).slice(0, 4)}...${String(id).slice(-4)}`;
+const refuse = (what) => new Error(`The order service returned a step this site does not allow (${what}). Nothing was signed.`);
 
-/** Throws before anything reaches the wallet when a builder answer calls a program outside ALLOWED_PROGRAMS. */
-export function assertAllowedPrograms(programIds) {
-  for (const id of programIds) {
-    if (!ALLOWED_PROGRAMS.has(String(id))) throw new Error(`The order service returned a step that calls a program this site does not allow (${short(id)}). Nothing was signed.`);
+function checkBudget(data) {
+  const d = Uint8Array.from(data || []);
+  const v = new DataView(d.buffer);
+  if (d[0] === 2 && d.length === 5 && v.getUint32(1, true) <= MAX_BUDGET_UNITS) return;
+  if (d[0] === 3 && d.length === 9 && v.getBigUint64(1, true) <= BigInt(MAX_BUDGET_PRICE)) return;
+  throw refuse('compute budget');
+}
+
+/** steps: [{ id, data }] for every instruction of an answer, in order. Throws before anything reaches the wallet. */
+export function assertSafeSteps(steps) {
+  let atas = 0;
+  for (const { id, data } of steps) {
+    const p = String(id);
+    if (!ALLOWED_PROGRAMS.has(p)) throw refuse(`program ${short(p)}`);
+    if (p === COMPUTE_BUDGET) checkBudget(data);
+    if (p === ATA_PROGRAM && ++atas > MAX_ATA_INSTRUCTIONS) throw refuse('too many token accounts');
   }
 }
 
-function programsOfWire(bytes) {
+function stepsOfWire(bytes) {
   try {
     const tx = getTransactionDecoder().decode(bytes);
     const msg = getCompiledTransactionMessageDecoder().decode(tx.messageBytes);
-    const ids = msg.instructions.map((ix) => msg.staticAccounts[ix.programAddressIndex]);
-    if (!ids.length || ids.some((id) => !id)) throw new Error('empty');
-    return ids;
+    const steps = msg.instructions.map((ix) => ({ id: msg.staticAccounts[ix.programAddressIndex], data: ix.data }));
+    if (!steps.length || steps.some((x) => !x.id)) throw new Error('empty');
+    return steps;
   } catch {
     throw new Error("The order service returned a transaction this site could not read. Nothing was signed.");
   }
 }
+const dataOf = (d) => (typeof d === 'string' ? b64ToBytes(d) : Uint8Array.from(d || []));
 const roleOf = (k) =>
   k.isSigner ? (k.isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER) : k.isWritable ? AccountRole.WRITABLE : AccountRole.READONLY;
 
@@ -118,12 +141,12 @@ export function readBuilt(j, { keepBudget = false } = {}) {
   const t = j?.transaction ?? j?.tx ?? j?.serializedTransaction ?? (typeof j === 'string' ? j : null);
   if (typeof t === 'string' && t.length > 40) {
     const tx = b64ToBytes(t);
-    assertAllowedPrograms(programsOfWire(tx));
+    assertSafeSteps(stepsOfWire(tx));
     return { tx };
   }
   const list = Array.isArray(j?.instructions) ? j.instructions : Array.isArray(j?.ixs) ? j.ixs : Array.isArray(j) ? j : null;
   if (list && list.length) {
-    assertAllowedPrograms(list.map((ix) => ix.programId || ix.programAddress));
+    assertSafeSteps(list.map((ix) => ({ id: ix.programId || ix.programAddress, data: dataOf(ix.data) })));
     const instructions = list
       .filter((ix) => keepBudget || (ix.programId || ix.programAddress) !== COMPUTE_BUDGET)
       .map((ix) => ({

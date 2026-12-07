@@ -60,10 +60,21 @@ function clientIp(req: IncomingMessage) {
   const v = Array.isArray(h) ? h[0] : h;
   return ipKey((v ? v.split(',').pop()!.trim() : '') || req.socket.remoteAddress || 'unknown');
 }
-export function ipKey(ip: string): string {
+export function ipKey(raw: string): string {
+  let ip = String(raw ?? '').trim();
+  if (!ip || ip.length > 64) return 'unknown';
+  const bracket = ip.match(/^\[([^\]]+)\](?::\d+)?$/);
+  if (bracket) ip = bracket[1];
+  else if (/^\d+\.\d+\.\d+\.\d+:\d+$/.test(ip)) ip = ip.slice(0, ip.lastIndexOf(':'));
+  ip = ip.replace(/%.*$/, '');
   if (!ip.includes(':')) return ip;
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped) return mapped[1];
+  const dotted = ip.match(/^(?:0{1,4}:){5}ffff:(\d+\.\d+\.\d+\.\d+)$|^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (dotted) return dotted[1] || dotted[2];
+  const hex = ip.match(/^(?:(?:0{1,4}:){5}|::)ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (hex) {
+    const n = (parseInt(hex[1], 16) << 16) | parseInt(hex[2], 16);
+    return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+  }
   const [head, tail] = ip.split('::');
   const h = head ? head.split(':') : [];
   const tl = tail ? tail.split(':') : [];
