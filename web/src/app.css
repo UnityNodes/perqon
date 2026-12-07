@@ -119,6 +119,30 @@
   display: flex;
   align-items: center;
 }
+@media (max-width: 560px) {
+  .topbar {
+    gap: 8px;
+  }
+  .brand > span {
+    display: none;
+  }
+  .net-tag {
+    margin-right: 0;
+  }
+  .faucet-btn {
+    margin-right: 0;
+    padding-inline: 10px;
+  }
+  .top-wallet,
+  .wallet-btn {
+    min-width: 0;
+  }
+}
+@media (max-width: 380px) {
+  .net-tag {
+    display: none;
+  }
+}
 .wallet-btn {
   gap: 10px;
 }
