@@ -35,6 +35,8 @@ const LINKS = [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['inv
 const MORE = { id: 'more', label: 'More', items: [
   ['desk', 'Transparency', 'Program, keys and limits'],
   ['docs', 'Docs', 'Reference and risks'],
+  ['pitch', 'Pitch video', 'Perqon in about three minutes'],
+  ['tech', 'Under the hood', 'Quotes, funding and the evidence'],
 ] };
 
 /** Devnet only: where a wallet gets the SOL for fees (the desk's own faucet hands out test tokens, not SOL). */

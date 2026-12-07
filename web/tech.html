@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme='dark'</script>
+<meta name="color-scheme" content="dark">
+<style>html{background:#060509;color-scheme:dark}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Technical video | Perqon</title>
+<meta name="description" content="How Perqon works on Solana: signed quotes read through the instructions sysvar, the perp book, funding math and rounding, and the transactions of a real open and settle on devnet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Perqon">
+<meta property="og:title" content="Technical video | Perqon">
+<meta property="og:description" content="How Perqon works on Solana: signed quotes read through the instructions sysvar, the perp book, funding math and rounding, and the transactions of a real open and settle on devnet.">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#060509">
+<link rel="icon" href="/logo-128.png" type="image/png">
+<link rel="preload" href="/fonts/Switzer-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+</head>
+<body>
+<!-- shell-start:tech -->
+<main id="main" tabindex="-1" data-kind="tech">
+  <header class="vid-hero">
+    <span class="pill pos"><span class="dot"></span>Live on Solana devnet</span>
+    <h1>Under the hood, <span class="acc" id="dur">step by step</span></h1>
+    <p>One signed price, one transaction, one program check. This page walks the perpetual-option path: how the desk's quote reaches the program, what the program verifies, how the book accounts for margin and reserved payout, and how funding is rounded. Every number below can be reproduced from the repository or read from the chain.</p>
+    <div class="vid-chips" aria-label="Stack">
+      <span class="chip">PINOCCHIO 0.9, NO ANCHOR</span><span class="chip">SBPF V3, 145,864 B</span><span class="chip">LITESVM, MAINNET FIXTURES</span><span class="chip">NODE 22</span><span class="chip">WALLET STANDARD</span>
+    </div>
+  </header>
+  <div class="vid-grid">
+    <section class="panel-wrap" aria-label="Video">
+      <div class="vid-stage" id="stage"></div>
+      <div class="vid-bar" id="bar"></div>
+    </section>
+    <aside class="vid-chap" aria-labelledby="chapT">
+      <div class="vid-chap-head"><span id="chapT">Chapters</span><span id="chapMeta"></span></div>
+      <ol id="chapters"></ol>
+    </aside>
+  </div>
+
+  <section class="tech-sec" aria-labelledby="flowT">
+    <h2 id="flowT">One trade, five parts</h2>
+    <p class="lead">The price never touches the chain on its own. The desk signs it, the user's transaction carries the signature, and the program checks it in the same transaction that moves the money.</p>
+    <div class="vid-doors">
+      <div class="vid-door"><b>1. Desk</b><span>Prices the option with Black-Scholes on the total-return price and signs a 194-byte quote with ed25519. If volatility is missing it refuses to sign.</span></div>
+      <div class="vid-door"><b>2. Your transaction</b><span>Two instructions: the Ed25519 precompile that verifies the signature, then <span class="mono">PerpOpen</span> right after it.</span></div>
+      <div class="vid-door"><b>3. Program</b><span>Reads the quote back through the instructions sysvar. Checks the signer is the configured quoter, the wallet is the owner, the quote has not expired, and the book can cover the cap.</span></div>
+      <div class="vid-door"><b>4. Perp book</b><span>One USDC vault. It holds margin, sets aside the capped payout for each position, and the rest is free. A position opens only while free USDC covers its cap.</span></div>
+      <div class="vid-door"><b>5. Keeper</b><span>Charges funding on a schedule with a signed price. When a position's margin reaches zero, anyone can liquidate it.</span></div>
+    </div>
+  </section>
+
+  <section class="tech-sec" aria-labelledby="quoteT">
+    <h2 id="quoteT">The signed quote and the transaction</h2>
+    <p class="lead">The quote is 194 bytes. The program reads it from the Ed25519 instruction's data, so it never has to trust the client to pass it in separately.</p>
+    <div class="tech-two">
+      <div class="panel"><div class="table-wrap"><table class="tech-tbl">
+        <thead><tr><th>Offset</th><th>Field</th><th>Type</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">0</td><td>version (1)</td><td class="mono">u8</td></tr>
+          <tr><td class="mono">1</td><td>program id</td><td class="mono">Pubkey</td></tr>
+          <tr><td class="mono">33</td><td>mint</td><td class="mono">Pubkey</td></tr>
+          <tr><td class="mono">65</td><td>kind: open, funding, settle</td><td class="mono">u8</td></tr>
+          <tr><td class="mono">66</td><td>strike and cap per token</td><td class="mono">u64, u64</td></tr>
+          <tr><td class="mono">82</td><td>size</td><td class="mono">u64</td></tr>
+          <tr><td class="mono">90</td><td>mark and spot per token</td><td class="mono">u64, u64</td></tr>
+          <tr><td class="mono">106</td><td>wallet</td><td class="mono">Pubkey</td></tr>
+          <tr><td class="mono">138</td><td>valid until</td><td class="mono">i64</td></tr>
+          <tr><td class="mono">146</td><td>quote id</td><td class="mono">[u8; 16]</td></tr>
+          <tr><td class="mono">162</td><td>position (funding, settle)</td><td class="mono">Pubkey</td></tr>
+        </tbody></table></div></div>
+      <div class="panel">
+        <pre class="tech-code">tx
+  [0] ComputeBudget
+  [1] Ed25519 precompile     verifies quoter signature
+  [2] PerpOpen(margin)       reads [1] through the
+                             instructions sysvar</pre>
+        <p class="tech-note">The quote is valid for 45 seconds and names one wallet. The quote id is the seed of the position account, so a replayed quote fails because the account already exists.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tech-sec" aria-labelledby="fundT">
+    <h2 id="fundT">Funding and rounding</h2>
+    <p class="lead">A perpetual option has no expiry, so the holder pays for time. All amounts are USDC with six decimals.</p>
+    <div class="tech-two">
+      <div class="panel">
+        <pre class="tech-code">intrinsic = min(max(0, spot - strike), cap)
+funding   = max(0, mark - intrinsic)
+            x size x dt / 86,400 s</pre>
+        <p class="tech-note">Fair value is never below intrinsic value, so funding is never negative. The holder always pays, never the book.</p>
+      </div>
+      <div class="panel">
+        <ul class="kink-list">
+          <li><strong>Settle and open margin round up.</strong> The minimum margin is one hour of funding, rounded up to the next unit. Settle charges what has accrued, rounded up, capped at the remaining margin.</li>
+          <li><strong>The keeper rounds down</strong> and never charges twice: a charge that rounds to zero changes nothing, and the clock moves only by the time the paid units cover.</li>
+          <li><strong>Result.</strong> Holding for a few seconds costs at least 0.000001 USDC. The real devnet run below paid exactly that.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="tech-sec" aria-labelledby="ixT">
+    <h2 id="ixT">The perp instructions</h2>
+    <p class="lead">The perpetual book is separate from the weekly senior and junior pool, so a position with no expiry never blocks the weekly roll.</p>
+    <div class="panel"><div class="table-wrap"><table class="tech-tbl">
+      <thead><tr><th>Index</th><th>Instruction</th><th>Who</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">20</td><td class="mono">PerpSeed</td><td>Operator</td><td>Creates the book and its USDC vault, adds free USDC.</td></tr>
+        <tr><td class="mono">21</td><td class="mono">PerpOpen</td><td>Holder</td><td>Takes margin, reserves the capped payout, opens the position account.</td></tr>
+        <tr><td class="mono">22</td><td class="mono">PerpFunding</td><td>Operator (keeper)</td><td>Charges funding from margin with a signed mark.</td></tr>
+        <tr><td class="mono">23</td><td class="mono">PerpSettle</td><td>Holder</td><td>Charges funding owed, pays the capped payoff, returns the remaining margin.</td></tr>
+        <tr><td class="mono">24</td><td class="mono">PerpLiquidate</td><td>Anyone</td><td>Ends a position whose margin is zero.</td></tr>
+      </tbody></table></div></div>
+  </section>
+
+  <section class="tech-sec" aria-labelledby="evT">
+    <h2 id="evT">Evidence you can check</h2>
+    <p class="lead">The deployed binary was built from the repository source and its 34 program tests were run against the exact bytes on chain.</p>
+    <div class="panel"><dl class="kv" id="evidence"></dl></div>
+  </section>
+
+  <section class="tech-sec" aria-labelledby="liveT">
+    <h2 id="liveT">Perpetual positions on devnet</h2>
+    <p class="lead">Read live from the desk. Each position is an account on chain.</p>
+    <div class="panel"><div class="table-wrap" id="live"></div></div>
+  </section>
+</main>
+<!-- shell-end:tech -->
+<script type="module" src="/src/pages/tech.js"></script>
+</body>
+</html>

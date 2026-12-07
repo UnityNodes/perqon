@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme='dark'</script>
+<meta name="color-scheme" content="dark">
+<style>html{background:#060509;color-scheme:dark}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pitch video | Perqon</title>
+<meta name="description" content="Perqon in about three minutes: a perpetual capped call on tokenized US stocks, shown from open to close on Solana devnet.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Perqon">
+<meta property="og:title" content="Pitch video | Perqon">
+<meta property="og:description" content="Perqon in about three minutes: a perpetual capped call on tokenized US stocks, shown from open to close on Solana devnet.">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#060509">
+<link rel="icon" href="/logo-128.png" type="image/png">
+<link rel="preload" href="/fonts/Switzer-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+</head>
+<body>
+<!-- shell-start:pitch -->
+<main id="main" tabindex="-1" data-kind="pitch">
+  <header class="vid-hero">
+    <span class="pill pos"><span class="dot"></span>Live on Solana devnet</span>
+    <h1>Perqon, <span class="acc" id="dur">in three minutes</span></h1>
+    <p>Perqon is a perpetual capped call on tokenized US stocks. You post USDC as margin, pay funding by the day, and can lose at most that margin. The video follows one position on Solana devnet from open to close, then shows the covered-call side, the pool and the public desk page.</p>
+    <div class="vid-chips" aria-label="Stack">
+      <span class="chip">SOLANA DEVNET</span><span class="chip">NATIVE RUST PROGRAM</span><span class="chip">PINOCCHIO 0.9</span><span class="chip">TOKEN-2022 XSTOCKS</span><span class="chip">ED25519 QUOTES, 45 S</span>
+    </div>
+  </header>
+  <div class="vid-grid">
+    <section class="panel-wrap" aria-label="Video">
+      <div class="vid-stage" id="stage"></div>
+      <div class="vid-bar" id="bar"></div>
+    </section>
+    <aside class="vid-chap" aria-labelledby="chapT">
+      <div class="vid-chap-head"><span id="chapT">Chapters</span><span id="chapMeta"></span></div>
+      <ol id="chapters"></ol>
+    </aside>
+  </div>
+  <div class="vid-doors">
+    <a class="vid-door" href="/perpetual"><b>The perp page</b><span>The live market, the payoff and the order ticket. Trading needs a Solana devnet wallet; the desk's faucet gives test tokens.</span><em>Open /perpetual</em></a>
+    <a class="vid-door" href="/desk"><b>The public desk page</b><span>Program accounts, which key can do what, limits, the keeper log and every finished position. No wallet needed.</span><em>Open /desk</em></a>
+    <a class="vid-door" href="/tech"><b>Under the hood</b><span>The quote layout, the two-instruction transaction, funding math and the transactions of a real open and settle.</span><em>Open /tech</em></a>
+  </div>
+</main>
+<!-- shell-end:pitch -->
+<script type="module" src="/src/pages/pitch.js"></script>
+</body>
+</html>
