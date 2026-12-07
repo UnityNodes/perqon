@@ -17,6 +17,7 @@
 import { PHOENIX_API, PHOENIX_BUILDER_AUTHORITY, PHOENIX_FEE_COLLECTOR_TRADER, MARKETS, QuoteError, Unavailable } from './config.ts';
 import { isPubkey } from './keys.ts';
 
+const MAX_STALE_MS = 5 * 60_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const phoenixHealth = { okAt: 0, lastError: '', rateLimitedUntil: 0, calls: 0 };
 
@@ -77,7 +78,7 @@ export async function cachedGet(path: string, ttlMs: number): Promise<{ status: 
   cache.set(path, { at: e?.at ?? 0, status: e?.status ?? 0, text: e?.text ?? '', pending });
   try {
     const r = await pending;
-    if (r.status === 200 || !e || e.status !== 200) cache.set(path, { at: Date.now(), status: r.status, text: r.text });
+    if (r.status === 200 || !e || e.status !== 200 || Date.now() - e.at > MAX_STALE_MS) cache.set(path, { at: Date.now(), status: r.status, text: r.text });
     else {
       // keep serving the last good body when Phoenix errors (429 most often)
       cache.set(path, { at: e.at, status: e.status, text: e.text });
@@ -86,7 +87,7 @@ export async function cachedGet(path: string, ttlMs: number): Promise<{ status: 
     if (cache.size > 2000) for (const k of [...cache.keys()].slice(0, 500)) cache.delete(k);
     return { ...r, cached: false };
   } catch (err) {
-    if (e && e.status === 200) {
+    if (e && e.status === 200 && Date.now() - e.at <= MAX_STALE_MS) {
       cache.set(path, { at: e.at, status: e.status, text: e.text });
       return { status: e.status, text: e.text, cached: true, stale: true };
     }

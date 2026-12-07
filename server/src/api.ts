@@ -51,13 +51,24 @@ function rateLimit(ip: string, bucket: string, max: number, windowMs = 60_000) {
   const recent = (hits.get(k) || []).filter((x) => t - x < windowMs);
   if (recent.length >= max) throw new QuoteError('Too many requests. Wait a minute.', 429);
   recent.push(t);
-  if (hits.size > 20_000) hits.clear();
+  hits.delete(k);
   hits.set(k, recent);
+  if (hits.size > 20_000) for (const old of hits.keys()) { hits.delete(old); if (hits.size <= 15_000) break; }
 }
 function clientIp(req: IncomingMessage) {
   const h = CLIENT_IP_HEADER ? req.headers[CLIENT_IP_HEADER] : undefined;
   const v = Array.isArray(h) ? h[0] : h;
-  return (v ? v.split(',').pop()!.trim() : '') || req.socket.remoteAddress || 'unknown';
+  return ipKey((v ? v.split(',').pop()!.trim() : '') || req.socket.remoteAddress || 'unknown');
+}
+export function ipKey(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped) return mapped[1];
+  const [head, tail] = ip.split('::');
+  const h = head ? head.split(':') : [];
+  const tl = tail ? tail.split(':') : [];
+  const parts = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - tl.length)).fill('0'), ...tl] : h;
+  return parts.slice(0, 4).map((x) => x.toLowerCase().replace(/^0+(?=.)/, '')).join(':') + '::/64';
 }
 
 /* ---------------- small caches ---------------- */

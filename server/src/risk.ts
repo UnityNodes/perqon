@@ -61,7 +61,7 @@ export async function refreshChain(): Promise<ChainState | null> {
     return state;
   } catch (e: any) {
     chainHealth.error = `Chain read failed: ${e.message}`;
-    return state;
+    return null;
   }
 }
 
