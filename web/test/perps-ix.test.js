@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as PX from '../src/lib/perps-ix.js';
+import { compileTransaction, createTransactionMessage, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash, appendTransactionMessageInstruction, getTransactionEncoder, address, pipe } from '@solana/kit';
 
 const W = 'HESSNc8faaRUq9Pu63joRubJtaHLP3tuuPYBU5RXSfWD';
 const base = { wallet: W, symbol: 'NVDA', side: 'long', size: 0.659, baseLotsDecimals: 3, price: 140.5, margin: 20.5 };
@@ -61,7 +62,7 @@ test('limit order with TP/SL goes to the with-conditionals route without sizePer
 });
 
 test('readBuilt: array of { programId, keys, data: number[] } as the order routes answer', () => {
-  const r = PX.readBuilt([{ programId: '11111111111111111111111111111111', keys: [{ pubkey: W, isSigner: true, isWritable: true }], data: [1, 2, 3] }]);
+  const r = PX.readBuilt([{ programId: 'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih', keys: [{ pubkey: W, isSigner: true, isWritable: true }], data: [1, 2, 3] }]);
   assert.equal(r.instructions.length, 1);
   assert.deepEqual([...r.instructions[0].data], [1, 2, 3]);
   assert.equal(r.instructions[0].accounts[0].address, W);
@@ -71,7 +72,7 @@ test('readBuilt: { instructions } as the register build answers; compute budget 
   const j = {
     instructions: [
       { programId: 'ComputeBudget111111111111111111111111111111', keys: [], data: [2, 0, 0, 0, 0] },
-      { programId: '11111111111111111111111111111111', keys: [], data: [9] },
+      { programId: 'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih', keys: [], data: [9] },
     ],
     traderPda: W,
   };
@@ -81,4 +82,52 @@ test('readBuilt: { instructions } as the register build answers; compute budget 
 
 test('readBuilt: an unknown shape is an error, not a silent empty send', () => {
   assert.throws(() => PX.readBuilt({ ok: true }), /shape/);
+});
+
+const PHOENIX = 'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih';
+const SYSTEM = '11111111111111111111111111111111';
+const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const ATA = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+const hostile = (programId) => [{ programId, keys: [{ pubkey: W, isSigner: true, isWritable: true }], data: [2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] }];
+
+test('readBuilt: Phoenix, compute budget and the associated token program are allowed', () => {
+  for (const id of [PHOENIX, 'ComputeBudget111111111111111111111111111111', ATA]) {
+    assert.equal(PX.readBuilt(hostile(id), { keepBudget: true }).instructions.length, 1);
+  }
+});
+
+test('readBuilt: a system transfer or token instruction in a builder answer is refused before anything is signed', () => {
+  for (const id of [SYSTEM, TOKEN, '2RyomANSKuKXxUBNLionxiEKpQ5zPBZQKc3jDDrAoZ1y']) {
+    assert.throws(() => PX.readBuilt(hostile(id)), /not allow|Nothing was signed/);
+  }
+});
+
+test('readBuilt: one bad instruction among good ones refuses the whole answer', () => {
+  const good = hostile(PHOENIX)[0];
+  assert.throws(() => PX.readBuilt([good, hostile(SYSTEM)[0], good]), /Nothing was signed/);
+});
+
+test('readBuilt: the compute budget filter does not hide a bad program', () => {
+  assert.throws(() => PX.readBuilt([...hostile('ComputeBudget111111111111111111111111111111'), ...hostile(SYSTEM)]), /Nothing was signed/);
+});
+
+function wire(programIds) {
+  let m = pipe(
+    createTransactionMessage({ version: 0 }),
+    (x) => setTransactionMessageFeePayer(address(W), x),
+    (x) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: '4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi', lastValidBlockHeight: 1n }, x),
+  );
+  for (const p of programIds) m = appendTransactionMessageInstruction({ programAddress: address(p), accounts: [], data: Uint8Array.from([1]) }, m);
+  return getTransactionEncoder().encode(compileTransaction(m));
+}
+const b64 = (u) => Buffer.from(u).toString('base64');
+
+test('readBuilt: a serialized transaction is decoded and its programs checked', () => {
+  const ok = PX.readBuilt({ transaction: b64(wire([PHOENIX])) });
+  assert.ok(ok.tx instanceof Uint8Array);
+  assert.throws(() => PX.readBuilt({ transaction: b64(wire([PHOENIX, SYSTEM])) }), /Nothing was signed/);
+});
+
+test('readBuilt: a serialized transaction that cannot be decoded is refused', () => {
+  assert.throws(() => PX.readBuilt({ transaction: 'A'.repeat(64) }), /Nothing was signed|shape/);
 });

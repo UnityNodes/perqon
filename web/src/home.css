@@ -21,8 +21,8 @@
   --line: rgba(23, 20, 13, 0.09);
   --up: #0e8f5e;
   --down: #d0364a;
-  --sans: 'Geist', system-ui, sans-serif;
-  --mono: 'Geist Mono', ui-monospace, monospace;
+  --sans: 'Switzer', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
   --ease: cubic-bezier(0.19, 1, 0.22, 1);
   --m: clamp(16px, 3.2vw, 48px);
   color-scheme: light;

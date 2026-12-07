@@ -9,7 +9,7 @@
 // registered Phoenix account (lib/perps.js loadAccount); without one Phoenix rejects the transaction.
 import { address, AccountRole, getAddressEncoder, getProgramDerivedAddress } from '@solana/kit';
 
-const PHOENIX = address('EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih');
+export const PHOENIX = address('EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih');
 const LOG_AUTHORITY = address('GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS');
 const EMBER = address('EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy');
 const USDC = address('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');

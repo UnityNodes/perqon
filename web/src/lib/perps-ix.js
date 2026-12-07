@@ -12,8 +12,9 @@
 //   register send:  same, plus `transaction` (base64 string)
 //   order:          kind is market | limit | limit-with-conditionals; the desk adds
 //                   flightBuilderAuthority and flightFeeCollectorTrader itself
-import { address, AccountRole } from '@solana/kit';
+import { address, AccountRole, getTransactionDecoder, getCompiledTransactionMessageDecoder } from '@solana/kit';
 import { b64ToBytes } from './rpc.js';
+import { PHOENIX } from './perps-collateral.js';
 
 const TRADER_PDA_INDEX = 0; // the desk's user routes default to 0 as well
 const QUOTE_LOTS_PER_USD = 1_000_000; // Phoenix units.ts QUOTE_LOTS_PER_USD
@@ -79,6 +80,30 @@ export function orderBody(kind, o) {
 export const orderKind = ({ type, tp, sl }) => (type === 'limit' ? (tp || sl ? 'limit-with-conditionals' : 'limit') : 'market');
 
 const COMPUTE_BUDGET = 'ComputeBudget111111111111111111111111111111';
+const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+/** The only programs a Phoenix builder answer may call. System and Token are left out on purpose: a transfer or an approve in a builder answer would move the wallet's funds without a Perqon screen for it. */
+export const ALLOWED_PROGRAMS = new Set([String(PHOENIX), COMPUTE_BUDGET, ATA_PROGRAM]);
+
+const short = (id) => `${String(id).slice(0, 4)}...${String(id).slice(-4)}`;
+
+/** Throws before anything reaches the wallet when a builder answer calls a program outside ALLOWED_PROGRAMS. */
+export function assertAllowedPrograms(programIds) {
+  for (const id of programIds) {
+    if (!ALLOWED_PROGRAMS.has(String(id))) throw new Error(`The order service returned a step that calls a program this site does not allow (${short(id)}). Nothing was signed.`);
+  }
+}
+
+function programsOfWire(bytes) {
+  try {
+    const tx = getTransactionDecoder().decode(bytes);
+    const msg = getCompiledTransactionMessageDecoder().decode(tx.messageBytes);
+    const ids = msg.instructions.map((ix) => msg.staticAccounts[ix.programAddressIndex]);
+    if (!ids.length || ids.some((id) => !id)) throw new Error('empty');
+    return ids;
+  } catch {
+    throw new Error("The order service returned a transaction this site could not read. Nothing was signed.");
+  }
+}
 const roleOf = (k) =>
   k.isSigner ? (k.isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER) : k.isWritable ? AccountRole.WRITABLE : AccountRole.READONLY;
 
@@ -91,9 +116,14 @@ const roleOf = (k) =>
  */
 export function readBuilt(j, { keepBudget = false } = {}) {
   const t = j?.transaction ?? j?.tx ?? j?.serializedTransaction ?? (typeof j === 'string' ? j : null);
-  if (typeof t === 'string' && t.length > 40) return { tx: b64ToBytes(t) };
+  if (typeof t === 'string' && t.length > 40) {
+    const tx = b64ToBytes(t);
+    assertAllowedPrograms(programsOfWire(tx));
+    return { tx };
+  }
   const list = Array.isArray(j?.instructions) ? j.instructions : Array.isArray(j?.ixs) ? j.ixs : Array.isArray(j) ? j : null;
   if (list && list.length) {
+    assertAllowedPrograms(list.map((ix) => ix.programId || ix.programAddress));
     const instructions = list
       .filter((ix) => keepBudget || (ix.programId || ix.programAddress) !== COMPUTE_BUDGET)
       .map((ix) => ({

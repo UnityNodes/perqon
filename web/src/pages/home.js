@@ -263,7 +263,7 @@ function perpPayoff(entry, exposure, margin) {
   el('line', { x1: plotL, y1: y0, x2: plotR, y2: y0, style: 'stroke:var(--ink);opacity:.26' }, s);
   el('line', { x1: xEntry, y1: yTop - 4, x2: xEntry, y2: yBot, style: 'stroke:var(--mute)', 'stroke-dasharray': '3 4' }, s);
   const txt = (x, y, str, anchor, fill, size) => {
-    const n = el('text', { x, y, 'font-family': 'Geist Mono', 'font-size': size || 11, 'text-anchor': anchor || 'start', style: `fill:${fill || 'var(--soft)'}` }, s);
+    const n = el('text', { x, y, 'font-family': 'JetBrains Mono', 'font-size': size || 11, 'text-anchor': anchor || 'start', style: `fill:${fill || 'var(--soft)'}` }, s);
     n.textContent = str;
     return n;
   };
@@ -477,7 +477,7 @@ function payoff(K, prem, call, mult) {
   const bx = Math.max(L, Math.min(R, X(be)));
   el('line', { x1: bx, y1: T, x2: bx, y2: B, style: 'stroke:var(--mute)', 'stroke-dasharray': '3 4' }, s);
   const right = bx < (L + R) / 2; // label on the roomier side of the line
-  const t = el('text', { x: bx + (right ? 6 : -6), y: T + 8, 'font-family': 'Geist Mono', 'font-size': 11, style: 'fill:var(--soft)', 'text-anchor': right ? 'start' : 'end' }, s);
+  const t = el('text', { x: bx + (right ? 6 : -6), y: T + 8, 'font-family': 'JetBrains Mono', 'font-size': 11, style: 'fill:var(--soft)', 'text-anchor': right ? 'start' : 'end' }, s);
   t.textContent = `breakeven ${price(be)}`;
   let d = '';
   for (let i = 0; i <= 80; i++) {
@@ -576,7 +576,7 @@ function drawTrack() {
   s.innerHTML = '';
   el('rect', { x: 0, y: 54, width: 600, height: 6, rx: 3, style: 'fill:var(--s3)' }, s);
   el('rect', { x: X(E), y: 54, width: X(E + W) - X(E), height: 6, style: 'fill:var(--acc)' }, s);
-  const g = el('g', { 'font-family': 'Geist Mono', 'font-size': 13, style: 'fill:var(--mute)' }, s);
+  const g = el('g', { 'font-family': 'JetBrains Mono', 'font-size': 13, style: 'fill:var(--mute)' }, s);
   const txt = (x, y, text, anchor, style) => { const n = el('text', { x, y, 'text-anchor': anchor || 'middle', ...(style ? { style } : {}) }, g); n.textContent = text; return n; };
   txt(0, 32, hm(t0), 'start');
   txt(X(E - 900), 32, hm(E - 900));

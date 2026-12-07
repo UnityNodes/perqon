@@ -37,7 +37,7 @@ export function mountChart(el, opts = {}) {
 
   const chart = createChart(canvas, {
     autoSize: true,
-    layout: { background: { type: 'solid', color: 'transparent' }, textColor: V('--meta'), fontFamily: 'Geist Mono, ui-monospace, monospace', fontSize: 12, attributionLogo: true },
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: V('--meta'), fontFamily: 'JetBrains Mono, ui-monospace, monospace', fontSize: 12, attributionLogo: true },
     grid: { vertLines: { visible: false }, horzLines: { color: V('--rule') } },
     crosshair: { mode: 0, vertLine: { color: V('--meta'), labelBackgroundColor: V('--raised') }, horzLine: { color: V('--meta'), labelBackgroundColor: V('--raised') } },
     rightPriceScale: { borderColor: V('--rule'), scaleMargins: { top: 0.12, bottom: 0.1 } },

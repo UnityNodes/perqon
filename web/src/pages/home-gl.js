@@ -81,7 +81,7 @@ if (CB && renderer && renderer.getContext()) {
     x.fillStyle = fire; x.beginPath(); x.arc(260, 260, 236, 0, 6.2832); x.fill();
     x.globalCompositeOperation = 'destination-out';
     x.lineWidth = 12; x.beginPath(); x.arc(260, 260, 196, 0, 6.2832); x.stroke();
-    x.font = '700 300px Geist, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('$', 260, 276);
+    x.font = '700 300px Switzer, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('$', 260, 276);
     x.globalCompositeOperation = 'source-over';
     x.strokeStyle = blue; x.lineWidth = 9;
     for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.2832; x.beginPath(); x.moveTo(260 + Math.cos(a) * 246, 260 + Math.sin(a) * 246); x.lineTo(260 + Math.cos(a) * 256, 260 + Math.sin(a) * 256); x.stroke(); }
