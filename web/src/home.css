@@ -296,10 +296,16 @@ section.sc {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  gap: 88px;
   padding-top: 40px;
   padding-bottom: 0;
+}
+/* Centre the headline block in the space between the header and the price strip, lifted a
+   touch above true middle, so it reads against the mark on the right instead of hugging the
+   top with a dead band below. The strip keeps its own margin-top:auto and stays on the fold;
+   with three auto margins in the column the free space splits one-third above, two-thirds
+   below, which is the optical lift. */
+.hero > div:not(.strip) {
+  margin-block: auto;
 }
 .hero h1 {
   font-size: clamp(44px, 5vw, 76px);
@@ -1104,6 +1110,9 @@ footer .copy {
   }
   .strip {
     margin-top: clamp(24px, 6vw, 40px); /* on a phone the strip just follows the content, not pinned to the fold */
+  }
+  .hero > div:not(.strip) {
+    margin-block: 0; /* on a phone the hero stacks from the top, no vertical centring */
   }
   .endstage {
     height: 44vh;

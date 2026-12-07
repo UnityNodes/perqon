@@ -717,7 +717,7 @@ function renderMarkets() {
 
 /* ---------- market strip: a calm logo marquee of the stocks on the desk, right under the hero ----------
    Each item is the stock's logo, its ticker and a muted live price. Two identical runs scroll one after the
-   other for a seamless loop (copies after the first are hidden from screen readers). The track is rebuilt
+   other so the loop has no visible seam (copies after the first are hidden from screen readers). The track is rebuilt
    only when the set of markets changes, so prices refresh without the scroll jumping. Nothing here is sample
    data: with no desk the strip is empty, never sample prices. */
 
