@@ -35,7 +35,7 @@ const LINKS = [['portfolio', 'Portfolio'], ['leaderboard', 'Leaderboard'], ['inv
 const MORE = { id: 'more', label: 'More', items: [
   ['desk', 'Transparency', 'Program, keys and limits'],
   ['docs', 'Docs', 'Reference and risks'],
-  ['pitch', 'Pitch video', 'Perqon in about three minutes'],
+  ['pitch', 'Pitch video', 'A 28-second film'],
   ['tech', 'Under the hood', 'Quotes, funding and the evidence'],
 ] };
 

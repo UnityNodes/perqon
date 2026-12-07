@@ -1,18 +1,45 @@
 {
   "pitch": {
-    "src": null,
-    "poster": null,
+    "src": "/demo/pitch.mp4",
+    "poster": "/demo/pitch-poster.jpg",
     "external": null,
-    "duration": null,
+    "duration": 28,
     "chapters": [
-      { "title": "The product", "note": "A stock perp that cannot be liquidated by price." },
-      { "title": "Open a position", "note": "USDC margin, leverage, daily funding." },
-      { "title": "One transaction", "note": "The desk signs the price, the program checks it and takes the margin." },
-      { "title": "The same trade on Solana devnet", "note": "The Ed25519 check and PerpOpen in the explorer." },
-      { "title": "Funding and close", "note": "Funding accrues, close any time, the payout is capped." },
-      { "title": "Covered calls", "note": "The same desk writes plain options." },
-      { "title": "The pool", "note": "One USDC pool on the other side, the team tranche takes losses first." },
-      { "title": "The public desk page", "note": "Keys, limits, the keeper log, every finished position." }
+      {
+        "t": 0,
+        "title": "Perqon",
+        "note": "Everlasting options desk on tokenized stocks, on Solana."
+      },
+      {
+        "t": 4,
+        "title": "A long with no expiry",
+        "note": "NVDAx, the market and the order ticket."
+      },
+      {
+        "t": 8,
+        "title": "Open long, 3x",
+        "note": "500 USDC margin, 1.20 USDC of funding a day."
+      },
+      {
+        "t": 14,
+        "title": "NVDAx drops 18%",
+        "note": "The position shows its loss: the funding paid so far."
+      },
+      {
+        "t": 16,
+        "title": "A 10x perp against Perqon",
+        "note": "The perp is liquidated and loses 500. Perqon loses 7.20 and stays open."
+      },
+      {
+        "t": 20,
+        "title": "The price recovers",
+        "note": "The position is still open and ends in profit."
+      },
+      {
+        "t": 24,
+        "title": "No liquidation. No wipeout.",
+        "note": "The app address and the end card."
+      }
     ]
   },
   "tech": {
@@ -21,13 +48,34 @@
     "external": null,
     "duration": null,
     "chapters": [
-      { "title": "The signed quote", "note": "194 bytes, ed25519, valid for 45 seconds, one wallet." },
-      { "title": "Two instructions, one transaction", "note": "The Ed25519 precompile, then PerpOpen." },
-      { "title": "What the program checks", "note": "Signer, wallet, timing, the book can cover the cap." },
-      { "title": "Book accounting", "note": "Margin held, collateral reserved, free USDC." },
-      { "title": "Funding and rounding", "note": "Mark minus intrinsic, never negative, rounded up to the next USDC unit." },
-      { "title": "Keeper and liquidation", "note": "The keeper charges funding, anyone can liquidate a position with no margin." },
-      { "title": "Tests and the deployed binary", "note": "34 program tests run against the bytes on chain." }
+      {
+        "title": "The signed quote",
+        "note": "194 bytes, ed25519, valid for 45 seconds, one wallet."
+      },
+      {
+        "title": "Two instructions, one transaction",
+        "note": "The Ed25519 precompile, then PerpOpen."
+      },
+      {
+        "title": "What the program checks",
+        "note": "Signer, wallet, timing, the book can cover the cap."
+      },
+      {
+        "title": "Book accounting",
+        "note": "Margin held, collateral reserved, free USDC."
+      },
+      {
+        "title": "Funding and rounding",
+        "note": "Mark minus intrinsic, never negative, rounded up to the next USDC unit."
+      },
+      {
+        "title": "Keeper and liquidation",
+        "note": "The keeper charges funding, anyone can liquidate a position with no margin."
+      },
+      {
+        "title": "Tests and the deployed binary",
+        "note": "34 program tests run against the bytes on chain."
+      }
     ]
   }
 }
