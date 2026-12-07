@@ -58,6 +58,8 @@ export async function mountVideoPage(kind) {
   const video = renderPlayer(cfg, document.getElementById('stage'), document.getElementById('bar'));
   renderChapters(cfg, document.getElementById('chapters'), document.getElementById('chapMeta'), video);
   const dur = document.getElementById('dur');
-  if (dur && cfg?.duration) const d = Math.round(cfg.duration);
+  if (dur && cfg?.duration) {
+    const d = Math.round(cfg.duration);
     dur.textContent = d < 60 ? `in ${d} seconds` : `in ${Math.floor(d / 60)} min ${d % 60} s`;
+  }
 }
