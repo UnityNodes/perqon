@@ -69,8 +69,11 @@ function derived() {
 /* ----------------------------------------------------------------- data */
 
 async function loadMarketsAndBook() {
-  const [markets, book] = await Promise.all([api.markets(), api.perpBook().catch(() => null)]);
-  st.markets = markets.filter((x) => x.price != null);
+  const [markets, book] = await Promise.all([api.markets().catch(() => null), api.perpBook().catch(() => null)]);
+  st.deskDown = markets == null;
+  const pageNote = $('#pageNote');
+  if (pageNote) pageNote.innerHTML = st.deskDown ? '<p class="note" role="alert">Desk prices are unavailable right now. Try again in a minute.</p>' : '';
+  st.markets = st.deskDown ? st.markets || [] : markets.filter((x) => x.price != null);
   st.book = book;
   if (!st.market) st.market = st.markets[0] || null;
   else st.market = st.markets.find((x) => x.symbol === st.market.symbol) || st.markets[0] || null;
@@ -262,7 +265,7 @@ function block() {
   if (c && !c.deployed) return `Not live on ${NETWORK} yet`;
   if (c?.config?.deskPaused) return 'Desk paused';
   if (st.book && st.book.ready === false) return 'Perp desk is off';
-  if (!m()) return 'Loading markets';
+  if (!m()) return st.deskDown ? 'Desk unreachable' : 'Loading markets';
   if (m().paused) return `${sym()} paused by the issuer`;
   return null;
 }

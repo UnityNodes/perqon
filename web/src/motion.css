@@ -1,7 +1,7 @@
 /* Motion: only answers to a person's action (press, switch, open, load). Reduced motion is
    switched off globally in tokens.css. */
 :root {
-  --long: #1e8a4c;
+  --long: #1a7f45;
   --short: #c63a27;
 }
 
