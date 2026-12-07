@@ -976,6 +976,7 @@ table.chain tr.spot span {
 /* ---------- Desk ---------- */
 .desk-sections {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
 }
 .desk-sections section > p.lead {
