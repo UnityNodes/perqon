@@ -4,7 +4,7 @@
 #
 # The static web app is NOT here — deploy web/ to Vercel (web/vercel.json) or any
 # static host, built with VITE_API_URL pointing at this service's public URL.
-# See docs/DEPLOY.md for the full free-tier walkthrough.
+# See docs/05_ДЕПЛОЙ.md for the deploy walkthrough.
 
 services:
   - type: web
