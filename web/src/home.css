@@ -1384,7 +1384,7 @@ section.mkts {
   margin-top: auto; /* pin to the bottom edge of the hero, on any screen height */
   border-top: 1px solid var(--line);
   padding: clamp(18px, 2.6vw, 30px) 0 clamp(14px, 2vw, 22px);
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  background: linear-gradient(180deg, transparent 0, color-mix(in srgb, var(--bg) 94%, transparent) 34%, color-mix(in srgb, var(--bg) 94%, transparent) 66%, transparent 100%);
 }
 .tp-track {
   display: flex;
