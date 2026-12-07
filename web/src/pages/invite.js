@@ -195,7 +195,7 @@ function downloadCsv() {
   const text = lines.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = document.createElement('a');
   a.href = `data:text/csv;charset=utf-8,${encodeURIComponent(text)}`;
-  a.download = 'vita-invite-rewards.csv';
+  a.download = 'perqon-invite-rewards.csv';
   document.body.append(a);
   a.click();
   a.remove();

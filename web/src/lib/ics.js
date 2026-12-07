@@ -4,11 +4,11 @@ import { timeET } from './format.js';
 const stamp = (ts) => new Date(ts * 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
 export function icsHref({ title, start, end, description = '', url = '' }) {
-  const uid = `${start}-${Math.random().toString(36).slice(2)}@vita`;
+  const uid = `${start}-${Math.random().toString(36).slice(2)}@perqon`;
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Vita//Exercise window//EN',
+    'PRODID:-//Perqon//Exercise window//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -38,5 +38,5 @@ export function calendarLink({ label, expiryTs, windowS = 1800, what }) {
     description: `Exercise ${what} on Perqon between ${timeET(expiryTs)} and ${timeET(expiryTs + windowS)} or it expires.`,
     url: typeof location !== 'undefined' ? `${location.origin}/portfolio` : '',
   });
-  return `<a class="btn btn-quiet" href="${href}" download="vita-exercise-window.ics">${label || 'Add to calendar'}</a>`;
+  return `<a class="btn btn-quiet" href="${href}" download="perqon-exercise-window.ics">${label || 'Add to calendar'}</a>`;
 }
