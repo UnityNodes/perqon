@@ -117,7 +117,8 @@ export async function perpSettleQuote(req: { wallet?: string; position?: string 
   if (!p.ok) throw new QuoteError(p.reason!, 503);
   const spotPerToken = toRaw(p.tokenPrice);
   const iv = ivFor(m);
-  const markPerToken = iv ? toRaw(bs(p.tokenPrice, Number(acct.strikePerToken) / 1e6, EFF_YEARS, iv.iv, true).price) : 0n;
+  if (!iv) throw new QuoteError('The funding price is not available right now. Try again in a minute; your position is safe.', 503);
+  const markPerToken = toRaw(bs(p.tokenPrice, Number(acct.strikePerToken) / 1e6, EFF_YEARS, iv.iv, true).price);
   const pq: PerpQuote = {
     version: 1, program: PROGRAM_ID, mint: acct.mint, kind: PERP_KIND.settle,
     strikePerToken: acct.strikePerToken, capPerToken: acct.capPerToken, sizeRaw: acct.sizeRaw,
