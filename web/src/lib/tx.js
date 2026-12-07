@@ -725,6 +725,7 @@ export const PROGRAM_ERRORS = {
   6025: ['StillPaused', 'The token is still paused.'],
   6026: ['RollTooEarly', "The epoch hasn't ended yet."],
   6027: ['InsufficientFunds', "The pool doesn't have enough free USDC."],
+  6028: ['InsufficientMargin', 'Margin is below one hour of funding for this position. Post more margin.'],
 };
 
 export class TxError extends Error {

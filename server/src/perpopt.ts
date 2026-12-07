@@ -116,15 +116,20 @@ export async function perpSettleQuote(req: { wallet?: string; position?: string 
   const p = marketPrice(m, t);
   if (!p.ok) throw new QuoteError(p.reason!, 503);
   const spotPerToken = toRaw(p.tokenPrice);
+  const iv = ivFor(m);
+  const markPerToken = iv ? toRaw(bs(p.tokenPrice, Number(acct.strikePerToken) / 1e6, EFF_YEARS, iv.iv, true).price) : 0n;
   const pq: PerpQuote = {
     version: 1, program: PROGRAM_ID, mint: acct.mint, kind: PERP_KIND.settle,
     strikePerToken: acct.strikePerToken, capPerToken: acct.capPerToken, sizeRaw: acct.sizeRaw,
-    markPerToken: 0n, spotPerToken, wallet: req.wallet!, validUntil: BigInt(t + QUOTE_TTL_S),
+    markPerToken, spotPerToken, wallet: req.wallet!, validUntil: BigInt(t + QUOTE_TTL_S),
     quoteId: acct.quoteId, position: req.position!,
   };
   const signed = await sign(pq);
-  const payout = strikeUsdcOf(intrinsicPt(spotPerToken, acct.strikePerToken, acct.capPerToken), acct.sizeRaw);
-  return { ...signed, position: req.position, payout: usd(payout), marginBack: usd(acct.margin), sharePrice: p.usdPrice };
+  const intrinsic = intrinsicPt(spotPerToken, acct.strikePerToken, acct.capPerToken);
+  const payout = strikeUsdcOf(intrinsic, acct.sizeRaw);
+  const owed = fundingDue(markPerToken, intrinsic, acct.sizeRaw, Math.max(0, t - acct.lastFundingTs));
+  const marginBack = acct.margin > owed ? acct.margin - owed : 0n;
+  return { ...signed, position: req.position, payout: usd(payout), marginBack: usd(marginBack), fundingOwed: usd(owed < acct.margin ? owed : acct.margin), sharePrice: p.usdPrice };
 }
 
 /** A signed funding mark for the keeper: returns the ed25519 instruction data for one position. */

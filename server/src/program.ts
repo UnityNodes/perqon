@@ -571,6 +571,7 @@ export const PROGRAM_ERRORS: Record<number, [string, string]> = {
   6025: ['StillPaused', 'The token is still paused.'],
   6026: ['RollTooEarly', "The epoch hasn't ended yet."],
   6027: ['InsufficientFunds', "The pool doesn't have enough free USDC."],
+  6028: ['InsufficientMargin', 'Margin is below one hour of funding for this position. Post more margin.'],
 };
 export const deskPausedText = PROGRAM_ERRORS[6003][1];
 export const errText = (code: number, ticker = '') => (PROGRAM_ERRORS[code]?.[1] ?? '').replace('{TICKER}', ticker);

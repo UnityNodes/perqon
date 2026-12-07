@@ -292,7 +292,7 @@ test('program errors map to the UI texts', () => {
   assert.equal(tx.explainTxError('AccountNotFound'), 'Your wallet needs a little SOL for the network fee.');
   assert.equal(tx.customCodeFromText('Program log: custom program error: 0x1770'), 6000);
   assert.equal(tx.customCodeFromText('custom program error: 0x178b'), 6027);
-  for (let c = 6000; c <= 6027; c++) assert.ok(tx.PROGRAM_ERRORS[c], `code ${c} mapped`);
+  for (let c = 6000; c <= 6028; c++) assert.ok(tx.PROGRAM_ERRORS[c], `code ${c} mapped`);
 });
 
 test('priority fee: p75 of non-zero fees, clamped', () => {
