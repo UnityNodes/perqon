@@ -25,7 +25,7 @@
 
 - **Програма** (`program/`): нативний Rust на **pinocchio** (без Anchor), бінарний інтерфейс у `program/INTERFACE.md`. Акаунти: Config, Market, Position, Pool, Member, Epoch, PerpBook, PerpPosition. Token-2022 запобіжники для xStocks (пауза, hook, множник). Тести LiteSVM на клонах mainnet-mint'ів.
 - **Деск** (`server/`): Node 22 + TypeScript. Підписує тверді котирування ed25519-ключем (живуть 45 с), кіпер нараховує funding і закриває позиції, ціни з Jupiter, волатильність з Phoenix 1h-свічок. HTTP API для сайту.
-- **Сайт** (`web/`): Vite + ванільний JS, багато сторінок. Головна CTA лендингу — «Trade the perp» → `/perpetual`.
+- **Сайт** (`web/`): Vite + ванільний JS, багато сторінок. Головна CTA лендингу — «Trade the perp option» → `/perpetual`.
 
 ## Документи
 

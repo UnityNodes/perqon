@@ -129,7 +129,7 @@ All JSON; u64 amounts are strings where they may exceed 2^53. Errors are `{error
 Quote sign-in: the wallet signs the UTF-8 bytes of
 
 ```
-Vita: sign in to request quotes
+Perqon: sign in to request quotes
 No transaction, no fee.
 
 Wallet: <wallet>
@@ -138,7 +138,7 @@ Valid until: <ISO time of expires>
 ```
 
 and sends `auth: {expires, signature}` (base58 or base64). Referral bind signs
-`Vita referral. Invited by <code>. Wallet <wallet>. Nonce <nonce>`.
+`Perqon referral. Invited by <code>. Wallet <wallet>. Nonce <nonce>`.
 
 ## Units
 
