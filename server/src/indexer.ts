@@ -76,6 +76,7 @@ export class Indexer {
   private ws: WebSocket | null = null;
   private stopped = false;
   private backfilling = false;
+  private perpsTicking = false;
   /** Signatures an RPC listed but could not return, with how many backfills asked for them. */
   private missing = new Map<string, number>();
   /** `rpc` is replaceable so the backfill can be tested without a node. */
@@ -214,6 +215,8 @@ export class Indexer {
   /* ---------------- perps attribution ---------------- */
   async perpsTick() {
     if (!isPubkey(PHOENIX_BUILDER_AUTHORITY)) return;
+    if (this.perpsTicking) return; // never let two ticks overlap: a flood of junk wallets could pile them up
+    this.perpsTicking = true;
     try {
       const wallets = this.db.prepare('SELECT DISTINCT wallet FROM perp_tx WHERE created_at > ?').all(nowS() - 7 * 86400) as { wallet: string }[];
       for (const { wallet } of wallets) {
@@ -224,6 +227,8 @@ export class Indexer {
       indexerHealth.perpsError = '';
     } catch (e: any) {
       indexerHealth.perpsError = e.message;
+    } finally {
+      this.perpsTicking = false;
     }
   }
 }
