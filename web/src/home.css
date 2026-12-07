@@ -1465,3 +1465,8 @@ section.mkts {
     font-size: 18px;
   }
 }
+@media (max-width: 600px) {
+  #gl.on {
+    opacity: 0.45;
+  }
+}
