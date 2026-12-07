@@ -128,7 +128,7 @@ export async function perpSettleQuote(req: { wallet?: string; position?: string 
   const signed = await sign(pq);
   const intrinsic = intrinsicPt(spotPerToken, acct.strikePerToken, acct.capPerToken);
   const payout = strikeUsdcOf(intrinsic, acct.sizeRaw);
-  const owed = fundingDue(markPerToken, intrinsic, acct.sizeRaw, Math.max(0, t - acct.lastFundingTs));
+  const owed = fundingDue(markPerToken, intrinsic, acct.sizeRaw, Math.max(0, t - acct.lastFundingTs), true);
   const marginBack = acct.margin > owed ? acct.margin - owed : 0n;
   return { ...signed, position: req.position, payout: usd(payout), marginBack: usd(marginBack), fundingOwed: usd(owed < acct.margin ? owed : acct.margin), sharePrice: p.usdPrice };
 }
@@ -150,10 +150,13 @@ export async function perpFundingSigned(acct: PerpPositionAcct) {
     markPerToken, spotPerToken, wallet: ZERO_PUBKEY, validUntil: BigInt(t + QUOTE_TTL_S),
     quoteId: acct.quoteId, position: await findPerpPosition(acct.quoteId),
   };
+  const dt = t - acct.lastFundingTs;
+  const intrinsic = intrinsicPt(spotPerToken, acct.strikePerToken, acct.capPerToken);
+  if (dt > 0 && markPerToken > intrinsic && fundingDue(markPerToken, intrinsic, acct.sizeRaw, dt) === 0n) return { skip: true as const };
   const q = requireQuoter();
   const msg = encodePerpQuote(pq);
   const sig = await signBytes(msg, q);
-  return { ed25519Ix: perpEd25519Instruction(q.publicKey, sig, msg), markPerToken, spotPerToken };
+  return { skip: false as const, ed25519Ix: perpEd25519Instruction(q.publicKey, sig, msg), markPerToken, spotPerToken };
 }
 
 // ---------------------------------------------------------------- math (mirrors the program)
@@ -163,10 +166,12 @@ export const intrinsicPt = (spot: bigint, strike: bigint, cap: bigint) => {
   return i < cap ? i : cap;
 };
 export const strikeUsdcOf = (perToken: bigint, sizeRaw: bigint) => (perToken * sizeRaw) / 100_000_000n;
-export function fundingDue(markPt: bigint, intrinsic: bigint, sizeRaw: bigint, dt: number) {
+export function fundingDue(markPt: bigint, intrinsic: bigint, sizeRaw: bigint, dt: number, roundUp = false) {
   if (dt <= 0) return 0n;
   const extrinsic = markPt > intrinsic ? markPt - intrinsic : 0n;
-  return (extrinsic * sizeRaw * BigInt(dt)) / (100_000_000n * BigInt(PERP_FUNDING_PERIOD_S));
+  const den = 100_000_000n * BigInt(PERP_FUNDING_PERIOD_S);
+  const num = extrinsic * sizeRaw * BigInt(dt);
+  return roundUp ? (num + den - 1n) / den : num / den;
 }
 
 // ---------------------------------------------------------------- chain reads

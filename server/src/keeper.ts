@@ -190,6 +190,7 @@ export class Keeper {
       if (t - p.lastFundingTs < PERP_FUNDING_MIN_S) continue;
       const signed = await perpFundingSigned(p);
       if (!signed) { keeperHealth.manual.push(`perp funding ${p.address}: no price sample`); continue; }
+      if (signed.skip) continue;
       await this.attempt(`perpfund:${p.address}`, 'perp_funding', p.address, async () =>
         sendInstructions(this.signer, [signed.ed25519Ix, await perpFundingIx({ operator: this.signer.address, position: p.address })]));
     }
