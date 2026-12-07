@@ -15,7 +15,7 @@ Options on tokenized stocks (xStocks) where a USDC pool takes the other side of 
 1. The desk bot prices the option (Black-Scholes on the total-return price: share price × the token's UI multiplier) and signs a quote with ed25519. A quote lives 45 seconds and names one wallet.
 2. The user's transaction carries the Ed25519 precompile instruction and `fill`. The program reads the quote out of that instruction through the instructions sysvar, checks the signer, wallet, timing and pool limits, and opens a position account keyed by the quote id (a replayed quote fails because the account exists).
 3. Collateral moves into vaults owned by that position alone: xStock for a call, USDC for a put.
-4. Expiry is 3:00 PM ET. The holder can exercise until 4:00 PM ET by paying the strike (call) or delivering the xStock (put). Physical settlement: `settle` swaps the two legs. Unexercised options return collateral to the writer through `collect`. Anyone can call both.
+4. Expiry is 3:00 PM ET. The holder can exercise for the window set on chain (30 minutes on the live program, so until 3:30 PM ET) by paying the strike (call) or delivering the xStock (put). Physical settlement: `settle` swaps the two legs. Unexercised options return collateral to the writer through `collect`. Anyone can call both.
 
 Token-2022 handling for xStocks (layout checked on the mainnet NVDAx mint):
 - `transfer_checked` only;

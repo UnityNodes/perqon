@@ -104,7 +104,7 @@ All JSON; u64 amounts are strings where they may exceed 2^53. Errors are `{error
 | `GET /api/health` | State of every part: RPC, prices, chain, quoter, keeper, indexer, Phoenix, spot, IV |
 | `GET /api/config` | Network (`mainnet`/`devnet`), program id, USDC mint, whether the faucet is usable, PDAs, vaults, markets, quote TTL, sign-in and referral message formats |
 | `GET /api/session` | NYSE session, next open/close, today (holiday, early close, expiry, window), Phoenix NVDA calendar |
-| `GET /api/markets` | 9 markets: xStock price, share price, 24 h change, multiplier from chain, token price, pause/hook/blackout, options/perps/spot |
+| `GET /api/markets` | The markets of the active network (9 on mainnet; on devnet the ones listed in `tokens.devnet.json`, 5 today): xStock price, share price, 24 h change, multiplier from chain, token price, pause/hook/blackout, options/perps/spot |
 | `GET /api/expiries?market` | Trading-day expiries up to the pool's epoch end |
 | `GET /api/limits?market&wallet` | Pool limits and use, market sizes and inventory, wallet 24 h premium and live quotes |
 | `GET /api/chain?market&expiry&size` | Rows per strike: call/put bid, ask, mark, Δ, premium, fee, receive, Vita OI, whether sell/buy is open |
