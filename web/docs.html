@@ -134,7 +134,7 @@
         <p>A perpetual option is a call with no expiry. You open it with USDC margin and keep it as long as the margin lasts. It is capped: the payout is the stock price above the strike, up to a cap. It settles in USDC, with no stock changing hands.</p>
         <ul>
           <li><strong>Open.</strong> The desk signs a firm quote for the strike, the cap, your size and the option's fair value. You post margin of at least about one hour of funding.</li>
-          <li><strong>Funding.</strong> While the position is open you pay for time: the option's fair value minus its payoff now, per day, taken from your margin. Funding is never negative. A keeper charges it on a schedule, and Settle charges what is left when you close.</li>
+          <li><strong>Funding.</strong> While the position is open you pay for time: the option's fair value minus its payoff now, per day, taken from your margin. Funding is never negative. A keeper charges it on a schedule, and Settle charges what is left when you close. Amounts are in USDC units of 0.000001: a charge is rounded up to the next unit, so even a few seconds of holding costs at least 0.000001 USDC, and the one-hour margin minimum is rounded up too.</li>
           <li><strong>Close.</strong> You can settle at any time. The book pays the payoff at the signed price and returns the margin that is left.</li>
           <li><strong>Liquidation.</strong> When the margin reaches zero anyone can liquidate the position. It ends and the payoff is not paid.</li>
           <li><strong>Counterparty.</strong> A separate book that the team seeds with USDC, not the weekly pool. Depositors' money is not in it.</li>
