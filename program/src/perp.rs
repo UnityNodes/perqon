@@ -26,6 +26,9 @@ use crate::{ID, args_len, now};
 /// One day. Funding of one whole period equals the option's time value.
 pub const FUNDING_PERIOD_S: u64 = 86_400;
 
+/// A new position must post at least this many seconds of funding at the signed open mark.
+pub const MIN_MARGIN_S: i64 = 3_600;
+
 pub const PERP_QUOTE_LEN: usize = 194;
 pub const PQ_VERSION: u8 = 1;
 pub const PK_OPEN: u8 = 0;
@@ -125,12 +128,45 @@ pub fn usdc_of(per_token: u64, size_raw: u64) -> Result<u64, ProgramError> {
 /// Funding owed over `dt` seconds: `extrinsic_pt × size/1e8 × dt / period`, USDC 6dp.
 /// `extrinsic_pt = max(0, mark − intrinsic)` is the option's time value per token.
 pub fn funding_due(mark_pt: u64, intrinsic_pt: u64, size_raw: u64, dt: i64, period: u64) -> Result<u64, ProgramError> {
+    funding_calc(mark_pt, intrinsic_pt, size_raw, dt, period, false)
+}
+
+/// Same as `funding_due`, rounded up to the next USDC unit. Used where the book is owed a final amount (the minimum
+/// margin at open, the charge at settle), so a rounding step never favours the holder.
+pub fn funding_due_up(mark_pt: u64, intrinsic_pt: u64, size_raw: u64, dt: i64, period: u64) -> Result<u64, ProgramError> {
+    funding_calc(mark_pt, intrinsic_pt, size_raw, dt, period, true)
+}
+
+fn funding_calc(mark_pt: u64, intrinsic_pt: u64, size_raw: u64, dt: i64, period: u64, up: bool) -> Result<u64, ProgramError> {
     if dt <= 0 || period == 0 {
         return Ok(0);
     }
     let extrinsic = mark_pt.saturating_sub(intrinsic_pt);
-    let v = (extrinsic as u128) * (size_raw as u128) * (dt as u128) / (TOKEN_UNIT * period as u128);
+    let den = TOKEN_UNIT * period as u128;
+    let num = (extrinsic as u128)
+        .checked_mul(size_raw as u128)
+        .and_then(|v| v.checked_mul(dt as u128))
+        .ok_or_else(|| err(errors::MATH_OVERFLOW))?;
+    let v = if up { num.div_ceil(den) } else { num / den };
     u64::try_from(v).map_err(|_| err(errors::MATH_OVERFLOW))
+}
+
+fn mark_above_intrinsic(mark_pt: u64, intrinsic_pt: u64) -> bool {
+    mark_pt > intrinsic_pt
+}
+
+/// Seconds of funding that `due` whole USDC units cover at this rate: `due × TOKEN_UNIT × period / (extrinsic × size)`,
+/// rounded down, so `last_funding_ts` only advances by time that has been paid for and the sub-unit remainder is not lost.
+fn funding_covered_secs(mark_pt: u64, intrinsic_pt: u64, size_raw: u64, due: u64, period: u64) -> Result<i64, ProgramError> {
+    let rate = (mark_pt.saturating_sub(intrinsic_pt) as u128) * (size_raw as u128);
+    if rate == 0 {
+        return Ok(0);
+    }
+    let secs = (due as u128)
+        .checked_mul(TOKEN_UNIT * period as u128)
+        .ok_or_else(|| err(errors::MATH_OVERFLOW))?
+        / rate;
+    Ok(i64::try_from(secs).unwrap_or(i64::MAX))
 }
 
 // ---------------------------------------------------------------- seed
@@ -209,6 +245,9 @@ pub fn open(accounts: &[AccountInfo], args: &[u8]) -> Result<(), ProgramError> {
 
     let mut bk = PerpBook::load(book)?;
     check_key(book_usdc, &bk.usdc_vault)?;
+    let open_intrinsic = intrinsic_pt(q.spot_per_token, q.strike_per_token, q.cap_per_token);
+    let min_margin = funding_due_up(q.mark_per_token, open_intrinsic, q.size_raw, MIN_MARGIN_S, FUNDING_PERIOD_S)?;
+    require(margin >= min_margin, errors::INSUFFICIENT_MARGIN)?;
     let reserved = usdc_of(q.cap_per_token, q.size_raw)?;
     let vault_amount = token_amount(book_usdc, &TOKEN_PROGRAM)?;
     require(bk.free_usdc(vault_amount) >= reserved, errors::INSUFFICIENT_FUNDS)?;
@@ -285,10 +324,15 @@ pub fn funding(accounts: &[AccountInfo]) -> Result<(), ProgramError> {
     let dt = ts.saturating_sub(pos.last_funding_ts);
     let intrinsic = intrinsic_pt(q.spot_per_token, pos.strike_per_token, pos.cap_per_token);
     let due = funding_due(q.mark_per_token, intrinsic, pos.size_raw, dt, FUNDING_PERIOD_S)?;
+    if due == 0 && dt > 0 && mark_above_intrinsic(q.mark_per_token, intrinsic) {
+        return Ok(());
+    }
     let pay = due.min(pos.margin);
+    let carries = mark_above_intrinsic(q.mark_per_token, intrinsic) && pay == due;
+    let covered = if carries { funding_covered_secs(q.mark_per_token, intrinsic, pos.size_raw, due, FUNDING_PERIOD_S)? } else { dt };
     pos.margin -= pay;
     pos.funding_paid = add(pos.funding_paid, pay)?;
-    pos.last_funding_ts = ts;
+    pos.last_funding_ts = pos.last_funding_ts.saturating_add(covered.min(dt).max(0));
     pos.store(position)?;
     bk.margin_held = bk.margin_held.saturating_sub(pay);
     bk.store(book)?;
@@ -326,9 +370,14 @@ pub fn settle(accounts: &[AccountInfo]) -> Result<(), ProgramError> {
 
     let mut bk = PerpBook::load(book)?;
     check_key(book_usdc, &bk.usdc_vault)?;
-    let payout = usdc_of(intrinsic_pt(q.spot_per_token, pos.strike_per_token, pos.cap_per_token), pos.size_raw)?;
-    let payout = payout.min(pos.reserved);
-    let to_owner = add(payout, pos.margin)?;
+    let intrinsic = intrinsic_pt(q.spot_per_token, pos.strike_per_token, pos.cap_per_token);
+    let payout = usdc_of(intrinsic, pos.size_raw)?.min(pos.reserved);
+    let dt = ts.saturating_sub(pos.last_funding_ts);
+    let owed = funding_due_up(q.mark_per_token, intrinsic, pos.size_raw, dt, FUNDING_PERIOD_S)?;
+    let pay = owed.min(pos.margin);
+    let margin_held = pos.margin;
+    let left = pos.margin - pay;
+    let to_owner = add(payout, left)?;
 
     let bb = [bk.bump];
     let bs = seeds!(PERP_BOOK_SEED, &bb);
@@ -336,13 +385,13 @@ pub fn settle(accounts: &[AccountInfo]) -> Result<(), ProgramError> {
     transfer_checked(tok, book_usdc, usdc_mint, owner_usdc, book, to_owner, USDC_DECIMALS, &book_signer)?;
 
     bk.collateral_reserved = bk.collateral_reserved.saturating_sub(pos.reserved);
-    bk.margin_held = bk.margin_held.saturating_sub(pos.margin);
+    bk.margin_held = bk.margin_held.saturating_sub(margin_held);
     bk.open_count = bk.open_count.saturating_sub(1);
     bk.store(book)?;
 
     pos.state = PS_CLOSED;
     pos.closed_ts = ts;
-    let left = pos.margin;
+    pos.funding_paid = add(pos.funding_paid, pay)?;
     pos.margin = 0;
     pos.store(position)?;
 

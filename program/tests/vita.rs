@@ -1504,6 +1504,65 @@ fn perp_open_fund_settle() {
 }
 
 #[test]
+fn perp_settle_charges_funding_accrued_since_last_charge() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let (strike, cap, size, margin) = (150 * USDC1, 50 * USDC1, 5_000_000u64, 10 * USDC1);
+    let q = env.perp_quote(0, &alice.pubkey(), strike, cap, size, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    let a0 = usdc_of(&env, &alice);
+    ok(env.send(&env.perp_open_ixs(&q, margin, &quoter), &alice, &[]));
+
+    env.set_time(env.now() + 86_400);
+    let q = env.perp_quote(2, &alice.pubkey(), 0, 0, 0, 25 * USDC1, 170 * USDC1, pos);
+    ok(env.send(&env.perp_settle_ixs(&q, &pos, &alice.pubkey(), &quoter), &alice, &[]));
+
+    let funding = 250_000;
+    assert_eq!(ppos_u64(&env, &pos, 124), funding, "one day at extrinsic 5 USDC/token x 0.05");
+    assert_eq!(usdc_of(&env, &alice), a0 - margin + 1_000_000 + (margin - funding), "payout plus margin minus accrued funding");
+    assert_eq!(env.balance(&perp_book_usdc()), 500 * USDC1 + margin - 1_000_000 - (margin - funding));
+    assert_eq!(book_u64(&env, 24), 0, "margin cleared");
+}
+
+#[test]
+fn perp_settle_funding_is_capped_at_margin() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    let a0 = usdc_of(&env, &alice);
+    ok(env.send(&env.perp_open_ixs(&q, 50_000, &quoter), &alice, &[]));
+
+    env.set_time(env.now() + 86_400);
+    let q = env.perp_quote(2, &alice.pubkey(), 0, 0, 0, 25 * USDC1, 170 * USDC1, pos);
+    ok(env.send(&env.perp_settle_ixs(&q, &pos, &alice.pubkey(), &quoter), &alice, &[]));
+
+    assert_eq!(ppos_u64(&env, &pos, 124), 50_000, "funding_paid is the whole margin");
+    assert_eq!(usdc_of(&env, &alice), a0 - 50_000 + 1_000_000, "payout only, no margin back");
+    assert_eq!(env.balance(&perp_book_usdc()), 500 * USDC1 + 50_000 - 1_000_000);
+}
+
+#[test]
+fn perp_open_needs_an_hour_of_funding_as_margin() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let (strike, cap, size) = (150 * USDC1, 50 * USDC1, 5_000_000u64);
+    let q = env.perp_quote(0, &alice.pubkey(), strike, cap, size, 12 * USDC1, 160 * USDC1, Pubkey::default());
+    expect_code(env.send(&env.perp_open_ixs(&q, 4_166, &quoter), &alice, &[]), 6028);
+    let q = env.perp_quote(0, &alice.pubkey(), strike, cap, size, 12 * USDC1, 160 * USDC1, Pubkey::default());
+    ok(env.send(&env.perp_open_ixs(&q, 4_167, &quoter), &alice, &[]));
+}
+
+#[test]
 fn perp_liquidation_when_margin_runs_out() {
     let mut env = Env::ready();
     let alice = env.alice.insecure_clone();
@@ -1563,4 +1622,145 @@ fn perp_funding_only_by_operator() {
     let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, 12 * USDC1, 150 * USDC1, pos);
     let ixs = env.perp_funding_ixs(&q, &pos, &alice.pubkey(), &quoter);
     expect_code(env.send(&ixs, &alice, &[]), 6012);
+}
+
+#[test]
+fn perp_settle_rounds_funding_up_for_the_book() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    ok(env.send(&env.perp_open_ixs(&q, 10 * USDC1, &quoter), &alice, &[]));
+
+    env.set_time(env.now() + 1);
+    let q = env.perp_quote(2, &alice.pubkey(), 0, 0, 0, 12 * USDC1, 160 * USDC1, pos);
+    ok(env.send(&env.perp_settle_ixs(&q, &pos, &alice.pubkey(), &quoter), &alice, &[]));
+
+    assert_eq!(ppos_u64(&env, &pos, 124), 2, "100000 per day over one second is 1.157, charged as 2");
+}
+
+#[test]
+fn perp_open_minimum_margin_rounds_up() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let (strike, cap) = (150 * USDC1, 50 * USDC1);
+    let mark = 10 * USDC1 + 481;
+    let q = env.perp_quote(0, &alice.pubkey(), strike, cap, 5_000_000, mark, 160 * USDC1, Pubkey::default());
+    expect_code(env.send(&env.perp_open_ixs(&q, 1, &quoter), &alice, &[]), 6028);
+    let q = env.perp_quote(0, &alice.pubkey(), strike, cap, 5_000_000, mark, 160 * USDC1, Pubkey::default());
+    ok(env.send(&env.perp_open_ixs(&q, 2, &quoter), &alice, &[]));
+}
+
+#[test]
+fn perp_funding_that_rounds_to_zero_does_not_move_the_clock() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    let op = env.operator.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    ok(env.send(&env.perp_open_ixs(&q, 10 * USDC1, &quoter), &alice, &[]));
+    let opened = ppos_u64(&env, &pos, 132);
+
+    env.set_time(env.now() + 60);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, 10 * USDC1 + 1, 160 * USDC1, pos);
+    ok(env.send(&env.perp_funding_ixs(&q, &pos, &op.pubkey(), &quoter), &op, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 124), 0, "nothing is due yet");
+    assert_eq!(ppos_u64(&env, &pos, 132), opened, "the clock stays so the fraction keeps accruing");
+}
+
+#[test]
+fn perp_funding_with_no_time_value_moves_the_clock() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    let op = env.operator.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    ok(env.send(&env.perp_open_ixs(&q, 10 * USDC1, &quoter), &alice, &[]));
+    let opened = ppos_u64(&env, &pos, 132);
+
+    env.set_time(env.now() + 60);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, 10 * USDC1, 160 * USDC1, pos);
+    ok(env.send(&env.perp_funding_ixs(&q, &pos, &op.pubkey(), &quoter), &op, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 132), opened + 60, "mark equals intrinsic: no time value to carry, the clock moves");
+}
+
+#[test]
+fn perp_keeper_charge_then_settle_does_not_charge_twice() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    let op = env.operator.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let margin = 10 * USDC1;
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    let a0 = usdc_of(&env, &alice);
+    ok(env.send(&env.perp_open_ixs(&q, margin, &quoter), &alice, &[]));
+
+    env.set_time(env.now() + 86_400);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, 12 * USDC1, 160 * USDC1, pos);
+    ok(env.send(&env.perp_funding_ixs(&q, &pos, &op.pubkey(), &quoter), &op, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 124), 100_000);
+
+    let q = env.perp_quote(2, &alice.pubkey(), 0, 0, 0, 12 * USDC1, 160 * USDC1, pos);
+    ok(env.send(&env.perp_settle_ixs(&q, &pos, &alice.pubkey(), &quoter), &alice, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 124), 100_000, "settle in the same second as the charge adds nothing");
+    assert_eq!(usdc_of(&env, &alice), a0 + 400_000, "payout 0.5 USDC plus the margin less one day of funding");
+    assert_eq!(book_u64(&env, 24), 0, "margin_held cleared");
+}
+
+#[test]
+fn perp_settle_with_a_zero_mark_charges_nothing() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    ok(env.send(&env.perp_open_ixs(&q, 10 * USDC1, &quoter), &alice, &[]));
+    env.set_time(env.now() + 86_400);
+    let q = env.perp_quote(2, &alice.pubkey(), 0, 0, 0, 0, 160 * USDC1, pos);
+    ok(env.send(&env.perp_settle_ixs(&q, &pos, &alice.pubkey(), &quoter), &alice, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 124), 0, "a signed mark of 0 is the desk's call; the desk refuses to sign it without a volatility estimate");
+}
+
+#[test]
+fn perp_funding_clock_advances_only_by_the_time_the_charge_covers() {
+    let mut env = Env::ready();
+    let alice = env.alice.insecure_clone();
+    let quoter = env.quoter.insecure_clone();
+    let op = env.operator.insecure_clone();
+    env.seed_perp_book(500 * USDC1);
+
+    let q = env.perp_quote(0, &alice.pubkey(), 150 * USDC1, 50 * USDC1, 5_000_000, 0, 0, Pubkey::default());
+    let pos = perp_pos_pda(&q.id);
+    ok(env.send(&env.perp_open_ixs(&q, 10 * USDC1, &quoter), &alice, &[]));
+    let opened = ppos_u64(&env, &pos, 132);
+
+    let mark = 10 * USDC1 + 54_720;
+    env.set_time(env.now() + 60);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, mark, 160 * USDC1, pos);
+    ok(env.send(&env.perp_funding_ixs(&q, &pos, &op.pubkey(), &quoter), &op, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 124), 1, "1.9 units accrued in 60 s, 1 charged");
+    assert_eq!(ppos_u64(&env, &pos, 132), opened + 31, "the clock moves 31 s, the time that one unit covers, not 60");
+
+    env.set_time(env.now() + 60);
+    let q = env.perp_quote(1, &alice.pubkey(), 0, 0, 0, mark, 160 * USDC1, pos);
+    ok(env.send(&env.perp_funding_ixs(&q, &pos, &op.pubkey(), &quoter), &op, &[]));
+    assert_eq!(ppos_u64(&env, &pos, 124), 3, "89 s since the clock: 2.8 units, 2 charged");
+    assert_eq!(ppos_u64(&env, &pos, 132), opened + 94, "31 + 63");
 }

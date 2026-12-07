@@ -51,6 +51,7 @@ pub mod errors {
     pub const STILL_PAUSED: u32 = 6025;
     pub const ROLL_TOO_EARLY: u32 = 6026;
     pub const INSUFFICIENT_FUNDS: u32 = 6027;
+    pub const INSUFFICIENT_MARGIN: u32 = 6028;
 }
 
 #[inline(always)]

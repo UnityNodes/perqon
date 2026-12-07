@@ -346,6 +346,7 @@ Emitted with `sol_log_data` (log line `Program data: <base64>`). First byte is t
 | 6025 | StillPaused | The token is still paused. |
 | 6026 | RollTooEarly | The epoch hasn't ended yet. |
 | 6027 | InsufficientFunds | The pool doesn't have enough free USDC. |
+| 6028 | InsufficientMargin | Perp margin is below one hour of funding at the signed open mark. |
 
 ## Perpetual options (everlasting), separate book — tags 7/8, ix 20–24
 
@@ -425,11 +426,11 @@ Settle payout = `min(max(0, spot−strike), cap) × size/1e8`, capped by `reserv
 
 **PerpSeed (20):** 0 operator [s,w], 1 config, 2 book [w], 3 book_usdc [w], 4 operator_usdc [w], 5 usdc_mint, 6 token_program, 7 ata_program, 8 system. Creates the book and its vault on the first call; operator must be `config.operator`.
 
-**PerpOpen (21):** 0 owner [s,w], 1 config, 2 book [w], 3 position [w], 4 book_usdc [w], 5 owner_usdc [w], 6 usdc_mint, 7 token_program, 8 system, 9 instructions_sysvar. Quote kind 0, `wallet == owner`.
+**PerpOpen (21):** 0 owner [s,w], 1 config, 2 book [w], 3 position [w], 4 book_usdc [w], 5 owner_usdc [w], 6 usdc_mint, 7 token_program, 8 system, 9 instructions_sysvar. Quote kind 0, `wallet == owner`. `margin >= funding_due_up(mark, intrinsic(spot, strike, cap), size, 3600 s)` (rounded up), else 6028.
 
-**PerpFunding (22):** 0 operator [s], 1 config, 2 book [w], 3 position [w], 4 instructions_sysvar. Quote kind 1, `position` and `mint` must match. Operator-only.
+**PerpFunding (22):** 0 operator [s], 1 config, 2 book [w], 3 position [w], 4 instructions_sysvar. Quote kind 1, `position` and `mint` must match. Operator-only. When the charge rounds down to 0 USDC units while the option still has time value, the instruction succeeds without changing state, so `last_funding_ts` stays and the fraction keeps accruing; when the mark does not exceed intrinsic there is nothing to carry and the clock moves.
 
-**PerpSettle (23):** 0 owner [s,w], 1 config, 2 book [w], 3 position [w], 4 book_usdc [w], 5 owner_usdc [w], 6 usdc_mint, 7 token_program, 8 instructions_sysvar. Quote kind 2, `wallet == owner`, `position` match.
+**PerpSettle (23):** 0 owner [s,w], 1 config, 2 book [w], 3 position [w], 4 book_usdc [w], 5 owner_usdc [w], 6 usdc_mint, 7 token_program, 8 instructions_sysvar. Quote kind 2, `wallet == owner`, `position` match. Charges funding since `last_funding_ts` from the signed `mark_per_token`, rounded up to the next USDC unit (capped at the remaining margin) before returning the margin; a mark of 0 charges nothing.
 
 **PerpLiquidate (24):** 0 caller [s], 1 config, 2 book [w], 3 position [w]. Permissionless; only when `margin == 0`.
 

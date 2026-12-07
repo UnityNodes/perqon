@@ -6,7 +6,7 @@
 //! - Prices come from the desk bot as ed25519-signed quotes valid for 45 s; the
 //!   program checks the signature, the wallet, the timing and the pool limits.
 //! - Options settle physically: the holder pays the strike in USDC (call) or
-//!   delivers the xStock (put) inside a one-hour window after expiry.
+//!   delivers the xStock (put) inside the exercise window after expiry (set in Config).
 //! - The pool is split into a junior tranche (team, takes losses first) and a
 //!   senior tranche (depositors). Deposits and withdrawals move only at the
 //!   weekly roll, when no option is open.
