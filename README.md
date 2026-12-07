@@ -1,5 +1,7 @@
 # Perqon: options on xStocks and stock perps, on Solana
 
+Live demo (Solana devnet, test tokens only): https://perqon.unitynodes.com
+
 The repository is still called `vita-solana` and the program and code identifiers still say Vita; the product is Perqon.
 
 Options on tokenized stocks (xStocks) where a USDC pool takes the other side of every option, plus stock perps through Phoenix.
