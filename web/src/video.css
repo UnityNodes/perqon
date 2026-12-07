@@ -1,4 +1,5 @@
 .vid-hero { display: grid; gap: 14px; max-width: 880px; padding: 8px 0 28px; }
+.vid-hero .pill { justify-self: start; }
 .vid-hero h1 { font-size: var(--step-head); line-height: 1.04; letter-spacing: -0.02em; font-weight: 700; }
 .vid-hero h1 .acc { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .vid-hero p { color: var(--muted); font-size: var(--step-body); line-height: 1.55; max-width: 62ch; }
