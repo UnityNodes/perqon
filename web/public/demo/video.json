@@ -43,38 +43,45 @@
     ]
   },
   "tech": {
-    "src": null,
-    "poster": null,
+    "src": "/demo/tech.mp4",
+    "poster": "/demo/tech-poster.jpg",
     "external": null,
-    "duration": null,
+    "duration": 81.5,
     "chapters": [
       {
-        "title": "The signed quote",
-        "note": "194 bytes, ed25519, valid for 45 seconds, one wallet."
+        "t": 0,
+        "title": "You're long NVDA, on-chain",
+        "note": "NVDAx on Solana, and what happens to the position when the price crashes."
       },
       {
-        "title": "Two instructions, one transaction",
-        "note": "The Ed25519 precompile, then PerpOpen."
+        "t": 8,
+        "title": "How every price reaches the chain",
+        "note": "The desk bot signs with ed25519, one transaction carries it, the program checks signature, wallet, 45 s expiry and pool limits."
       },
       {
-        "title": "What the program checks",
-        "note": "Signer, wallet, timing, the book can cover the cap."
+        "t": 28,
+        "title": "A capped call that never expires",
+        "note": "The payoff, and the funding you pay each period instead of an expiry."
       },
       {
-        "title": "Book accounting",
-        "note": "Margin held, collateral reserved, free USDC."
+        "t": 43,
+        "title": "Open a position",
+        "note": "3x, 500 USDC margin, 1.20 USDC of funding a day."
       },
       {
-        "title": "Funding and rounding",
-        "note": "Mark minus intrinsic, never negative, rounded up to the next USDC unit."
+        "t": 55,
+        "title": "NVDAx drops 18.6%",
+        "note": "A 10x perp is liquidated. The Perqon position loses 7.20 and stays open."
       },
       {
-        "title": "Keeper and liquidation",
-        "note": "The keeper charges funding, anyone can liquidate a position with no margin."
+        "t": 69,
+        "title": "Not a mockup",
+        "note": "The program id on Solana devnet, 25 instructions, 34 tests against mainnet token clones."
       },
       {
-        "title": "Tests and the deployed binary",
-        "note": "34 program tests run against the bytes on chain."
+        "t": 78,
+        "title": "No liquidation price",
+        "note": "End card."
       }
     ]
   }
