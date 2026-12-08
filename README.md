@@ -1,67 +1,167 @@
-# Perqon: perpetual capped-call options on tokenized stocks, on Solana
+<p align="center">
+  <img src="web/public/logo-128.png" width="72" alt="Perqon">
+</p>
 
-Live demo (Solana devnet, test tokens only): https://perqon.unitynodes.com
-Pitch film: https://perqon.unitynodes.com/pitch, technical film and evidence: https://perqon.unitynodes.com/tech
+<h1 align="center">Perqon</h1>
 
-Perqon lets you go long a tokenized US stock (xStocks on Solana, for example NVDAx) with USDC margin and no expiry. You pay funding by the day, the payoff is capped so the other side can always pay, and there is no price liquidation: a position ends only when its margin is used up by funding, or when you close it. It is an everlasting (perpetual) capped call, kept in its own USDC book next to the weekly option pool.
+<p align="center"><b>Perpetual capped-call options on tokenized US stocks, on Solana.</b><br>
+Post USDC margin, pay funding by the day, lose at most the margin. There is no price liquidation.</p>
+
+<p align="center">
+  <a href="https://perqon.unitynodes.com">Live demo</a> ·
+  <a href="https://perqon.unitynodes.com/pitch">Pitch film</a> ·
+  <a href="https://perqon.unitynodes.com/tech">Technical film and evidence</a> ·
+  <a href="https://perqon.unitynodes.com/docs">Docs</a> ·
+  <a href="https://perqon.unitynodes.com/desk">Desk transparency page</a>
+</p>
+
+<p align="center"><i>Solana devnet, test tokens only. Not audited.</i></p>
+
+<table>
+  <tr>
+    <td width="50%"><a href="https://perqon.unitynodes.com/pitch"><img src="web/public/demo/pitch-poster.jpg" alt="Pitch film"></a></td>
+    <td width="50%"><a href="https://perqon.unitynodes.com/tech"><img src="web/public/demo/tech-poster.jpg" alt="Technical film"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Pitch film</b>, 28 seconds</td>
+    <td align="center"><b>Technical film</b>, 1 min 22 s</td>
+  </tr>
+</table>
+
+The films use an illustrated scenario with simulated prices. The real run, with transactions, is under [Proof it works](#proof-it-works).
+
+## What it is
+
+Perqon lets you go long a tokenized US stock (xStocks on Solana, for example NVDAx) with USDC margin and no expiry.
+
+- You pay **funding** by the day instead of an expiry date. Funding is the option's time value: `mark - intrinsic`, never negative.
+- The payoff is **capped**, so the other side can always pay. At open the cap is set to the current price, which makes the book reserve the position's notional up front.
+- There is **no price liquidation**. A price fall never forces the position out. Only funding can, once it has used up the margin, and then anyone can end the position. You can close at any time and get the remaining margin back.
+
+This is an everlasting (perpetual) capped call in the sense of Paradigm's [Everlasting Options](https://www.paradigm.xyz/2021/05/everlasting-options). It lives in its own USDC book, separate from the weekly option pool, so a position with no expiry never blocks the weekly roll.
 
 The same desk and program also write plain covered calls and cash-secured puts on the same stocks, and the site has a stock-perp page that reads Phoenix.
 
-The repository is still called `vita-solana` and the program and code identifiers still say Vita; the product is Perqon.
+## The trade in one transaction
 
-## Status
-- Solana devnet only, test tokens only. Not audited. The program upgrade authority is a team key.
-- Program: native Rust (pinocchio), 34 LiteSVM tests against mainnet Token-2022 fixtures (`scripts/test.sh`). Server: 134 tests (`cd server && npm test`). Web: 101 tests (`cd web && npm test`).
-- Phoenix perp orders from this desk are off until Perqon's builder code is registered with Phoenix.
+The price never reaches the chain on its own. The desk signs it, the user's transaction carries the signature, and the program checks it in the same transaction that moves the money.
 
-## What the desk offers
-- **Perp options (flagship):** open a capped call with USDC margin, watch funding accrue, close any time.
-- **Earn:** sell a covered call on NVDAx you hold, or a cash-secured put with USDC. The pool buys it and pays the premium now.
-- **Options:** buy a call or a put from the pool.
-- **Pool:** deposit USDC into the senior tranche. The team's junior tranche takes losses first. Deposits and withdrawals move weekly, at the roll, when no option is open.
-- **Perps:** Phoenix stock perps with take-profit and stop-loss, routed through a Flight builder code (5 bps; not registered yet). Phoenix itself is invite-only for new accounts at the moment.
+```mermaid
+sequenceDiagram
+    participant W as Wallet
+    participant D as Desk server
+    participant P as Perqon program
+    participant B as Perp book (USDC vault)
+    W->>D: quote request (wallet signed in once)
+    D-->>W: 194-byte quote, ed25519 signature, valid 45 s
+    W->>P: one transaction: Ed25519 precompile, then PerpOpen(margin)
+    P->>P: read the quote through the instructions sysvar<br/>check signer, wallet, expiry, book can cover the cap
+    P->>B: margin in, cap x size reserved
+    Note over D,P: keeper: PerpFunding on a schedule<br/>PerpLiquidate when margin is zero
+    W->>D: settle quote
+    D-->>W: signed price
+    W->>P: Ed25519 precompile, then PerpSettle
+    P->>B: funding owed, capped payoff to the holder, margin back
+```
 
-## How an option works on-chain
-1. The desk bot prices the option (Black-Scholes on the total-return price: share price × the token's UI multiplier) and signs a quote with ed25519. A quote lives 45 seconds and names one wallet.
-2. The user's transaction carries the Ed25519 precompile instruction and `fill`. The program reads the quote out of that instruction through the instructions sysvar, checks the signer, wallet, timing and pool limits, and opens a position account keyed by the quote id (a replayed quote fails because the account exists).
-3. Collateral moves into vaults owned by that position alone: xStock for a call, USDC for a put.
-4. Expiry is 3:00 PM ET. The holder can exercise for the window set on chain (30 minutes on the live program, so until 3:30 PM ET) by paying the strike (call) or delivering the xStock (put). Physical settlement: `settle` swaps the two legs. Unexercised options return collateral to the writer through `collect`. Anyone can call both.
+The desk prices with Black-Scholes on the total-return price (share price times the token's UI multiplier). If it has no volatility estimate it refuses to sign instead of signing a zero mark.
 
-Token-2022 handling for xStocks (layout checked on the mainnet NVDAx mint):
-- `transfer_checked` only;
-- new positions are refused while the issuer has paused the token or set a transfer hook;
-- vault payouts pay `min(recorded, actual)` because the issuer's permanent delegate can move tokens;
-- an issuer pause during the exercise window keeps the window open until 24 hours after the resume.
+## Instruments
 
-## Perpetual (everlasting) options
-The flagship instrument is a self-contained capped-call book alongside the pool (`program/src/perp.rs`, design in `docs/07_ПЕРП_ОПЦІОНИ.md`). The holder posts margin and pays funding (`mark − intrinsic` per day) instead of an expiry; the book reserves `cap × size` up front, so its liability is bounded and it never touches the weekly roll. A price fall never forces the position out: only funding can, once it has eaten the margin. The USDC pool is the other side.
+| | Perp options (flagship) | Options (Earn and Options pages) | Perps |
+|---|---|---|---|
+| What | Capped call, no expiry | Call or put with an expiry | Phoenix stock perps |
+| Other side | Perp book, seeded by the team | The weekly USDC pool (senior and junior tranches) | Phoenix order book |
+| Cost | Funding by the day | Premium (5% of it stays in the pool when you sell) | Phoenix fee, plus Perqon 5 bps once its builder code is registered |
+| Settles | In USDC, any time you close | Physically: strike USDC for the xStock, in the exercise window after 3:00 PM ET | On Phoenix |
+| Status | Live on devnet | Live on devnet | Orders off until the builder code is registered. Phoenix is invite-only for new accounts at the moment |
+
+Plain options: expiry is 3:00 PM ET. The holder can exercise for the window set on chain (30 minutes on the live program, so until 3:30 PM ET; the admin can set it between 30 minutes and 2 hours) by paying the strike (call) or delivering the xStock (put). Nothing exercises for you. `settle` swaps the two legs, and unexercised options return collateral to the writer through `collect`. Anyone can call both.
+
+## Funding and rounding
+
+All amounts are USDC with six decimals.
+
+```
+intrinsic = min(max(0, spot - strike), cap)
+funding   = max(0, mark - intrinsic) x size x dt / 86,400 s
+```
+
+- Minimum margin at open is one hour of funding, rounded up to the next unit. Settle charges what has accrued, rounded up, capped at the remaining margin.
+- The keeper rounds down and never charges twice: a charge that rounds to zero changes nothing, and the clock moves only by the time the paid units cover.
+- Result: holding for a few seconds costs at least 0.000001 USDC.
+
+## Token-2022 safeguards for xStocks
+
+xStocks are Token-2022 tokens with live issuer controls (layout checked on the mainnet NVDAx mint).
+
+- The program uses `transfer_checked` only.
+- New positions are refused while the issuer has paused the token or set a transfer hook.
+- Vault payouts pay `min(recorded, actual)`, because the issuer's permanent delegate can move tokens out of any account, vaults included.
+- An issuer pause during the exercise window keeps the window open until 24 hours after the resume.
+
+## Proof it works
+
+| | |
+|---|---|
+| Program | [`CwufjafBinx28bbJ6L9MzwmKyyXZ96Fky8YafXuSb82M`](https://explorer.solana.com/address/CwufjafBinx28bbJ6L9MzwmKyyXZ96Fky8YafXuSb82M?cluster=devnet), Solana devnet, SBPF v3, 145,864 bytes, 25 instructions (0 to 24) |
+| Binary | sha256 `890d1f4131a1bcd2911286a01ace04956127d3ab07cf474d4a497641727a6c84`, built from this source with `cargo build-sbf --arch v3` |
+| Perp book | [`9puefZZQ4Mbk8bFskEaFdP2HJTyURVxSvRQUe5Gkibwr`](https://explorer.solana.com/address/9puefZZQ4Mbk8bFskEaFdP2HJTyURVxSvRQUe5Gkibwr?cluster=devnet) |
+| Real open | [`Cm1FH1sM...HNVJQ`](https://explorer.solana.com/tx/Cm1FH1sMUWKRNHcjpzrkTPheGsNEMwEYZtdJJNNz1eWZmtNV1hmJJCtiGveSqBJ8Hrt1gVUWxKJCFeo6USHNVJQ?cluster=devnet) |
+| Real settle, 92 s later | [`3b7CmNs7...GuGyy7`](https://explorer.solana.com/tx/3b7CmNs7VSZyrNvdxZLg3MTRNF9r5psoKELP7aJdPr22BqBCVqHR1GCNjW19K7h7pZpJgfjeCbqPZ3JG32SuGyy7?cluster=devnet): funding charged 0.000001 USDC, position closed, margin returned |
+| Program tests | 34, native Rust, [LiteSVM](https://github.com/LiteSVM/litesvm) against mainnet Token-2022 fixtures. They also pass against the bytes of the binary on chain |
+| Server tests | 134 (`cd server && npm test`) |
+| Web tests | 101 (`cd web && npm test`) |
+
+Every perpetual position is also listed on the [technical page](https://perqon.unitynodes.com/tech), read live from the desk.
+
+## Try it
+
+**Without a wallet:** open the [live site](https://perqon.unitynodes.com), the [desk page](https://perqon.unitynodes.com/desk) (program accounts, which key can do what, limits, keeper log, every finished position), the [docs](https://perqon.unitynodes.com/docs) and the [technical page](https://perqon.unitynodes.com/tech).
+
+**With a wallet:**
+1. Switch a Solana wallet that supports the Wallet Standard (for example Solflare) to devnet and get a little devnet SOL for fees at [faucet.solana.com](https://faucet.solana.com).
+2. Press **Get test tokens** in the top bar. The desk mints test USDC and test xStocks to your wallet.
+3. Open **Perp options**, pick a size and margin, and sign the one-time sign-in message (no fee). Then open, watch funding accrue and close.
 
 ## Why Solana
-- **One-transaction fills:** the Ed25519 precompile plus instruction introspection lets a signed off-chain quote and the on-chain fill travel in a single transaction of about one kilobyte.
-- **Real stocks to deliver:** xStocks are Token-2022 tokens with live issuer controls. The program reads them directly instead of mirroring prices.
-- **Native venues:**
-  - Phoenix stock perps with on-chain builder fees (Flight);
-  - Jupiter prices for the xStock share price and its UI multiplier.
+
+- **One-transaction fills.** The Ed25519 precompile plus instruction introspection lets a signed off-chain quote and the on-chain trade travel in a single transaction of about one kilobyte.
+- **Real stocks to deliver.** xStocks are Token-2022 tokens. The program reads them directly instead of mirroring prices.
+- **Native venues.** Phoenix stock perps with on-chain builder fees (Flight), and Jupiter prices for the xStock share price and its UI multiplier.
 
 ## What is new in this hackathon, and what is not
-This repository's first commit is from 2026-12-03, after the Solana Foundation Perps and Prediction Markets hackathon opened (2026-12-01). Everything here was written during it: the Solana program, the Ed25519 quote introspection, the tranched pool, the keeper, the indexer, the Phoenix and Jupiter integrations, the site and the tests.
+
+This repository's first commit is from 2026-12-03, after the Solana Foundation Perps and Prediction Markets hackathon opened (2026-12-01). Everything here was written during it: the Solana program, the quote introspection, the tranched pool, the perpetual-option book, the keeper, the indexer, the Phoenix and Jupiter integrations, the site and the tests.
 
 Carried over from Vita, an earlier EVM version of the options desk by the same author (Base Sepolia, not part of this submission):
 - the Black-Scholes pricing module and the US market calendar (`server/src/pricing.ts`, `server/src/calendar.ts`; the pricing file is copied unchanged);
 - the implied-volatility floors for NVDA, AAPL, TSLA, MSFT and AMZN;
 - the product idea and the visual language of the site.
 
+The repository is still called `vita-solana` in places and some code identifiers still say Vita. The product is Perqon.
+
+## Honest limits
+
+- Devnet only, test tokens only. Not audited. The program upgrade authority is a team key.
+- The perpetual book is small and seeded by the team. It pays only what it holds.
+- Prices come from a model. If the model is wrong, the book or the pool loses, and the first-loss tranche covers only up to its size.
+- Phoenix perp orders from this desk are off until Perqon's builder code is registered with Phoenix.
+- The desk can be offline. Then there are no new quotes and no early close. Exercise, settle and collect do not need the desk.
+
 ## Repository
+
 | Path | What |
 |---|---|
-| `program/` | Native Solana program (pinocchio). Interface: `program/INTERFACE.md` |
-| `server/` | Desk bot: prices, volatility, signed quotes, keeper, indexer, HTTP API, Phoenix and Jupiter proxies |
-| `web/` | Site (Vite, vanilla JS, Wallet Standard) |
-| `scripts/` | Build, tests, mainnet-clone fixtures, local validator, end-to-end smoke test |
+| `program/` | Native Solana program (Rust, pinocchio 0.9, no Anchor). Interface and account layouts: [`program/INTERFACE.md`](program/INTERFACE.md). Perpetual book: `program/src/perp.rs` |
+| `server/` | Desk bot (Node 22, TypeScript): prices, volatility, signed quotes, keeper, indexer, HTTP API, Phoenix and Jupiter proxies. See [`server/README.md`](server/README.md) |
+| `web/` | The site (Vite, vanilla JS, Wallet Standard). See [`web/README.md`](web/README.md) |
+| `scripts/` | Build, tests, mainnet-clone fixtures, local validator, end-to-end scripts |
 | `docs/` | Specification and deploy runbook (Ukrainian) |
 
-## Run
-- Program: `scripts/build.sh`, then `scripts/test.sh` (WSL, Agave 4.1.1).
-- Server: see `server/README.md`.
-- Site: see `web/README.md`.
-- Deploy: `docs/05_ДЕПЛОЙ.md`.
+### Run
+
+- **Site:** `cd web && npm install && npm run build` (`npm run dev` for development). Network and RPC are set with `VITE_` variables, see [`web/README.md`](web/README.md).
+- **Desk server:** `cd server && npm install && npm start`, configured through `server/.env` (copy `server/.env.example`). Needs Node 22.13 or newer.
+- **Program:** build with `cargo build-sbf --arch v3` (devnet refuses older SBPF versions). Tests need the mainnet fixtures from `scripts/fixtures.sh`, then `VITA_FIXTURES=<fixtures dir> VITA_SO=<path to the built .so> cargo test --test vita`. The scripts in `scripts/` use the author's WSL layout and are a reference for the exact steps.
+- **Deploy:** `docs/05_ДЕПЛОЙ.md`.
