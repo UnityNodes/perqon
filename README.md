@@ -169,3 +169,7 @@ Much of this code was written with Claude Code (Anthropic) under the authors' di
 - **Desk server:** `cd server && npm install && npm start`, configured through `server/.env` (copy `server/.env.example`). Needs Node 22.13 or newer.
 - **Program:** build with `cargo build-sbf --arch v3` (devnet refuses older SBPF versions). Tests need the mainnet fixtures from `scripts/fixtures.sh`, then `VITA_FIXTURES=<fixtures dir> VITA_SO=<path to the built .so> cargo test --test vita`. The scripts in `scripts/` use the author's WSL layout and are a reference for the exact steps.
 - **Deploy:** `docs/05_ДЕПЛОЙ.md`.
+
+## License
+
+[MIT](LICENSE).
