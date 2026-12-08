@@ -1,15 +1,25 @@
-# Perqon: options on xStocks and stock perps, on Solana
+# Perqon: perpetual capped-call options on tokenized stocks, on Solana
 
 Live demo (Solana devnet, test tokens only): https://perqon.unitynodes.com
+Pitch film: https://perqon.unitynodes.com/pitch, technical film and evidence: https://perqon.unitynodes.com/tech
+
+Perqon lets you go long a tokenized US stock (xStocks on Solana, for example NVDAx) with USDC margin and no expiry. You pay funding by the day, the payoff is capped so the other side can always pay, and there is no price liquidation: a position ends only when its margin is used up by funding, or when you close it. It is an everlasting (perpetual) capped call, kept in its own USDC book next to the weekly option pool.
+
+The same desk and program also write plain covered calls and cash-secured puts on the same stocks, and the site has a stock-perp page that reads Phoenix.
 
 The repository is still called `vita-solana` and the program and code identifiers still say Vita; the product is Perqon.
 
-Options on tokenized stocks (xStocks) where a USDC pool takes the other side of every option, plus stock perps through Phoenix.
+## Status
+- Solana devnet only, test tokens only. Not audited. The program upgrade authority is a team key.
+- Program: native Rust (pinocchio), 34 LiteSVM tests against mainnet Token-2022 fixtures (`scripts/test.sh`). Server: 134 tests (`cd server && npm test`). Web: 101 tests (`cd web && npm test`).
+- Phoenix perp orders from this desk are off until Perqon's builder code is registered with Phoenix.
 
+## What the desk offers
+- **Perp options (flagship):** open a capped call with USDC margin, watch funding accrue, close any time.
 - **Earn:** sell a covered call on NVDAx you hold, or a cash-secured put with USDC. The pool buys it and pays the premium now.
 - **Options:** buy a call or a put from the pool.
 - **Pool:** deposit USDC into the senior tranche. The team's junior tranche takes losses first. Deposits and withdrawals move weekly, at the roll, when no option is open.
-- **Perps:** Phoenix stock perps with take-profit and stop-loss, routed through a Flight builder code (5 bps; the code is not registered yet, so orders from this desk are off until it is). Phoenix itself is invite-only for new accounts at the moment.
+- **Perps:** Phoenix stock perps with take-profit and stop-loss, routed through a Flight builder code (5 bps; not registered yet). Phoenix itself is invite-only for new accounts at the moment.
 
 ## How an option works on-chain
 1. The desk bot prices the option (Black-Scholes on the total-return price: share price × the token's UI multiplier) and signs a quote with ed25519. A quote lives 45 seconds and names one wallet.
