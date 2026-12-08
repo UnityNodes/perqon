@@ -141,6 +141,10 @@ Carried over from Vita, an earlier EVM version of the options desk by the same a
 
 The repository is still called `vita-solana` in places and some code identifiers still say Vita. The product is Perqon.
 
+## AI assistance
+
+Much of this code was written with Claude Code (Anthropic) under the authors' direction, and many commits in the history carry a `Co-Authored-By: Claude` trailer. The product decisions, the deployment and the live devnet runs are the authors'. The tests, the on-chain transactions and the binary hash above are there so you can check the result instead of taking our word for it.
+
 ## Honest limits
 
 - Devnet only, test tokens only. Not audited. The program upgrade authority is a team key.
