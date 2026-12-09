@@ -17,6 +17,7 @@ import { accountUrl, NETWORK } from '../lib/env.js';
 import { onBalances } from '../lib/faucet.js';
 
 mountShell();
+$('#chainWrap')?.addEventListener('scroll', () => $('#chainHint')?.classList.add('seen'), { once: true, passive: true });
 
 const qs = new URLSearchParams(location.search);
 const st = {
