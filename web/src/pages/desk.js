@@ -332,9 +332,9 @@ function renderKeeper() {
   const log = Array.isArray(k.log) ? k.log : [];
   el.innerHTML = `<div class="panel"><dl class="kv">${head}</dl></div>${
     log.length
-      ? `<table class="t" style="margin-top:16px"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Account</th><th scope="col">Result</th></tr></thead><tbody>${log
+      ? `<div class="table-wrap" style="margin-top:16px"><table class="t"><thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Account</th><th scope="col">Result</th></tr></thead><tbody>${log
           .map((x) => `<tr><td class="num">${esc(dateET(Number(x.ts)))}, ${esc(timeET(Number(x.ts)))}</td><td class="id">${esc(x.action)}</td><td>${x.target ? link(x.target) : ''}</td><td>${x.error ? `<span class="cant">${esc(x.error)}</span>` : txLink(x.signature)}</td></tr>`)
-          .join('')}</tbody></table>`
+          .join('')}</tbody></table></div>`
       : '<p class="meta">No keeper actions logged yet.</p>'
   }`;
 }
