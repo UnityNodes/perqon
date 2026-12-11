@@ -75,8 +75,8 @@ async function loadMarketsAndBook() {
   if (pageNote) pageNote.innerHTML = st.deskDown ? '<p class="note" role="alert">Desk prices are unavailable right now. Try again in a minute.</p>' : '';
   st.markets = st.deskDown ? st.markets || [] : markets.filter((x) => x.price != null);
   st.book = book;
-  if (!st.market) st.market = st.markets[0] || null;
-  else st.market = st.markets.find((x) => x.symbol === st.market.symbol) || st.markets[0] || null;
+  const want = st.market?.symbol || shell.market?.symbol;
+  st.market = st.markets.find((x) => x.symbol === want) || st.markets[0] || null;
   renderMarkets();
   renderStats();
   renderTicket();
@@ -119,6 +119,17 @@ async function loadBal() {
 
 /* ----------------------------------------------------------------- render */
 
+function pickMarket(symbol) {
+  const next = st.markets.find((x) => x.symbol === symbol);
+  if (!next || next.symbol === sym()) return;
+  st.market = next;
+  resetFlow();
+  renderMarkets();
+  renderStats();
+  renderTicket();
+  renderChart();
+}
+
 function renderMarkets() {
   const seg = $('#mkts');
   if (!seg) return;
@@ -127,13 +138,8 @@ function renderMarkets() {
     .join('');
   seg.querySelectorAll('button').forEach((b) =>
     b.addEventListener('click', () => {
-      if (b.dataset.sym === sym()) return;
-      st.market = st.markets.find((x) => x.symbol === b.dataset.sym) || st.market;
-      resetFlow();
-      renderMarkets();
-      renderStats();
-      renderTicket();
-      renderChart();
+      pickMarket(b.dataset.sym);
+      shell.setMarket(b.dataset.sym);
     }));
 }
 
@@ -337,6 +343,7 @@ async function review() {
   const bytes = bytesFrom(resp.quote, PERP_QUOTE_SIZE);
   const q = checkPerpQuote(decodePerpQuote(bytes), { wallet, kind: PERP_KIND.open, mint: resp.mint, sizeRaw: toRaw(st.sizeText, 8) });
   if (q.validUntil <= now() + LOCK_S) throw new Error('The desk sent a price that already expired. Try again.');
+  if (body.market !== sym()) return;
   const sig = bytesFrom(resp.signature, 64);
   const quoter = shell.core?.config?.quoter;
   if (!quoter) throw new Error("Can't read the desk key from the program. Try again.");
@@ -452,6 +459,7 @@ W.onWallet(async () => {
 });
 
 bindInputs();
+shell.onMarket((mk) => pickMarket(mk.symbol));
 loadMarketsAndBook()
   .then(() => { if (W.address()) return Promise.all([loadBal(), loadMine()]); })
   .then(updateCta)
