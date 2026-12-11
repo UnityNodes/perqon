@@ -1305,3 +1305,13 @@ td .tki {
 .board-pane {
   padding: 16px 16px 20px;
 }
+
+@media (max-width: 899px) {
+  .opt-ticket.perp-ticket {
+    position: static;
+    max-height: none;
+    transform: none;
+    border-radius: var(--r-panel);
+    padding-bottom: 24px;
+  }
+}
